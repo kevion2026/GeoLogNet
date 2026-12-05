@@ -26,6 +26,11 @@ experts.json
 analysis.json
 invariants.json
 causality.json
+peak.json
+
+# Scratch directories the documented verification commands write into
+.check/
+.tmp-check/
 
 # Model weights and datasets are not distributed with the library
 models/

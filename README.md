@@ -94,24 +94,30 @@ These are measurements, not claims:
 
 ## Verify it yourself
 
+Every command writes its output under `.check/`, which is git-ignored, so running them
+leaves the working tree clean.
+
 ```bash
-python -m unittest tests.test_geolognet_library   # 98 tests
-python -m tools.audit_invariants out.json         # 9 invariant groups over 27 geometries
-python -m tools.probe_causality out.json          # must print "causal", leak 0.0
-python -m tools.check_library_contract            # docs match the code
-python -m tools.check_static geolognet/*.py       # undefined names, dead params, dead code
+python -m unittest tests.test_geolognet_library          # 98 tests
+python -m tools.audit_invariants .check/inv.json         # 9 invariant groups, 27 geometries
+python -m tools.probe_causality .check/causality.json    # must print "causal", leak 0.0
+python -m tools.check_library_contract                   # docs match the code
+python tools/check_static.py geolognet/*.py              # undefined names, dead params, dead code
 ```
 
 Experiment harnesses (all CPU-runnable):
 
 ```bash
-python -m tools.bench_incremental bench.json          # incremental vs re-encode cost
-python -m tools.bench_architectures latency.json      # per-layout latency and memory
-python -m tools.measure_peak peak.json --lengths 512,1024,2048
-python -m tools.compare_experts experts.json --corpus corpus.json \
+python -m tools.bench_incremental .check/bench.json       # incremental vs re-encode cost
+python -m tools.bench_architectures .check/latency.json   # per-layout latency and memory
+python -m tools.measure_peak .check/peak.json --lengths 512,1024,2048
+python -m tools.compare_experts .check/experts.json --corpus <corpus.json> \
     --layouts independent,shared,lowrank,transformer --scales 1.0,2.0 --equal-time
-python -m tools.analyse_comparison experts.json analysis.json   # paired CI + Pareto front
+python -m tools.analyse_comparison .check/experts.json .check/analysis.json  # paired CI, Pareto
 ```
+
+`compare_experts` needs a text corpus: a JSON file with `train`/`validation` splits whose
+rows carry a `text` field, or a plain `.txt` file. The library does not ship one.
 
 ## Licence
 
