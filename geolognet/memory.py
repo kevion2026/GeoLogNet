@@ -38,6 +38,10 @@ def bounded_indices(count: int, limit: int) -> List[int]:
     Integer arithmetic keeps selection independent of the number of stored nodes;
     there is no hidden full scan before the bounded learned scoring stage.
     """
+    if limit < 0:
+        raise ValueError("candidate limit cannot be negative")
+    if limit == 0:
+        return []
     if count <= limit:
         return list(range(count))
     recent = max(1, limit // 2)
@@ -50,16 +54,22 @@ def bounded_indices(count: int, limit: int) -> List[int]:
 class MemoryNode(NamedTuple):
     """One committed span of text.
 
-    ``keys`` are what retrieval scores against and ``summaries`` are what the model
-    reads once a node is selected; keeping them separate means scoring never has to
-    compress a span into a single vector.
+    ``keys`` are what retrieval scores against and ``summaries`` are what the model would
+    read once a node is selected. Keeping them separate means scoring never has to compress
+    a span into a single vector.
+
+    **Current limitation, stated so it is not mistaken for a working feature:**
+    ``summaries`` is populated and merged but no model code reads it — retrieval reads
+    ``tokens`` and recomputes embeddings from the text. The field exists for a readout that
+    is not implemented yet. ``keys`` is read by :meth:`TwoHopRetriever.score_nodes` when a
+    caller supplies a key bank built from them.
     """
 
     kind: str
     start: int
     end: int
     keys: torch.Tensor          # [node_keys, key_width]
-    summaries: torch.Tensor     # [summary_slots, hidden]
+    summaries: torch.Tensor     # [summary_slots, hidden] — written, not yet read
     child_ids: Tuple[int, ...] = ()
     tokens: Tuple[int, ...] = ()
 
@@ -212,11 +222,19 @@ class HierarchicalMemory:
         return len(self.leaves) - 1
 
     def _commit_parent(self) -> int:
-        """Merge the last ``leaf_fanout`` leaves, keeping their keys and indices."""
+        """Merge the last ``leaf_fanout`` leaves, keeping every child's keys and indices.
+
+        **Current limitation:** parents are built and evicted correctly but no retrieval path
+        reads them — ``candidate_leaves`` walks leaves only, so the hierarchy is effectively
+        one level deep. The merged node exists so a coarse-to-fine walk can be added without
+        changing the storage format; until then this is bookkeeping, not a search level.
+        """
         fanout = self.config.leaf_fanout
         children = tuple(range(len(self.leaves) - fanout, len(self.leaves)))
-        # Concatenate the children's keys instead of averaging them: a merged digest
-        # of four different passages matches none of them well.
+        # Concatenate the children's keys instead of averaging them: a merged digest of four
+        # different passages matches none of them well, so all child keys are kept. The count
+        # is ``node_keys * fanout`` by construction; the slice states that rather than
+        # pretending to truncate.
         keys = torch.cat([self.leaves[c].keys for c in children], dim=0)
         summaries = torch.stack([self.leaves[c].summaries.mean(0) for c in children])
         self.parents.append(MemoryNode(
@@ -314,6 +332,10 @@ class HierarchicalMemory:
 
     def recent_tokens(self, count: Optional[int] = None) -> List[int]:
         count = self.config.recent_tokens if count is None else count
+        if count < 0:
+            raise ValueError("recent token count cannot be negative")
+        if count == 0:
+            return []
         return [token for _, token in self.recent[-count:]]
 
     def leaf_tokens(self, node_id: int) -> List[int]:
@@ -333,7 +355,11 @@ class HierarchicalMemory:
             hits, cursor = [], self._surface.find(text)
             while cursor >= 0:
                 slot = max(0, bisect.bisect_right(self._text_offsets, cursor) - 1)
-                hits.append(self._token_offsets[slot])
+                last = bisect.bisect_right(self._text_offsets, cursor + len(text) - 1) - 1
+                # The decoded surface is concatenated for storage, but a position gap
+                # must not create a phrase that was never contiguous in the source.
+                if self._token_offsets[last] - self._token_offsets[slot] == last - slot:
+                    hits.append(self._token_offsets[slot])
                 cursor = self._surface.find(text, cursor + len(text))
             self._find_cache = (text, hits)
         return list(self._find_cache[1])
@@ -435,10 +461,10 @@ class TwoHopRetriever(nn.Module):
         Taking the max over a node's keys, rather than the mean, is what stops a node
         that only one key matches well from being outvoted by the keys that do not.
         """
-        if keys.numel() == 0:
-            return query.new_zeros(query.shape[0], 0)
         if query.dim() == 1:
             query = query.unsqueeze(0)
+        if keys.numel() == 0:
+            return query.new_zeros(query.shape[0], 0)
         projected_query = self.query(query)                             # [B, K]
         if keys.dim() == 3:
             keys = keys.unsqueeze(0).expand(projected_query.shape[0], -1, -1, -1)
@@ -473,8 +499,10 @@ class TwoHopRetriever(nn.Module):
         """
         if not span_ids:
             return query
+        query = query.reshape(1, -1) if query.dim() == 1 else query
         index = torch.as_tensor(list(span_ids), dtype=torch.long, device=keys.device)
-        pooled = keys[index].mean(dim=1)                                # [n, W]
+        selected = keys[index]
+        pooled = selected.mean(dim=1) if selected.dim() == 3 else selected  # [n, W]
         if pooled.shape[0] > 1:
             pairs = torch.cat((pooled, query.expand(pooled.shape[0], -1)), dim=-1)
             weights = self.span_score(pairs).softmax(0)
@@ -501,6 +529,8 @@ class TwoHopRetriever(nn.Module):
         # One query vector per call; normalising the rank here keeps every downstream
         # tensor 2-D regardless of whether the caller passed [W] or [1, W].
         query = query.reshape(1, -1) if query.dim() == 1 else query
+        if query.shape != (1, self.config.hidden_size):
+            raise ValueError("retrieve expects one query of hidden_size elements")
         cap = self.config.retrieval_max_spans
         # Bounded candidate ids first: recent leaves plus evenly spaced older anchors.
         candidate_ids = [node for node in memory.candidate_leaves(position, cap)
@@ -536,13 +566,13 @@ class TwoHopRetriever(nn.Module):
         # layouts produce the same shape that ``should_trigger`` expects.
         row = selected[best_local]
         evidence = (row.mean(0) if row.dim() == 2 else row).reshape(1, -1)
-        probability = float(self.should_trigger(query, evidence))
+        probability = float(self.should_trigger(query, evidence).detach())
         output.trigger_probability = probability
         if probability <= float(self.hop_threshold):
             return output
         visible = set(candidate_ids)
         neighbours: List[int] = []
-        for edge in memory.relations:
+        for edge in memory.relations_at(position):
             if edge.node_id != best:
                 continue
             for hit in memory.find(edge.obj)[:2]:
@@ -562,7 +592,7 @@ class TwoHopRetriever(nn.Module):
         position_of = {node: slot for slot, node in enumerate(candidate_ids)}
         local_neighbours = [position_of[node] for node in neighbours]
         rescored = self.score_nodes(updated, node_keys)[0]
-        order2 = sorted(local_neighbours, key=lambda i: -float(rescored[i]))
+        order2 = sorted(local_neighbours, key=lambda i: -float(rescored[i].detach()))
         output.triggered = True
         output.hop2_span_ids = [candidate_ids[i] for i in order2][:read_count]
         # The hop-1 hit is kept alongside the new spans: dropping it loses the passage

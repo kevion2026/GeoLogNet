@@ -67,9 +67,24 @@ class SparseGraphConfig:
     expert_layout: str = "independent"
     expert_rank: int = 16
     expert_balance_weight: float = 0.01
+    # New models use nonlinear experts whose update direction and amplitude are
+    # learned separately. Configs saved before this field existed retain legacy math.
+    expert_update: str = "gated_rms"
+    expert_residual_init: float = 0.25
+    # ---- bounded token evidence + recurrent deliberation -----------------
+    # This is an internal neural core, not an external model, parser or tool.
+    capability_core: bool = True
+    workspace_slots: int = 8
+    scope_depth: int = 8
+    deliberation_steps: int = 2
+    deliberation_rank: int = 32
+    trace_buckets: int = 64
+    trace_bucket_slots: int = 4
+    exact_read_tokens: int = 16
+    slow_state_stride: int = 32
     # ---- sparse propagation chunking --------------------------------------
     # The candidates tensor is [B, L, P, D]; at the default geometry that is 3.00 GiB in
-    # FP32, which is what makes prefilling quadratic in memory. Chunking over queries
+    # FP32; with a fixed pool it grows linearly in length. Chunking over queries
     # keeps the same arithmetic while bounding the live tensor.
     propagation_chunk: int = 0
     # ---- memory compression ------------------------------------------------
@@ -133,6 +148,21 @@ class SparseGraphConfig:
             raise ValueError("vocab_size must be at least 2")
         if self.hidden_size < 1:
             raise ValueError("hidden_size must be positive")
+        for name in ("workspace_slots", "scope_depth", "deliberation_steps", "deliberation_rank",
+                     "trace_buckets", "trace_bucket_slots", "exact_read_tokens", "slow_state_stride"):
+            if type(getattr(self, name)) is not int:
+                raise ValueError(f"{name} must be a positive integer")
+        for name in ("max_position_embeddings", "cluster_width", "expert_rank",
+                     "reasoning_rounds", "reasoning_fan_out", "retrieval_read_spans",
+                     "workspace_slots", "scope_depth", "deliberation_steps", "deliberation_rank",
+                     "trace_buckets", "trace_bucket_slots", "exact_read_tokens",
+                     "slow_state_stride"):
+            if getattr(self, name) < 1:
+                raise ValueError(f"{name} must be positive")
+        if not 0 <= self.dropout <= 1:
+            raise ValueError("dropout must be between 0 and 1")
+        if not 0 <= self.reasoning_converge < float("inf"):
+            raise ValueError("reasoning_converge must be finite and nonnegative")
         if self.pool_size < 2:
             raise ValueError("pool_size must be at least 2")
         if self.local_window < 1:
@@ -174,6 +204,10 @@ class SparseGraphConfig:
             raise ValueError(
                 f"expert_layout must be independent, shared or lowrank, got "
                 f"{self.expert_layout!r}")
+        if self.expert_update not in {"legacy", "gated_rms"}:
+            raise ValueError("expert_update must be legacy or gated_rms")
+        if not 0 < self.expert_residual_init < 1:
+            raise ValueError("expert_residual_init must be in (0, 1)")
         if not 0 <= self.expert_balance_weight <= 1:
             raise ValueError("expert_balance_weight must be between 0 and 1; 0 disables it")
         for name in ("eos_token_id", "bos_token_id", "pad_token_id"):
@@ -192,7 +226,12 @@ class SparseGraphConfig:
         release still loads, which is how ``transformers`` behaves.
         """
         known = {item.name for item in fields(cls)}
-        return cls(**{key: value for key, value in values.items() if key in known})
+        selected = {key: value for key, value in values.items() if key in known}
+        # Applying the new normalised nonlinear update to a trained linear checkpoint
+        # would silently change its function. Migration must be an explicit new config.
+        selected.setdefault("expert_update", "legacy")
+        selected.setdefault("capability_core", False)
+        return cls(**selected)
 
     def save_pretrained(self, directory):
         directory = Path(directory)

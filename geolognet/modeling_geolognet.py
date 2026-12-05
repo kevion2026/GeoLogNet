@@ -9,7 +9,9 @@ the pool size, not by how much text has been written.
 Stage one reasons over the prompt once per request: a GRU reads the prompt and two
 rounds of sparse propagation mix information across it. Stage two runs per token: a
 recurrent layer carries local order, neuron clusters add sparse capacity, and the
-hierarchical memory supplies the long range. The stop decision is a separate head
+hierarchical memory supplies the long range. New configs also carry a bounded
+token trace, recurrent bindings, a soft scope stack and tied deliberation updates.
+The stop decision is a separate head
 evaluated before the body distribution is normalised.
 """
 
@@ -25,6 +27,7 @@ from torch import nn
 from torch.nn import functional as F
 
 from .configuration_geolognet import SparseGraphConfig
+from .capability import ReasoningWorkspace, WorkspaceCache
 from .memory import HierarchicalMemory, RetrievalOutput, TwoHopRetriever, bounded_indices
 
 LAYER_NORM_EPS = 1e-5
@@ -64,6 +67,9 @@ class DecoderCache:
     block_count: torch.Tensor
     snapshot: MemorySnapshot
     position_offset: int
+    boundary_count: Optional[torch.Tensor] = None
+    last_boundary: Optional[torch.Tensor] = None
+    workspace: Optional[WorkspaceCache] = None
 
 
 @dataclass
@@ -89,9 +95,12 @@ class CausalLMOutput:
     cache: Optional[DecoderCache] = None
 
     def __getitem__(self, key):
-        # Tuples keep ``out[0]`` usable the way a Transformers output object is.
-        return (self.logits, self.loss, self.stop_probability, self.hidden_states,
-                self.retrieval, self.plan)[key]
+        # Tuple-style access, matching how a Transformers output object is used. The tuple
+        # lists every field so ``out[i]`` cannot silently fall off the end while the
+        # remaining attributes are still reachable.
+        values = (self.logits, self.loss, self.stop_probability, self.hidden_states,
+                  self.retrieval, self.plan, self.plan_logits, self.reasoned, self.cache)
+        return values[key]
 
 
 class SparseCandidatePool:
@@ -139,6 +148,10 @@ class SparseCandidatePool:
             pool.append(0)
         unique = list(dict.fromkeys(pool))
         unique = unique[:self.size]
+        if position > 0 and 0 not in unique:
+            # A full local/stride pool used to discard the start anchor appended above.
+            # Reserve its slot explicitly so long prompts retain their instruction edge.
+            unique[-1] = 0
         unique.extend([-1] * (self.size - len(unique)))
         return unique
 
@@ -223,6 +236,11 @@ class NeuronClusters(nn.Module):
 
     All three return the same triple, so a caller cannot tell which one is installed and
     every ablation runs through identical code.
+
+    ``expert_update="gated_rms"`` adds a SiLU inside the wide transform, fan-in
+    initialisation, and a learned per-token gate on an RMS-normalised update. This
+    prevents both a silent expert branch and unbounded residual-scale drift without
+    increasing the number of active experts. ``legacy`` keeps the old function exactly.
     """
 
     def __init__(self, config: SparseGraphConfig):
@@ -269,17 +287,30 @@ class NeuronClusters(nn.Module):
         self.relay = (nn.Linear(width, width, bias=False)
                       if self.count and config.cluster_relay and self.active > 1
                       and self.layout == "independent" else None)
+        self.update_gate = (nn.Linear(width, 1)
+                            if config.expert_update == "gated_rms"
+                            and (self.count or self.layout == "shared") else None)
         self.reset_parameters()
 
     def reset_parameters(self):
+        calibrated = self.config.expert_update == "gated_rms"
+        width, inner = self.config.hidden_size, self.config.cluster_width
+        up_std = 1.0 / math.sqrt(width) if calibrated else 0.02
+        down_std = 1.0 / math.sqrt(inner) if calibrated else 0.002
+        if self.update_gate is not None:
+            nn.init.zeros_(self.update_gate.weight)
+            fraction = self.config.expert_residual_init
+            nn.init.constant_(self.update_gate.bias, math.log(fraction / (1 - fraction)))
+        if calibrated and self.relay is not None:
+            nn.init.orthogonal_(self.relay.weight, gain=0.1)
         if self.layout == "independent":
-            nn.init.normal_(self.up, std=0.02)
-            nn.init.normal_(self.down, std=0.002)
+            nn.init.normal_(self.up, std=up_std)
+            nn.init.normal_(self.down, std=down_std)
             nn.init.xavier_uniform_(self.router.weight)
             nn.init.zeros_(self.router.bias)
             return
-        nn.init.normal_(self.shared_up, std=0.02)
-        nn.init.normal_(self.shared_down, std=0.002)
+        nn.init.normal_(self.shared_up, std=up_std)
+        nn.init.normal_(self.shared_down, std=down_std)
         if self.router is not None:
             nn.init.xavier_uniform_(self.router.weight)
             nn.init.zeros_(self.router.bias)
@@ -305,24 +336,52 @@ class NeuronClusters(nn.Module):
             total += self.router.weight.numel() + self.router.bias.numel()
         if self.relay is not None:
             total += self.relay.weight.numel()
+        if self.update_gate is not None:
+            total += sum(parameter.numel() for parameter in self.update_gate.parameters())
         return total
 
-    def forward(self, hidden: torch.Tensor):
+    def _activation(self, hidden):
+        return F.silu(hidden) if self.config.expert_update == "gated_rms" else hidden
+
+    def _residual(self, hidden, mixed, normal):
+        """Separate the update's direction from its token-dependent magnitude.
+
+        The gate can learn arbitrarily close to zero: no minimum expert contribution
+        is forced. FP32 statistics avoid underflow when the expert bank is half precision.
+        Normalising per token preserves causality and full/incremental equivalence.
+        """
+        if self.update_gate is None:
+            return hidden + mixed
+        magnitude = hidden.float().square().mean(-1, keepdim=True).clamp_min(1e-12).sqrt()
+        inverse = mixed.float().square().mean(-1, keepdim=True).clamp_min(1e-8).rsqrt()
+        gate = self.update_gate(normal).sigmoid().float()
+        update = mixed.float() * inverse * magnitude * gate
+        return hidden + update.to(hidden.dtype)
+
+    def forward(self, hidden: torch.Tensor, context=None):
         """Apply the routed transform; returns signal, routes and a balance penalty."""
+        incoming = hidden if context is None else hidden + context
         if self.layout == "shared":
-            normal = self.norm(hidden)
-            mixed = F.linear(F.linear(normal, self.shared_up), self.shared_down)
-            return hidden + mixed, None, None
+            normal = self.norm(incoming)
+            mixed = F.linear(self._activation(F.linear(normal, self.shared_up)), self.shared_down)
+            return self._residual(hidden, mixed, normal), None, None
         if not self.count:
             return hidden, None, None
-        normal = self.norm(hidden)
+        normal = self.norm(incoming)
         probabilities = self.router(normal).softmax(-1)
         selected = probabilities.topk(self.active, dim=-1)
         average = probabilities.reshape(-1, self.count).mean(0)
         load_balance = ((average - 1.0 / self.count) ** 2).mean()
         flat = normal.reshape(-1, normal.shape[-1])
         routes = selected.indices.reshape(-1, self.active)
+        # Renormalise over the *selected* routes. ``selected.values`` are the raw softmax
+        # probabilities over all ``cluster_count`` routes, so with 64 experts the top-2 sum
+        # to about 0.20 and dividing by ``active`` left the expert bank contributing ~0.1% of
+        # the residual: 87.9% of the parameters were effectively silenced. Dividing by the
+        # selected sum makes the chosen routes carry the full weight, which is what the
+        # routing is supposed to express.
         weights = selected.values.reshape(-1, self.active)
+        weights = weights / weights.sum(-1, keepdim=True).clamp_min(1e-6)
 
         if self.layout == "independent":
             mixed = torch.zeros_like(flat)
@@ -336,11 +395,12 @@ class NeuronClusters(nn.Module):
                 # every expert (or copying an entire expert bank for every token).
                 for expert in routes[:, slot].unique().tolist():
                     rows = (routes[:, slot] == expert).nonzero(as_tuple=True)[0]
-                    value = F.linear(F.linear(incoming[rows], self.up[expert]), self.down[expert])
+                    expanded = self._activation(F.linear(incoming[rows], self.up[expert]))
+                    value = F.linear(expanded, self.down[expert])
                     result = result.index_copy(0, rows, value)
-                mixed = mixed + result * weights[:, slot:slot + 1] / self.active
+                mixed = mixed + result * weights[:, slot:slot + 1]
                 previous = result
-            return hidden + mixed.reshape_as(hidden), selected.indices, load_balance
+            return self._residual(hidden, mixed.reshape_as(hidden), normal), selected.indices, load_balance
 
         # Shared trunk first: one transform every route pays for, then per-route
         # adapters inside the shared basis. This keeps the wide matrices shared and the
@@ -355,10 +415,10 @@ class NeuronClusters(nn.Module):
                 # Gating nonlinearity: without it the adapter is a pure low-rank linear
                 # map and could be folded into the shared matrix, losing its purpose.
                 delta = F.linear(torch.tanh(low), self.adapter_b[expert])   # [n, inner]
-                expanded = (trunk[rows] + delta)
+                expanded = self._activation(trunk[rows] + delta)
                 result = result.index_copy(0, rows, F.linear(expanded, self.shared_down))
-            mixed = mixed + result * weights[:, slot:slot + 1] / self.active
-        return hidden + mixed.reshape_as(hidden), selected.indices, load_balance
+            mixed = mixed + result * weights[:, slot:slot + 1]
+        return self._residual(hidden, mixed.reshape_as(hidden), normal), selected.indices, load_balance
 
 
 class LocalLanguageBlock(nn.Module):
@@ -471,6 +531,7 @@ class GeoLogNetForCausalLM(nn.Module):
         self.logit_scale = nn.Parameter(torch.tensor(1.0))
         self.lm_head = nn.Linear(width, config.vocab_size, bias=False)
         self.lm_head.weight = self.embedding.weight
+        self.workspace = ReasoningWorkspace(config) if config.capability_core else None
         self._init_weights()
 
     # ---- construction ----------------------------------------------------
@@ -510,6 +571,8 @@ class GeoLogNetForCausalLM(nn.Module):
             # generic loop above rescales it after ``__init__`` set it. Re-run its own
             # reset so the routing distribution starts uniform over routes.
             self.clusters.reset_parameters()
+            if self.workspace is not None:
+                self.workspace.reset_parameters()
             # Give the tied output head a usable initial scale. With an embedding of std
             # 0.02 and a unit-scale hidden state the raw logit std is ~0.23, which against a
             # 32768-token vocabulary is nearly uniform, so the first epochs are spent only
@@ -518,9 +581,11 @@ class GeoLogNetForCausalLM(nn.Module):
             # lands near 1, the scale a softmax needs to express a preference.
             self.logit_scale.fill_(1.0)
             with torch.inference_mode():
-                probe = torch.randint(2, max(3, self.config.vocab_size - 1), (2, 8))
+                probe_length = min(8, self.config.max_position_embeddings)
+                probe = torch.randint(0, self.config.vocab_size, (2, probe_length),
+                                      device=self.embedding.weight.device)
                 hidden = self.embedding(probe) + self.position_embedding(
-                    torch.arange(probe.shape[1]))[None]
+                    torch.arange(probe.shape[1], device=probe.device))[None]
                 raw = self.lm_head(self.output_norm(hidden))
                 spread = float(raw.std())
             if spread > 1e-6:
@@ -535,7 +600,12 @@ class GeoLogNetForCausalLM(nn.Module):
         return self.embedding
 
     def set_input_embeddings(self, embeddings):
+        if (not isinstance(embeddings, nn.Embedding)
+                or embeddings.num_embeddings != self.config.vocab_size
+                or embeddings.embedding_dim != self.config.hidden_size):
+            raise ValueError("embeddings must match the configured vocabulary and hidden size")
         self.embedding = embeddings
+        self.tie_weights()
 
     def num_parameters(self, trainable_only: bool = True) -> int:
         """Count parameters, optionally only those that carry a gradient.
@@ -662,26 +732,53 @@ class GeoLogNetForCausalLM(nn.Module):
         return allowed[choice], float(probabilities[choice])
 
     def _paragraph_clock(self, hidden: torch.Tensor, positions: torch.Tensor,
-                         boundaries: Optional[torch.Tensor]) -> Tuple[torch.Tensor, torch.Tensor]:
-        """Advance the paragraph state at learned boundaries and report progress."""
+                         boundaries: Optional[torch.Tensor], *,
+                         boundary_count=None, last_boundary=None) -> Tuple[torch.Tensor, torch.Tensor]:
+        """Report four progress features for the stop head.
+
+        All four vary: two were previously constants (a zero and ``plan_slots``), which gave
+        the stop head fixed inputs where it needed to know how far through the article it was.
+        The features are, per position: absolute progress through the context, whether a
+        paragraph boundary just fired, how far into the current paragraph this position is,
+        and how many boundaries have fired so far.
+        """
         if boundaries is None:
             refresh = torch.zeros_like(positions, dtype=torch.bool)
         else:
-            refresh = boundaries.to(torch.bool)
-        slots = self.config.plan_slots
-        paragraph = hidden
+            refresh = torch.as_tensor(boundaries, device=positions.device, dtype=torch.bool)
+            if refresh.dim() == 1:
+                refresh = refresh.unsqueeze(0)
+            if refresh.shape != positions.shape:
+                raise ValueError("boundaries must match input_ids")
+        limit = max(1.0, float(self.config.max_position_embeddings))
+        absolute = positions.float() / limit
         updates = refresh.float()
-        progress = torch.stack([
-            positions.float() / max(1.0, float(self.config.max_position_embeddings)),
-            updates,
-            torch.zeros_like(updates),
-            torch.ones_like(updates) * slots,
-        ], dim=-1)
-        return paragraph, progress
+        # Count refreshes up to and including this position, so the head can tell an early
+        # paragraph from a late one.
+        total_updates = updates.cumsum(-1, dtype=torch.float32)
+        if boundary_count is not None:
+            total_updates = total_updates + boundary_count
+        # Position of the most recent boundary, so "inside paragraph" is measurable.
+        boundary_index = torch.where(
+            refresh, positions.float(),
+            torch.zeros_like(absolute))
+        latest = torch.cummax(boundary_index, dim=-1).values
+        if last_boundary is not None:
+            latest = torch.maximum(latest, last_boundary)
+        inside = (positions.float() - latest) / limit
+        progress = torch.stack([absolute, updates, inside, total_updates], dim=-1)
+        return hidden, progress
 
-    def encode_prompt(self, input_ids: torch.Tensor):
+    def encode_prompt(self, input_ids: torch.Tensor, *, attention_mask=None):
         """Run stage one once; the returned states can be reused by ``prefill``."""
-        hidden, _, _ = self._prepare(input_ids)
+        hidden, ids, _ = self._prepare(input_ids)
+        mask = ((ids != self.config.pad_token_id) if attention_mask is None else
+                attention_mask.to(device=ids.device, dtype=torch.bool))
+        if mask.dim() == 1:
+            mask = mask.unsqueeze(0)
+        if mask.shape != ids.shape:
+            raise ValueError("attention_mask must match input_ids")
+        hidden = hidden.masked_fill(~mask.unsqueeze(-1), 0)
         return self.reasoner(hidden)[0] if self.reasoner is not None else hidden
 
     def _reasoned(self, hidden, reasoned_prefix, prompt_length):
@@ -779,11 +876,20 @@ class GeoLogNetForCausalLM(nn.Module):
         scores = scores.reshape(batch, length, cap)
         budget = min(self.config.retrieval_read_spans, cap)
         if 0 < budget < cap:
-            # Keep only the top ``budget`` per query; everything else cannot contribute.
-            keep = scores.topk(budget, dim=-1).indices
+            # Rank only over the legal candidates. Taking the top-k from unmasked scores let
+            # padding and uncommitted slots with high raw scores win a place, after which
+            # ``allowed & mask`` could empty an entire row: the readout then returned exactly
+            # zero for that position with no error and no NaN. Measured on the default
+            # geometry, 30 of 64 rows (47%) contributed nothing.
+            masked = scores.masked_fill(~allowed, float("-inf"))
+            keep = masked.topk(budget, dim=-1).indices
             mask = torch.zeros_like(allowed)
             mask.scatter_(-1, keep, True)
-            allowed = allowed & mask
+            # A row with fewer legal candidates than the budget must keep all of them; the
+            # intersection would otherwise drop the row entirely. ``topk`` cannot return
+            # fewer than ``budget`` entries, so this is handled explicitly.
+            enough = allowed.sum(-1, keepdim=True) >= budget
+            allowed = torch.where(enough, allowed & mask, allowed)
         weights = self._masked_softmax(scores, allowed)
         read = (weights.unsqueeze(-1) * candidates).sum(2)
         confidence = weights.max(-1, keepdim=True).values
@@ -820,14 +926,6 @@ class GeoLogNetForCausalLM(nn.Module):
             rows.append(chosen + [-1] * (cap - len(chosen)))
         indices = torch.as_tensor(rows, device=hidden.device, dtype=torch.long)
         available = indices >= 0
-        if not bool(available.any()):
-            # No committed block yet (a short input, or the very first token). Fall back
-            # to a single candidate taken from the live signal so the retriever still runs
-            # and keeps its gradient. Returning zero here left every retrieval parameter
-            # without a gradient on short sequences.
-            fallback = hidden.unsqueeze(2)                       # [B, L, 1, W]
-            allowed = torch.ones(fallback.shape[:3], dtype=torch.bool, device=hidden.device)
-            return self._read_candidates(hidden, fallback, allowed)
         external_ids = indices.clamp(0, max(0, external_count - 1))
         local_ids = (indices - external_count).clamp(0, max(0, blocks.shape[1] - 1))
         external = (snapshot.vectors[:, external_ids] if external_count else
@@ -840,6 +938,14 @@ class GeoLogNetForCausalLM(nn.Module):
         if blocks.shape[1]:
             valid = torch.where(is_external[None], valid, block_valid[:, local_ids])
         valid = valid & available[None]
+        # Choose the fallback per query, including batch items with no valid blocks.
+        # A sequence-wide decision made early logits change when a later block committed,
+        # and made cached decoding disagree with a full pass across that boundary.
+        empty = ~valid.any(-1)
+        fallback_slot = torch.zeros_like(valid)
+        fallback_slot[..., 0] = empty
+        candidates = torch.where(fallback_slot.unsqueeze(-1), hidden.unsqueeze(2), candidates)
+        valid = valid | fallback_slot
         return self._read_candidates(hidden, candidates, valid)
 
     def retrieve_context(self, hidden, mask, *, memory=None, position_offset=None):
@@ -854,7 +960,7 @@ class GeoLogNetForCausalLM(nn.Module):
         logits = self.lm_head(self.dropout(self.output_norm(signal))) * self.logit_scale
         stop = None
         if self.stop_head is not None:
-            stop = self.stop_head(torch.cat((signal, progress), dim=-1)).sigmoid().squeeze(-1)
+            stop = self.stop_head(torch.cat((signal, progress.to(signal)), dim=-1)).sigmoid().squeeze(-1)
         return signal, logits, stop
 
     def forward(self, input_ids: torch.Tensor, labels: Optional[torch.Tensor] = None,
@@ -876,11 +982,15 @@ class GeoLogNetForCausalLM(nn.Module):
         if use_cache and (self.training or labels is not None):
             raise ValueError("use_cache requires eval mode without labels")
         hidden, ids, squeezed = self._prepare(input_ids)
-        mask = (ids != self.config.pad_token_id) if attention_mask is None else attention_mask.bool()
+        mask = ((ids != self.config.pad_token_id) if attention_mask is None else
+                attention_mask.to(device=ids.device, dtype=torch.bool))
         if mask.dim() == 1:
             mask = mask.unsqueeze(0)
         if mask.shape != ids.shape:
             raise ValueError("attention_mask must match input_ids")
+        # Mask before any recurrent or convolutional computation. Masking only retrieval
+        # allowed padding content to leak through the reasoner and output GRU.
+        hidden = hidden.masked_fill(~mask.unsqueeze(-1), 0)
         offset = (memory.next_position if memory is not None else 0) if position_offset is None else position_offset
         if offset < 0:
             raise ValueError("position_offset cannot be negative")
@@ -889,21 +999,44 @@ class GeoLogNetForCausalLM(nn.Module):
         recurrent, recurrent_state = self.output_recurrent(hidden)
         local_input = hidden + recurrent
         signal = self.local_block(local_input)
-        signal, _, load_balance = self.clusters(signal)
-        running, total, count, prompt_state, reply_state = self._running_memory(hidden, mask)
-        blocks, block_valid = self._blocks(hidden, mask)
-        snapshot = self.snapshot_memory(memory, hidden)
+        signal, _, load_balance = self.clusters(
+            signal, context=plan.mean(2) if self.workspace is not None else None)
+        # Memory reads the residual stream, not the raw embedding. Passing ``hidden`` meant
+        # every leaf block, parent merge and cross-request snapshot stored a mean of input
+        # embeddings, so retrieval could only ever match surface similarity and never "what
+        # this passage is about". ``decode_step`` accumulates the same source, which is what
+        # keeps the incremental path equivalent to this one.
+        running, total, count, prompt_state, reply_state = self._running_memory(signal, mask)
+        blocks, block_valid = self._blocks(signal, mask)
+        snapshot = self.snapshot_memory(memory, signal)
+        # The unfinished tail must be accumulated from the same vector ``_blocks`` reads, so a
+        # block finished partly by prefill and partly by decoding holds one consistent
+        # quantity. Seeding it from the post-readout residual instead made the cached blocks
+        # differ from a full forward by 2.07 and broke incremental equivalence.
+        tail_source = signal
         signal = signal + running + self._bounded_read(
-            hidden, blocks, block_valid, snapshot, position_offset=offset)
+            signal, blocks, block_valid, snapshot, position_offset=offset)
         positions = torch.arange(ids.shape[1], device=ids.device)[None].expand(ids.shape[0], -1)
         _, progress = self._paragraph_clock(signal, positions, boundaries)
         signal = signal + self.paragraph_gain * self.paragraph_projection(plan, ids.shape[1])
+        # The cache stores this exact vector so a block finished across prefill and decoding
+        # holds one consistent quantity. Sampling after the sparse mix instead made the
+        # cached blocks differ from a full forward by 2.07 and broke equivalence at the
+        # second decode step.
         before_mix = signal
         pools = torch.as_tensor([self.pool.build(i) for i in range(ids.shape[1])],
                                 dtype=torch.long, device=ids.device)
         mixed = self._sparse_mix(signal, pools, source_mask=mask)
         signal = signal + self.memory_projection(torch.cat((signal, mixed), dim=-1))
+        workspace_source = signal
+        workspace_output = None
+        if self.workspace is not None:
+            workspace_keys = self.workspace.evidence_key(self.workspace.norm(signal))
+            workspace_output = self.workspace(signal, ids, mask, plan, projected_keys=workspace_keys)
+            signal = workspace_output.hidden
         signal, logits, stop = self._finish_signal(signal, progress)
+        if workspace_output is not None:
+            logits = self.workspace.mix_copy_logits(logits, workspace_output)
         loss = self.loss(logits, labels.unsqueeze(0) if labels is not None and labels.dim() == 1
                          else labels, stop, load_balance) if labels is not None else None
         cache = None
@@ -931,8 +1064,21 @@ class GeoLogNetForCausalLM(nn.Module):
                 prompt_state.detach() if prompt_state is not None else None,
                 reply_state.detach() if reply_state is not None else None,
                 stored, stored_mask, block_store, valid_store,
-                (hidden[:, tail_start:] * tail_mask).sum(1).detach(), tail_mask.sum(1).detach(),
-                MemorySnapshot(snapshot.vectors.detach(), snapshot.ends), offset)
+                (tail_source[:, tail_start:] * tail_mask).sum(1).detach(),
+                tail_mask.sum(1).detach(),
+                MemorySnapshot(snapshot.vectors.detach(), snapshot.ends), offset,
+                progress[:, -1:, 3].detach(),
+                (positions[:, -1:].float() - progress[:, -1:, 2]
+                 * self.config.max_position_embeddings).detach())
+            if workspace_output is not None:
+                evidence = hidden.new_zeros(batch, maximum, width)
+                evidence[:, :length] = workspace_source.detach()
+                tokens = torch.zeros(batch, maximum, dtype=ids.dtype, device=ids.device)
+                tokens[:, :length] = ids
+                keys = hidden.new_zeros(batch, maximum, self.config.deliberation_rank)
+                keys[:, :length] = workspace_keys.detach()
+                cache.workspace = WorkspaceCache(workspace_output.state.detached(), evidence,
+                                                  tokens, stored_mask.clone(), keys)
         return CausalLMOutput(
             logits=logits.squeeze(0) if squeezed else logits, loss=loss,
             stop_probability=stop.squeeze(0) if squeezed and stop is not None else stop,
@@ -941,14 +1087,15 @@ class GeoLogNetForCausalLM(nn.Module):
 
     @torch.inference_mode()
     def prefill(self, input_ids, *, idea_index=None, reasoned_prefix=None, memory=None,
-                position_offset=None):
+                position_offset=None, attention_mask=None, boundaries=None):
         """Consume a prompt and return its logits plus an incremental decoder cache."""
         return self(input_ids, idea_index=idea_index, reasoned_prefix=reasoned_prefix,
                     prompt_length=input_ids.shape[-1], memory=memory,
-                    position_offset=position_offset, use_cache=True)
+                    position_offset=position_offset, attention_mask=attention_mask,
+                    boundaries=boundaries, use_cache=True)
 
     @torch.inference_mode()
-    def decode_step(self, input_ids, cache: DecoderCache, *, boundaries=None):
+    def decode_step(self, input_ids, cache: DecoderCache, *, boundaries=None, attention_mask=None):
         """Consume one token, carrying GRUs, convolution windows and sparse states."""
         if self.training:
             raise ValueError("decode_step requires eval mode")
@@ -964,10 +1111,18 @@ class GeoLogNetForCausalLM(nn.Module):
         if ids.shape != (cache.signals.shape[0], 1):
             raise ValueError("decode_step expects one token per cached batch item")
         position = cache.position
-        mask = ids != self.config.pad_token_id
+        mask = ((ids != self.config.pad_token_id) if attention_mask is None else
+                attention_mask.to(device=ids.device, dtype=torch.bool))
+        if mask.dim() == 1:
+            mask = mask.unsqueeze(0)
+        if mask.shape != ids.shape:
+            raise ValueError("attention_mask must match input_ids")
+        hidden = hidden.masked_fill(~mask.unsqueeze(-1), 0)
+        plan, _, plan_logits = self._paragraph_and_idea(cache.reasoned, cache.idea_index)
         recurrent, cache.recurrent = self.output_recurrent(hidden, cache.recurrent)
         signal, cache.local_buffers = self.local_block.step(hidden + recurrent, cache.local_buffers)
-        signal, _, _ = self.clusters(signal)
+        signal, _, _ = self.clusters(
+            signal, context=plan.mean(2) if self.workspace is not None else None)
         running = torch.zeros_like(hidden)
         if self.prompt_memory is not None:
             digest = cache.total / cache.count.clamp_min(1)
@@ -975,23 +1130,51 @@ class GeoLogNetForCausalLM(nn.Module):
             reply, cache.reply_state = self.reply_memory(digest, cache.reply_state)
             running = self.gate_norm(prompt + reply)
         completed = position // self.config.leaf_tokens
+        # Accumulate and read from the same pre-readout residual that ``forward`` uses for
+        # ``_blocks``; using the post-readout vector here made the cached blocks differ from a
+        # full forward's and broke incremental equivalence from the second step.
+        memory_source = signal
         signal = signal + running + self._bounded_read(
-            hidden, cache.blocks[:, :completed], cache.block_valid[:, :completed],
+            memory_source, cache.blocks[:, :completed], cache.block_valid[:, :completed],
             cache.snapshot, position=position, position_offset=cache.position_offset)
-        plan, _, plan_logits = self._paragraph_and_idea(cache.reasoned, cache.idea_index)
         positions = torch.full_like(ids, position)
-        _, progress = self._paragraph_clock(signal, positions, boundaries)
+        _, progress = self._paragraph_clock(
+            signal, positions, boundaries, boundary_count=cache.boundary_count,
+            last_boundary=cache.last_boundary)
+        cache.boundary_count = progress[:, -1:, 3]
+        cache.last_boundary = (positions.float() - progress[..., 2]
+                               * self.config.max_position_embeddings)
         signal = signal + self.paragraph_gain * self.paragraph_projection(plan, 1)
         cache.signals[:, position:position + 1] = signal
         cache.mask[:, position:position + 1] = mask
         pools = torch.as_tensor([self.pool.build(position)], dtype=torch.long, device=ids.device)
         mixed = self._sparse_mix(signal, pools, source=cache.signals, source_mask=cache.mask)
         signal = signal + self.memory_projection(torch.cat((signal, mixed), dim=-1))
+        workspace_output = None
+        if self.workspace is not None:
+            if cache.workspace is None:
+                raise ValueError("cache is missing its reasoning workspace")
+            work = cache.workspace
+            work.evidence[:, position:position + 1] = signal
+            work.tokens[:, position:position + 1] = ids
+            work.mask[:, position:position + 1] = mask
+            work.projected_keys[:, position:position + 1] = self.workspace.evidence_key(
+                self.workspace.norm(signal))
+            workspace_output = self.workspace.step(signal[:, 0], ids[:, 0], mask[:, 0],
+                plan[:, 0], work.state, work.evidence, work.tokens, work.mask, position=position,
+                projected_keys=work.projected_keys)
+            work.state = workspace_output.state
+            signal = workspace_output.hidden[:, None]
         signal, logits, stop = self._finish_signal(signal, progress)
-        weights = mask.unsqueeze(-1).to(hidden.dtype)
-        cache.total.add_(hidden * weights)
+        if workspace_output is not None:
+            logits = self.workspace.mix_copy_logits(logits[:, 0], workspace_output)[:, None]
+        weights = mask.unsqueeze(-1).to(memory_source.dtype)
+        # Accumulate from ``memory_source`` — the pre-readout residual — because that is what
+        # ``forward`` feeds to ``_blocks`` and what seeds the cache. Accumulating the
+        # post-readout vector put a different quantity in the cache than a full pass stores.
+        cache.total.add_(memory_source * weights)
         cache.count.add_(weights)
-        cache.block_total.add_((hidden * weights).squeeze(1))
+        cache.block_total.add_((memory_source * weights).squeeze(1))
         cache.block_count.add_(weights.squeeze(1))
         cache.position += 1
         if cache.position % self.config.leaf_tokens == 0:
@@ -1017,8 +1200,14 @@ class GeoLogNetForCausalLM(nn.Module):
         Bernoulli decision, so a correct continuation is never penalised for the fact
         that the article might end soon.
         """
+        if labels.shape != logits.shape[:2]:
+            raise ValueError("labels must match input_ids")
         shift_logits = logits[:, :-1].reshape(-1, logits.shape[-1])
         shift_labels = labels[:, 1:].reshape(-1)
+        if not bool((shift_labels != -100).any()):
+            # Empty supervision occurs for a one-token example or an all-prompt batch.
+            # mean cross-entropy over an empty set is NaN, which poisons the optimizer.
+            return logits.sum() * 0
         body = F.cross_entropy(shift_logits, shift_labels, ignore_index=-100)
         if stop_probability is not None and stop_probability.shape[1] > 1:
             # Align with the shifted labels: predicting whether the *next* token ends
@@ -1029,7 +1218,9 @@ class GeoLogNetForCausalLM(nn.Module):
             if shown.any():
                 # Clamp before selecting so no element can leave [0, 1] under any
                 # masking, which is what made the previous version fail at runtime.
-                safe = predicted.clamp(1e-5, 1 - 1e-5)
+                # FP16/BF16 round 1 - 1e-5 back to 1.0; clamp and take logarithms
+                # in FP32 so a saturated probability cannot introduce log(0).
+                safe = predicted.float().clamp(1e-5, 1 - 1e-5)
                 positives = target[shown].sum()
                 negatives = shown.sum() - positives
                 # The stop event is rare: on a chat corpus it was 1.15% of answer tokens, a
@@ -1070,8 +1261,14 @@ class GeoLogNetForCausalLM(nn.Module):
             from safetensors.torch import save_file
             save_file({key: value.contiguous() for key, value in state.items()},
                       str(directory / "model.safetensors"))
+            alternate = directory / "pytorch_model.bin"
         except ImportError:
             torch.save(state, directory / "pytorch_model.bin")
+            alternate = directory / "model.safetensors"
+        # If optional dependencies changed since the previous save, a stale alternate
+        # file must not win from_pretrained's format priority and silently restore old weights.
+        if alternate.is_file():
+            alternate.unlink()
         return directory
 
     def tie_weights(self):

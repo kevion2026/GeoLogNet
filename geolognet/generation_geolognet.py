@@ -39,6 +39,20 @@ class GenerationConfig:
     seed: Optional[int] = None
     idea_seed: Optional[int] = None
 
+    def __post_init__(self):
+        for name in ("max_new_tokens", "top_k"):
+            value = getattr(self, name)
+            if not isinstance(value, int) or value < 0:
+                raise ValueError(f"{name} must be a nonnegative integer")
+        if not 0 <= self.temperature < float("inf"):
+            raise ValueError("temperature must be finite and nonnegative")
+        if not 0 < self.top_p <= 1:
+            raise ValueError("top_p must be in (0, 1]")
+        if not 0 < self.repetition_penalty < float("inf"):
+            raise ValueError("repetition_penalty must be finite and positive")
+        if not 0 <= self.stop_threshold < float("inf"):
+            raise ValueError("stop_threshold must be finite and nonnegative")
+
     def to_dict(self) -> Dict[str, object]:
         return {key: getattr(self, key) for key in self.__dataclass_fields__}
 
@@ -99,17 +113,29 @@ class _Streamer:
 
     def __init__(self, callback: Optional[Callable[[str], None]], tokenizer):
         self.callback, self.tokenizer = callback, tokenizer
+        self.tokens = []
+        self.emitted = ""
 
-    def push(self, token: int, sequence: List[int]):
+    def push(self, token: int):
         if self.callback is None:
             return
         if self.tokenizer is None:
             self.callback(str(token))
             return
-        text = self.tokenizer.decode(sequence + [token], skip_special_tokens=True)
-        previous = self.tokenizer.decode(sequence, skip_special_tokens=True)
-        if text.startswith(previous) and len(text) > len(previous):
-            self.callback(text[len(previous):])
+        self.tokens.append(token)
+        # A UTF-8 character may span several tokens. Comparing each partial decode to
+        # the previous decode loses the character when a replacement glyph becomes real.
+        text = self.tokenizer.decode(self.tokens, skip_special_tokens=True).rstrip("\ufffd")
+        self._emit(text)
+
+    def _emit(self, text):
+        if text.startswith(self.emitted) and len(text) > len(self.emitted):
+            self.callback(text[len(self.emitted):])
+            self.emitted = text
+
+    def finish(self):
+        if self.callback is not None and self.tokenizer is not None:
+            self._emit(self.tokenizer.decode(self.tokens, skip_special_tokens=True))
 
 
 class GeoLogNetGenerator:
@@ -143,8 +169,8 @@ class GeoLogNetGenerator:
         model = self.model
         if input_ids.dim() == 1:
             input_ids = input_ids.unsqueeze(0)
-        if input_ids.shape[0] != 1:
-            raise ValueError("generate supports one sequence at a time")
+        if input_ids.dim() != 2 or input_ids.shape[0] != 1 or input_ids.shape[1] == 0:
+            raise ValueError("generate expects one nonempty sequence")
         device = input_ids.device
         limit = model.config.max_position_embeddings
         if input_ids.shape[1] > limit:
@@ -156,9 +182,9 @@ class GeoLogNetGenerator:
         body_generator = None
         idea_generator = None
         if config.seed is not None:
-            body_generator = torch.Generator(device="cpu").manual_seed(int(config.seed))
+            body_generator = torch.Generator(device=device).manual_seed(int(config.seed))
         if config.idea_seed is not None:
-            idea_generator = torch.Generator(device="cpu").manual_seed(int(config.idea_seed))
+            idea_generator = torch.Generator(device=device).manual_seed(int(config.idea_seed))
 
         output = GenerationOutput(sequences=input_ids, finished="budget")
         if config.max_new_tokens <= 0:
@@ -179,15 +205,19 @@ class GeoLogNetGenerator:
         # The cache carries per-request absolute positions; session history is reached
         # through ``position_offset`` so its monotonic positions never index the finite
         # position-embedding table.
-        prompt = model.prefill(input_ids, memory=memory if session is not None else None,
-                               position_offset=session_length)
+        reasoned = model.encode_prompt(input_ids)
         idea_index: Optional[int] = None
         idea_probability: Optional[float] = None
         if config.use_idea or config.plan_id is not None:
             idea_index, idea_probability = model.sample_idea(
-                prompt.plan_logits, idea_generator, plan_id=config.plan_id,
+                model.idea_head(reasoned), idea_generator, plan_id=config.plan_id,
                 banned=config.banned_ideas)
         output.idea_index, output.idea_probability = idea_index, idea_probability
+        # Select the branch before the output prefill: changing only cache.idea_index
+        # left the first token and all stored prompt signals on the expected idea instead.
+        prompt = model.prefill(input_ids, reasoned_prefix=reasoned, idea_index=idea_index,
+                               memory=memory if session is not None else None,
+                               position_offset=session_length)
         cache = prompt.cache
         # Keep the chosen branch in the cache so every later step reuses the same plan.
         cache.idea_index = idea_index
@@ -219,7 +249,7 @@ class GeoLogNetGenerator:
             attempt.candidate = int(token)
             sequence.append(token)
             produced.append(token)
-            streamer.push(token, sequence[:-1])
+            streamer.push(token)
             output.new_tokens += 1
             if token == model.config.eos_token_id:
                 output.finished = "eos"
@@ -229,6 +259,8 @@ class GeoLogNetGenerator:
                 # of letting the next encode fail with a shape error.
                 output.finished = "budget"
                 break
+            if step + 1 == config.max_new_tokens:
+                break
             # One new token in, one step of carried state. This is the whole point of the
             # cache: the prefix is not re-encoded.
             step_out = model.decode_step(torch.tensor([[token]], device=device), cache)
@@ -236,6 +268,7 @@ class GeoLogNetGenerator:
             stop_probability = (float(step_out.stop_probability[0, -1])
                                 if step_out.stop_probability is not None else 0.0)
 
+        streamer.finish()
         output.sequences = torch.as_tensor([sequence], device=device)
         # Append only after the run, in order: the prompt, then what was produced. Session
         # positions are monotonic and separate from the per-request cache positions.
@@ -258,7 +291,7 @@ class GeoLogNetGenerator:
         scores = logits.float().clone()
         config_ = self.model.config
         for token in (config_.bos_token_id, config_.pad_token_id):
-            if 0 <= token < scores.numel():
+            if 0 <= token < scores.numel() and token != config_.eos_token_id:
                 scores[token] = float("-inf")
         if sequence and config.repetition_penalty > 1:
             for token in set(sequence[-96:]):

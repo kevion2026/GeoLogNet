@@ -1,0 +1,855 @@
+{
+  "training": {
+    "protocol": {
+      "corpus": {
+        "path": "C:\\Users\\kevion\\Desktop\\GeoLogNet\\outputs\\writing-distillation\\long-mixed-corpus.json",
+        "sha256": "b7eb8a59817e05dfc7ddd4d81796c610605e0eaadea3b3013b8fb16113a607fe",
+        "train_documents": 127,
+        "validation_documents": 16,
+        "exact_duplicate_validation_removed": 0
+      },
+      "steps": 500,
+      "context": 64,
+      "batch_size": 4,
+      "eval_windows": 64,
+      "seeds": [
+        0,
+        1,
+        2
+      ],
+      "modes": [
+        "legacy",
+        "scale_only",
+        "gated_rms"
+      ],
+      "learning_rate": 0.001,
+      "threads": 4,
+      "torch": "2.15.0+cpu",
+      "cuda": false,
+      "common_weights": "all non-expert tensors plus expert norm and router",
+      "note": "Small byte-LM screen; not an open-writing quality evaluation."
+    },
+    "default_geometry": [],
+    "rows": [
+      {
+        "mode": "legacy",
+        "seed": 0,
+        "steps": 500,
+        "tokens": 128000,
+        "parameters": 522769,
+        "train_seconds": 55.30434679996688,
+        "mean_train_loss": 2.904795784473419,
+        "last_50_train_loss": 2.5733793926239015,
+        "initial": {
+          "local_update_ratio_mean": 0.034294288605451584,
+          "local_update_ratio_p05": 0.02790888585150242,
+          "local_update_ratio_p95": 0.03949393332004547,
+          "body_ce": 5.982054948806763,
+          "bpb": 8.6302810089688,
+          "disabled": {
+            "ce_increase": -0.006933927536010742,
+            "argmax_change_rate": 0.0,
+            "mean_token_kl": 0.00017901491810334846,
+            "logit_rms_change": 0.018115308932773442
+          },
+          "permuted_routes": {
+            "ce_increase": -0.010549068450927734,
+            "argmax_change_rate": 0.0,
+            "mean_token_kl": 0.000370395282516256,
+            "logit_rms_change": 0.02670996554016905
+          }
+        },
+        "final": {
+          "local_update_ratio_mean": 0.3992854356765747,
+          "local_update_ratio_p05": 0.17063505947589874,
+          "local_update_ratio_p95": 0.7750544548034668,
+          "body_ce": 2.6461201161146164,
+          "bpb": 3.8175443691150854,
+          "disabled": {
+            "ce_increase": 0.014631599187850952,
+            "argmax_change_rate": 0.12890625,
+            "mean_token_kl": 0.01509620196884498,
+            "logit_rms_change": 0.23909140317086555
+          },
+          "permuted_routes": {
+            "ce_increase": 0.04390251636505127,
+            "argmax_change_rate": 0.31982421875,
+            "mean_token_kl": 0.04067252576351166,
+            "logit_rms_change": 0.31447286404749336
+          }
+        },
+        "routing": {
+          "usage": [
+            0.0308,
+            0.0058,
+            0.3846,
+            0.1692,
+            0.3673,
+            0.0,
+            0.0308,
+            0.0115
+          ],
+          "dead_share": 0.125,
+          "concentration": 0.6403
+        },
+        "decode": {
+          "median_ms": 1.7319999751634896,
+          "p95_ms": 3.148099989630282
+        },
+        "checkpoint": "C:\\Users\\kevion\\Desktop\\GeoLogNet\\outputs\\expert-update-20261205\\checkpoints\\legacy-seed0"
+      },
+      {
+        "mode": "scale_only",
+        "seed": 0,
+        "steps": 500,
+        "tokens": 128000,
+        "parameters": 522769,
+        "train_seconds": 56.35017659992445,
+        "mean_train_loss": 2.9015487875938417,
+        "last_50_train_loss": 2.5608254051208497,
+        "initial": {
+          "local_update_ratio_mean": 0.25,
+          "local_update_ratio_p05": 0.2499999701976776,
+          "local_update_ratio_p95": 0.2500000298023224,
+          "body_ce": 6.02608060836792,
+          "bpb": 8.693796609689546,
+          "disabled": {
+            "ce_increase": -0.05095958709716797,
+            "argmax_change_rate": 0.005859375,
+            "mean_token_kl": 0.00763642112724483,
+            "logit_rms_change": 0.1204568243636034
+          },
+          "permuted_routes": {
+            "ce_increase": -0.07476115226745605,
+            "argmax_change_rate": 0.326171875,
+            "mean_token_kl": 0.016779659315943718,
+            "logit_rms_change": 0.18097916542736142
+          }
+        },
+        "final": {
+          "local_update_ratio_mean": 0.25,
+          "local_update_ratio_p05": 0.2499999701976776,
+          "local_update_ratio_p95": 0.2500000298023224,
+          "body_ce": 2.6574138551950455,
+          "bpb": 3.8338377904795142,
+          "disabled": {
+            "ce_increase": 0.0049483031034469604,
+            "argmax_change_rate": 0.09619140625,
+            "mean_token_kl": 0.004481662166654132,
+            "logit_rms_change": 0.1335668817578589
+          },
+          "permuted_routes": {
+            "ce_increase": 0.007633790373802185,
+            "argmax_change_rate": 0.1298828125,
+            "mean_token_kl": 0.009565423824824393,
+            "logit_rms_change": 0.19240706603918384
+          }
+        },
+        "routing": {
+          "usage": [
+            0.0577,
+            0.0885,
+            0.175,
+            0.0615,
+            0.3058,
+            0.0308,
+            0.1135,
+            0.1673
+          ],
+          "dead_share": 0.0,
+          "concentration": 0.8999
+        },
+        "decode": {
+          "median_ms": 2.999899967107922,
+          "p95_ms": 7.299500051885843
+        }
+      },
+      {
+        "mode": "gated_rms",
+        "seed": 0,
+        "steps": 500,
+        "tokens": 128000,
+        "parameters": 522834,
+        "train_seconds": 59.70742049999535,
+        "mean_train_loss": 2.903070717334747,
+        "last_50_train_loss": 2.5548511695861817,
+        "initial": {
+          "local_update_ratio_mean": 0.25,
+          "local_update_ratio_p05": 0.2499999701976776,
+          "local_update_ratio_p95": 0.2500000298023224,
+          "body_ce": 5.935050010681152,
+          "bpb": 8.562467217837687,
+          "disabled": {
+            "ce_increase": 0.04007101058959961,
+            "argmax_change_rate": 0.052734375,
+            "mean_token_kl": 0.004777286201715469,
+            "logit_rms_change": 0.0993068756122208
+          },
+          "permuted_routes": {
+            "ce_increase": 0.041487932205200195,
+            "argmax_change_rate": 0.0546875,
+            "mean_token_kl": 0.010461607947945595,
+            "logit_rms_change": 0.14579851319907608
+          },
+          "gate_bias": -1.0986123085021973,
+          "gate_weight_norm": 0.0
+        },
+        "final": {
+          "local_update_ratio_mean": 0.2924633026123047,
+          "local_update_ratio_p05": 0.10947448760271072,
+          "local_update_ratio_p95": 0.5245100259780884,
+          "body_ce": 2.6413882076740265,
+          "bpb": 3.8107176682739055,
+          "disabled": {
+            "ce_increase": 0.014388799667358398,
+            "argmax_change_rate": 0.137451171875,
+            "mean_token_kl": 0.015004316170234233,
+            "logit_rms_change": 0.22900221796864106
+          },
+          "permuted_routes": {
+            "ce_increase": 0.02092193067073822,
+            "argmax_change_rate": 0.15771484375,
+            "mean_token_kl": 0.02329270460177213,
+            "logit_rms_change": 0.19893786703907831
+          },
+          "gate_bias": -1.049925446510315,
+          "gate_weight_norm": 0.2542543411254883
+        },
+        "routing": {
+          "usage": [
+            0.0885,
+            0.1269,
+            0.225,
+            0.1385,
+            0.0942,
+            0.1288,
+            0.1577,
+            0.0404
+          ],
+          "dead_share": 0.0,
+          "concentration": 0.9586
+        },
+        "decode": {
+          "median_ms": 2.723050070926547,
+          "p95_ms": 4.763799952343106
+        },
+        "checkpoint": "C:\\Users\\kevion\\Desktop\\GeoLogNet\\outputs\\expert-update-20261205\\checkpoints\\gated_rms-seed0"
+      },
+      {
+        "mode": "legacy",
+        "seed": 1,
+        "steps": 500,
+        "tokens": 128000,
+        "parameters": 522769,
+        "train_seconds": 59.961077700019814,
+        "mean_train_loss": 2.8789473209381105,
+        "last_50_train_loss": 2.546444544792175,
+        "initial": {
+          "local_update_ratio_mean": 0.039401259273290634,
+          "local_update_ratio_p05": 0.033970918506383896,
+          "local_update_ratio_p95": 0.04601059481501579,
+          "body_ce": 5.703245401382446,
+          "bpb": 8.228043857547242,
+          "disabled": {
+            "ce_increase": -0.0029833316802978516,
+            "argmax_change_rate": 0.01171875,
+            "mean_token_kl": 0.00022264682047534734,
+            "logit_rms_change": 0.021314121796393387
+          },
+          "permuted_routes": {
+            "ce_increase": -0.004869937896728516,
+            "argmax_change_rate": 0.005859375,
+            "mean_token_kl": 0.00021459715208038688,
+            "logit_rms_change": 0.021093242120556577
+          }
+        },
+        "final": {
+          "local_update_ratio_mean": 1.1094635725021362,
+          "local_update_ratio_p05": 0.3755897879600525,
+          "local_update_ratio_p95": 2.4334065914154053,
+          "body_ce": 2.61160084605217,
+          "bpb": 3.7677435893808866,
+          "disabled": {
+            "ce_increase": 0.07397301495075226,
+            "argmax_change_rate": 0.210693359375,
+            "mean_token_kl": 0.07762962952256203,
+            "logit_rms_change": 0.6627315837347871
+          },
+          "permuted_routes": {
+            "ce_increase": 0.09456384181976318,
+            "argmax_change_rate": 0.260986328125,
+            "mean_token_kl": 0.10507093509659171,
+            "logit_rms_change": 0.597829011083077
+          }
+        },
+        "routing": {
+          "usage": [
+            0.1519,
+            0.275,
+            0.2346,
+            0.1462,
+            0.0827,
+            0.0462,
+            0.025,
+            0.0385
+          ],
+          "dead_share": 0.0,
+          "concentration": 0.8791
+        },
+        "decode": {
+          "median_ms": 2.186850004363805,
+          "p95_ms": 2.966300002299249
+        },
+        "checkpoint": "C:\\Users\\kevion\\Desktop\\GeoLogNet\\outputs\\expert-update-20261205\\checkpoints\\legacy-seed1"
+      },
+      {
+        "mode": "scale_only",
+        "seed": 1,
+        "steps": 500,
+        "tokens": 128000,
+        "parameters": 522769,
+        "train_seconds": 58.80563620000612,
+        "mean_train_loss": 2.886348194599152,
+        "last_50_train_loss": 2.5520393323898314,
+        "initial": {
+          "local_update_ratio_mean": 0.25,
+          "local_update_ratio_p05": 0.2499999701976776,
+          "local_update_ratio_p95": 0.2500000298023224,
+          "body_ce": 5.720978260040283,
+          "bpb": 8.253626964793687,
+          "disabled": {
+            "ce_increase": -0.020716190338134766,
+            "argmax_change_rate": 0.078125,
+            "mean_token_kl": 0.008008551318198442,
+            "logit_rms_change": 0.1270571296873769
+          },
+          "permuted_routes": {
+            "ce_increase": -0.030086517333984375,
+            "argmax_change_rate": 0.05078125,
+            "mean_token_kl": 0.0074907715898007154,
+            "logit_rms_change": 0.12535423718667485
+          }
+        },
+        "final": {
+          "local_update_ratio_mean": 0.25,
+          "local_update_ratio_p05": 0.2499999701976776,
+          "local_update_ratio_p95": 0.2500000298023224,
+          "body_ce": 2.604132577776909,
+          "bpb": 3.7569691557761393,
+          "disabled": {
+            "ce_increase": 0.006351590156555176,
+            "argmax_change_rate": 0.081298828125,
+            "mean_token_kl": 0.005984449933748692,
+            "logit_rms_change": 0.2192538622011139
+          },
+          "permuted_routes": {
+            "ce_increase": 0.006825044751167297,
+            "argmax_change_rate": 0.107177734375,
+            "mean_token_kl": 0.009629024076275527,
+            "logit_rms_change": 0.19072928475672038
+          }
+        },
+        "routing": {
+          "usage": [
+            0.1308,
+            0.0808,
+            0.2596,
+            0.1769,
+            0.0615,
+            0.0077,
+            0.1346,
+            0.1481
+          ],
+          "dead_share": 0.0,
+          "concentration": 0.9077
+        },
+        "decode": {
+          "median_ms": 2.4365499848499894,
+          "p95_ms": 4.1316000279039145
+        }
+      },
+      {
+        "mode": "gated_rms",
+        "seed": 1,
+        "steps": 500,
+        "tokens": 128000,
+        "parameters": 522834,
+        "train_seconds": 61.2912803000072,
+        "mean_train_loss": 2.8858986368179322,
+        "last_50_train_loss": 2.546805124282837,
+        "initial": {
+          "local_update_ratio_mean": 0.25,
+          "local_update_ratio_p05": 0.2499999701976776,
+          "local_update_ratio_p95": 0.2500000298023224,
+          "body_ce": 5.7244484424591064,
+          "bpb": 8.258633379760303,
+          "disabled": {
+            "ce_increase": -0.024186372756958008,
+            "argmax_change_rate": 0.1953125,
+            "mean_token_kl": 0.005438074003905058,
+            "logit_rms_change": 0.1090403111496882
+          },
+          "permuted_routes": {
+            "ce_increase": -0.02146625518798828,
+            "argmax_change_rate": 0.732421875,
+            "mean_token_kl": 0.011013394221663475,
+            "logit_rms_change": 0.1482375068859512
+          },
+          "gate_bias": -1.0986123085021973,
+          "gate_weight_norm": 0.0
+        },
+        "final": {
+          "local_update_ratio_mean": 0.2515857219696045,
+          "local_update_ratio_p05": 0.12084362655878067,
+          "local_update_ratio_p95": 0.460292786359787,
+          "body_ce": 2.603333532810211,
+          "bpb": 3.755816377565237,
+          "disabled": {
+            "ce_increase": 0.009311959147453308,
+            "argmax_change_rate": 0.0908203125,
+            "mean_token_kl": 0.00868060180800967,
+            "logit_rms_change": 0.2518173763514327
+          },
+          "permuted_routes": {
+            "ce_increase": 0.021471649408340454,
+            "argmax_change_rate": 0.134033203125,
+            "mean_token_kl": 0.016425340087153018,
+            "logit_rms_change": 0.19482153345024186
+          },
+          "gate_bias": -1.0759974718093872,
+          "gate_weight_norm": 0.2579890787601471
+        },
+        "routing": {
+          "usage": [
+            0.1885,
+            0.1788,
+            0.0904,
+            0.1577,
+            0.0904,
+            0.1231,
+            0.0673,
+            0.1038
+          ],
+          "dead_share": 0.0,
+          "concentration": 0.9728
+        },
+        "decode": {
+          "median_ms": 2.6014000177383423,
+          "p95_ms": 4.013099940493703
+        },
+        "checkpoint": "C:\\Users\\kevion\\Desktop\\GeoLogNet\\outputs\\expert-update-20261205\\checkpoints\\gated_rms-seed1"
+      },
+      {
+        "mode": "legacy",
+        "seed": 2,
+        "steps": 500,
+        "tokens": 128000,
+        "parameters": 522769,
+        "train_seconds": 58.95211549999658,
+        "mean_train_loss": 2.9033753519058227,
+        "last_50_train_loss": 2.5627198076248168,
+        "initial": {
+          "local_update_ratio_mean": 0.03531062230467796,
+          "local_update_ratio_p05": 0.029876133427023888,
+          "local_update_ratio_p95": 0.04217597469687462,
+          "body_ce": 6.0209105014801025,
+          "bpb": 8.686337722121626,
+          "disabled": {
+            "ce_increase": 0.0011453628540039062,
+            "argmax_change_rate": 0.021484375,
+            "mean_token_kl": 6.756107541150413e-05,
+            "logit_rms_change": 0.011889951238863992
+          },
+          "permuted_routes": {
+            "ce_increase": 0.0014040470123291016,
+            "argmax_change_rate": 0.009765625,
+            "mean_token_kl": 0.00012224001693539321,
+            "logit_rms_change": 0.015379177943656074
+          }
+        },
+        "final": {
+          "local_update_ratio_mean": 1.20863938331604,
+          "local_update_ratio_p05": 0.311944842338562,
+          "local_update_ratio_p95": 2.8646438121795654,
+          "body_ce": 2.647542953491211,
+          "bpb": 3.8195970895422895,
+          "disabled": {
+            "ce_increase": 0.03103862702846527,
+            "argmax_change_rate": 0.252197265625,
+            "mean_token_kl": 0.05821818788535893,
+            "logit_rms_change": 0.7007960900052301
+          },
+          "permuted_routes": {
+            "ce_increase": 0.1393471509218216,
+            "argmax_change_rate": 0.40576171875,
+            "mean_token_kl": 0.16771895810961723,
+            "logit_rms_change": 1.0252572392999046
+          }
+        },
+        "routing": {
+          "usage": [
+            0.1115,
+            0.0635,
+            0.0904,
+            0.025,
+            0.1462,
+            0.2673,
+            0.1462,
+            0.15
+          ],
+          "dead_share": 0.0,
+          "concentration": 0.9274
+        },
+        "decode": {
+          "median_ms": 2.326450019609183,
+          "p95_ms": 3.6808999720960855
+        },
+        "checkpoint": "C:\\Users\\kevion\\Desktop\\GeoLogNet\\outputs\\expert-update-20261205\\checkpoints\\legacy-seed2"
+      },
+      {
+        "mode": "scale_only",
+        "seed": 2,
+        "steps": 500,
+        "tokens": 128000,
+        "parameters": 522769,
+        "train_seconds": 71.08352580002975,
+        "mean_train_loss": 2.9077570190429687,
+        "last_50_train_loss": 2.564167938232422,
+        "initial": {
+          "local_update_ratio_mean": 0.25,
+          "local_update_ratio_p05": 0.2499999850988388,
+          "local_update_ratio_p95": 0.2500000298023224,
+          "body_ce": 6.014966249465942,
+          "bpb": 8.677761979219003,
+          "disabled": {
+            "ce_increase": 0.0070896148681640625,
+            "argmax_change_rate": 0.16796875,
+            "mean_token_kl": 0.0030696579487994313,
+            "logit_rms_change": 0.07984559645902158
+          },
+          "permuted_routes": {
+            "ce_increase": 0.008045434951782227,
+            "argmax_change_rate": 0.119140625,
+            "mean_token_kl": 0.005754155572503805,
+            "logit_rms_change": 0.10534373608592768
+          }
+        },
+        "final": {
+          "local_update_ratio_mean": 0.25,
+          "local_update_ratio_p05": 0.2499999701976776,
+          "local_update_ratio_p95": 0.2500000298023224,
+          "body_ce": 2.6460012942552567,
+          "bpb": 3.8173729454078376,
+          "disabled": {
+            "ce_increase": 0.006282389163970947,
+            "argmax_change_rate": 0.10888671875,
+            "mean_token_kl": 0.006085367116611451,
+            "logit_rms_change": 0.17305443719657368
+          },
+          "permuted_routes": {
+            "ce_increase": 0.008099198341369629,
+            "argmax_change_rate": 0.179931640625,
+            "mean_token_kl": 0.010970286442898214,
+            "logit_rms_change": 0.1907488004385956
+          }
+        },
+        "routing": {
+          "usage": [
+            0.0788,
+            0.1846,
+            0.075,
+            0.1404,
+            0.1154,
+            0.1038,
+            0.175,
+            0.1269
+          ],
+          "dead_share": 0.0,
+          "concentration": 0.9779
+        },
+        "decode": {
+          "median_ms": 2.4066499900072813,
+          "p95_ms": 3.476599929854274
+        }
+      },
+      {
+        "mode": "gated_rms",
+        "seed": 2,
+        "steps": 500,
+        "tokens": 128000,
+        "parameters": 522834,
+        "train_seconds": 63.704428499913774,
+        "mean_train_loss": 2.9062188324928284,
+        "last_50_train_loss": 2.560566439628601,
+        "initial": {
+          "local_update_ratio_mean": 0.25,
+          "local_update_ratio_p05": 0.2499999850988388,
+          "local_update_ratio_p95": 0.2500000298023224,
+          "body_ce": 5.987018585205078,
+          "bpb": 8.637442022585425,
+          "disabled": {
+            "ce_increase": 0.03503727912902832,
+            "argmax_change_rate": 0.828125,
+            "mean_token_kl": 0.0053899046033620834,
+            "logit_rms_change": 0.0959254023460733
+          },
+          "permuted_routes": {
+            "ce_increase": 0.012032508850097656,
+            "argmax_change_rate": 0.45703125,
+            "mean_token_kl": 0.0036301221698522568,
+            "logit_rms_change": 0.08689294536431091
+          },
+          "gate_bias": -1.0986123085021973,
+          "gate_weight_norm": 0.0
+        },
+        "final": {
+          "local_update_ratio_mean": 0.26402783393859863,
+          "local_update_ratio_p05": 0.11618530750274658,
+          "local_update_ratio_p95": 0.441388875246048,
+          "body_ce": 2.640568032860756,
+          "bpb": 3.809534406138138,
+          "disabled": {
+            "ce_increase": 0.01698984205722809,
+            "argmax_change_rate": 0.130859375,
+            "mean_token_kl": 0.013994165346957743,
+            "logit_rms_change": 0.26946450103264236
+          },
+          "permuted_routes": {
+            "ce_increase": 0.023149967193603516,
+            "argmax_change_rate": 0.153564453125,
+            "mean_token_kl": 0.020089027006179094,
+            "logit_rms_change": 0.23533109974558786
+          },
+          "gate_bias": -1.0689276456832886,
+          "gate_weight_norm": 0.2621963322162628
+        },
+        "routing": {
+          "usage": [
+            0.1423,
+            0.2288,
+            0.0731,
+            0.1173,
+            0.0365,
+            0.1077,
+            0.2038,
+            0.0904
+          ],
+          "dead_share": 0.0,
+          "concentration": 0.9425
+        },
+        "decode": {
+          "median_ms": 2.2905999794602394,
+          "p95_ms": 3.19129996933043
+        },
+        "checkpoint": "C:\\Users\\kevion\\Desktop\\GeoLogNet\\outputs\\expert-update-20261205\\checkpoints\\gated_rms-seed2"
+      }
+    ],
+    "partial": false,
+    "summary": {
+      "arms": {
+        "legacy": {
+          "seeds": 3,
+          "mean_bpb": 3.801628349346087,
+          "mean_update_ratio": 0.9057961304982504,
+          "mean_disabled_ce_increase": 0.03988108038902283,
+          "mean_permuted_ce_increase": 0.09260450303554535,
+          "mean_train_seconds": 58.072513333327755,
+          "mean_decode_median_ms": 2.081766666378826
+        },
+        "scale_only": {
+          "seeds": 3,
+          "mean_bpb": 3.802726630554497,
+          "mean_update_ratio": 0.25,
+          "mean_disabled_ce_increase": 0.005860760807991028,
+          "mean_permuted_ce_increase": 0.007519344488779704,
+          "mean_train_seconds": 62.07977953332011,
+          "mean_decode_median_ms": 2.614366647321731
+        },
+        "gated_rms": {
+          "seeds": 3,
+          "mean_bpb": 3.79202281732576,
+          "mean_update_ratio": 0.26935895284016925,
+          "mean_disabled_ce_increase": 0.013563533624013266,
+          "mean_permuted_ce_increase": 0.021847849090894062,
+          "mean_train_seconds": 61.56770976663878,
+          "mean_decode_median_ms": 2.5383500227083764
+        }
+      },
+      "gated_minus_reference": {
+        "legacy": {
+          "deltas_bpb": [
+            -0.006826700841179978,
+            -0.011927211815649486,
+            -0.010062683404151507
+          ],
+          "mean_delta_bpb": -0.00960553202032699,
+          "ci95": [
+            -0.016017119264439102,
+            -0.0031939447762148777
+          ]
+        },
+        "scale_only": {
+          "deltas_bpb": [
+            -0.023120122205608773,
+            -0.0011527782109022056,
+            -0.007838539269699574
+          ],
+          "mean_delta_bpb": -0.01070381322873685,
+          "ci95": [
+            -0.03867865248732272,
+            0.017271026029849014
+          ]
+        }
+      }
+    }
+  },
+  "signal_probe": {
+    "hidden": 128,
+    "inner": 512,
+    "experts": 64,
+    "seed": 0,
+    "input_seed": 7,
+    "definition": "norm(output-input)/norm(input)",
+    "trained": false,
+    "rows": [
+      {
+        "mode": "legacy",
+        "input_scale": 0.1,
+        "global_norm_ratio": 0.07398513704538345,
+        "active_experts": 2,
+        "parameters": 8413504
+      },
+      {
+        "mode": "legacy",
+        "input_scale": 1.0,
+        "global_norm_ratio": 0.007402496412396431,
+        "active_experts": 2,
+        "parameters": 8413504
+      },
+      {
+        "mode": "legacy",
+        "input_scale": 10.0,
+        "global_norm_ratio": 0.0007402534829452634,
+        "active_experts": 2,
+        "parameters": 8413504
+      },
+      {
+        "mode": "gated_rms",
+        "input_scale": 0.1,
+        "global_norm_ratio": 0.2500000596046448,
+        "active_experts": 2,
+        "parameters": 8413633
+      },
+      {
+        "mode": "gated_rms",
+        "input_scale": 1.0,
+        "global_norm_ratio": 0.2500000298023224,
+        "active_experts": 2,
+        "parameters": 8413633
+      },
+      {
+        "mode": "gated_rms",
+        "input_scale": 10.0,
+        "global_norm_ratio": 0.24999995529651642,
+        "active_experts": 2,
+        "parameters": 8413633
+      }
+    ]
+  },
+  "default_geometry": [
+    {
+      "mode": "legacy",
+      "parameters": 105074825,
+      "initial": {
+        "local_update_ratio_mean": 0.19020825624465942,
+        "local_update_ratio_p05": 0.1665542721748352,
+        "local_update_ratio_p95": 0.22345346212387085,
+        "body_ce": 11.111642837524414,
+        "bpb": 16.03071201782584,
+        "disabled": {
+          "ce_increase": -0.008267402648925781,
+          "argmax_change_rate": 0.08695652173913043,
+          "mean_token_kl": 0.005658132226570793,
+          "logit_rms_change": 0.10620296539668088
+        },
+        "permuted_routes": {
+          "ce_increase": -0.00386810302734375,
+          "argmax_change_rate": 0.17391304347826086,
+          "mean_token_kl": 0.009904058083243992,
+          "logit_rms_change": 0.14067730414671548
+        }
+      },
+      "decode": {
+        "median_ms": 5.368049954995513,
+        "p95_ms": 8.397999918088317
+      }
+    },
+    {
+      "mode": "gated_rms",
+      "parameters": 105075082,
+      "initial": {
+        "local_update_ratio_mean": 0.25,
+        "local_update_ratio_p05": 0.2499999701976776,
+        "local_update_ratio_p95": 0.2500000298023224,
+        "body_ce": 11.115851402282715,
+        "bpb": 16.036783693331902,
+        "disabled": {
+          "ce_increase": -0.012475967407226562,
+          "argmax_change_rate": 0.043478260869565216,
+          "mean_token_kl": 0.007251963667247606,
+          "logit_rms_change": 0.12010200865744786
+        },
+        "permuted_routes": {
+          "ce_increase": -0.03741168975830078,
+          "argmax_change_rate": 0.17391304347826086,
+          "mean_token_kl": 0.014093951038692308,
+          "logit_rms_change": 0.16726795261922456
+        },
+        "gate_bias": -1.0986123085021973,
+        "gate_weight_norm": 0.0
+      },
+      "decode": {
+        "median_ms": 5.122050002682954,
+        "p95_ms": 6.082199979573488
+      }
+    }
+  ],
+  "decode_cost_after_training": [
+    {
+      "mode": "legacy",
+      "seed": 0,
+      "median_ms": 2.3599000414833426,
+      "p95_ms": 3.5514000337570906
+    },
+    {
+      "mode": "gated_rms",
+      "seed": 0,
+      "median_ms": 2.2711000056006014,
+      "p95_ms": 4.088000045157969
+    },
+    {
+      "mode": "legacy",
+      "seed": 1,
+      "median_ms": 2.1080500446259975,
+      "p95_ms": 3.093200037255883
+    },
+    {
+      "mode": "gated_rms",
+      "seed": 1,
+      "median_ms": 2.191399980802089,
+      "p95_ms": 3.305800026282668
+    },
+    {
+      "mode": "legacy",
+      "seed": 2,
+      "median_ms": 2.071100054308772,
+      "p95_ms": 3.1578000634908676
+    },
+    {
+      "mode": "gated_rms",
+      "seed": 2,
+      "median_ms": 2.247149939648807,
+      "p95_ms": 3.6050999769940972
+    }
+  ]
+}

@@ -1,0 +1,93 @@
+{
+  "torch": "2.15.0+cpu",
+  "threads": 4,
+  "training_steps": 0,
+  "verification": {
+    "no_optimizer_created": true,
+    "parameters_unchanged_by_checks": true,
+    "dead_parameters": [],
+    "nonfinite_gradients": [],
+    "future_edit_max_logit_gap": 0.0,
+    "prefix_extension_max_logit_gap": 9.5367431640625e-07,
+    "cached_full_max_logit_gap": 9.5367431640625e-07,
+    "copy_distribution_max_normalisation_error": 1.1920928955078125e-07,
+    "distant_repeat_position_in_candidates": true,
+    "distant_successor_position_in_candidates": true,
+    "candidate_budget": 16,
+    "candidates": [
+      64,
+      0,
+      41,
+      63,
+      42,
+      62,
+      2,
+      61,
+      3,
+      60,
+      59,
+      58,
+      57,
+      56,
+      55,
+      54
+    ],
+    "passed": true
+  },
+  "cost": [
+    {
+      "capability_core": false,
+      "parameters": 105075082,
+      "workspace_parameters": 0,
+      "measurements": [
+        {
+          "prompt_tokens": 32,
+          "prefill_median_ms": 30.000600032508373,
+          "decode_median_ms": 7.3458500555716455,
+          "decode_p95_ms": 16.38819999061525,
+          "workspace_tensor_cache_bytes": 0
+        },
+        {
+          "prompt_tokens": 128,
+          "prefill_median_ms": 79.0619000326842,
+          "decode_median_ms": 5.39010000647977,
+          "decode_p95_ms": 7.535499986261129,
+          "workspace_tensor_cache_bytes": 0
+        }
+      ]
+    },
+    {
+      "capability_core": true,
+      "parameters": 106357523,
+      "workspace_parameters": 1282441,
+      "measurements": [
+        {
+          "prompt_tokens": 32,
+          "prefill_median_ms": 88.55590003076941,
+          "decode_median_ms": 8.336300030350685,
+          "decode_p95_ms": 11.575300013646483,
+          "workspace_tensor_cache_bytes": 3587100
+        },
+        {
+          "prompt_tokens": 128,
+          "prefill_median_ms": 323.7536000087857,
+          "decode_median_ms": 8.247649995610118,
+          "decode_p95_ms": 11.390900006517768,
+          "workspace_tensor_cache_bytes": 3587100
+        }
+      ]
+    }
+  ],
+  "note": "Random inputs and untrained models; no capability/quality score is measured.",
+  "test_summary": {
+    "total": 160,
+    "passed": 158,
+    "skipped_optimizer_fit": 1,
+    "skipped_cuda": 1
+  },
+  "legacy_source_comparison": {
+    "independent": 0.0,
+    "shared": 0.0,
+    "lowrank": 0.0
+  }
+}

@@ -13,8 +13,8 @@ this API:
 
 * Sparse graph propagation replaces full self-attention. Each position reads a bounded
   number of earlier positions, so per-token cost does not grow with sequence length.
-* Prompt reasoning runs once per request, before the first output token; the token loop
-  never re-reads the prompt through attention.
+* Prompt reasoning runs once per request. The token loop carries a recurrent workspace
+  and can read a bounded set of original prompt/body tokens.
 * Long context is held in a hierarchical memory (recent window, committed leaf blocks,
   merged parents) and read by one or two hops of retrieval.
 * Stopping is its own head, decided before the body distribution is normalised, and the
@@ -22,6 +22,7 @@ this API:
 """
 
 from .configuration_geolognet import SparseGraphConfig
+from .capability import ReasoningWorkspace
 from .generation_geolognet import (GenerationAttempt, GenerationConfig, GenerationOutput,
                                    GeoLogNetGenerator, generate)
 from .memory import (HierarchicalMemory, MemoryNode, Relation, RetrievalOutput,
@@ -33,6 +34,7 @@ __all__ = [
     "GeoLogNetForCausalLM",
     "CausalLMOutput",
     "NeuronClusters",
+    "ReasoningWorkspace",
     "GenerationConfig",
     "GenerationOutput",
     "GenerationAttempt",

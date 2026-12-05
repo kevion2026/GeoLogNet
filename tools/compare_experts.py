@@ -71,11 +71,16 @@ def byte_length(text):
 def tokenise(text, vocabulary, length):
     """Deterministic byte-level tokenisation into an id stream.
 
-    A byte-level map keeps every arm on identical input and makes bits-per-byte exact: the
-    loss is per token, and each token covers exactly one UTF-8 byte.
+    A byte-level map keeps every arm on identical input and makes bits-per-byte exact: each
+    token covers exactly one UTF-8 byte. The map must be injective, so the vocabulary has to
+    hold all 256 byte values plus the reserved ids below them. Writing ``2 + value % 254``
+    instead folded 256 values into 254 ids, making ``0x00``/``0xFE`` and ``0x01``/``0xFF``
+    indistinguishable and scoring the loss against corrupted targets.
     """
     data = text.encode("utf-8")
-    ids = [2 + (value % max(1, vocabulary - 2)) for value in data]
+    if vocabulary < 258:
+        raise ValueError(f"byte-level tokenisation needs vocabulary >= 258, got {vocabulary}")
+    ids = [2 + value for value in data]
     return ids[:length] if length else ids
 
 
@@ -100,33 +105,68 @@ def batches(ids, batch_size, context, count, generator):
 
 
 def evaluate(model, ids, batch_size, context, count, seed):
-    """Mean cross-entropy in bits per byte."""
+    """Mean next-token cross-entropy in bits per byte.
+
+    The body cross-entropy is computed from the logits directly rather than read off
+    ``output.loss``. GeoLogNet's loss bundles the stop objective and the expert load-balance
+    term, while the transformer baseline returns plain cross-entropy, so comparing the two
+    ``loss`` values would compare different quantities: on the chat geometry the stop term
+    alone contributed about 0.69 nats early in training.
+    """
     generator = torch.Generator().manual_seed(seed)
     total, seen = 0.0, 0
     model.eval()
     with torch.inference_mode():
         for block in batches(ids, batch_size, context, count, generator):
-            output = model(block, labels=block)
-            tokens = block[:, 1:].numel()
-            total += float(output.loss) * tokens
+            output = model(block)
+            logits = output.logits[:, :-1].reshape(-1, output.logits.shape[-1])
+            labels = block[:, 1:].reshape(-1)
+            loss = F.cross_entropy(logits, labels)
+            tokens = labels.numel()
+            total += float(loss) * tokens
             seen += tokens
     model.train()
     return total / max(1, seen) / math.log(2)
 
 
-def routing_stats(model):
-    """Expert usage, dead share and concentration, measured on a probe batch."""
+def routing_stats(model, sample_ids=None):
+    """Expert usage, dead share and concentration, measured on the real routing input.
+
+    The router sees ``signal`` — after the output GRU and the local convolutions — not the raw
+    embedding. Feeding ``model.embedding(probe)`` here measured a different distribution from
+    the one the model actually routes on, which made the reported usage misleading.
+
+    It must also run *after* training: on a freshly constructed model the router is uniform,
+    so the reported dead share is 0 and the concentration 1.0 by construction, which says
+    nothing about what training did.
+    """
     clusters = model.clusters
     if clusters.layout == "shared" or not clusters.count:
         return {"usage": None, "dead_share": None, "concentration": None}
-    probe = torch.randint(2, model.config.vocab_size - 1, (8, 64))
+    if sample_ids is None:
+        sample_ids = torch.randint(2, model.config.vocab_size - 1, (4, 48))
+    captured = {}
+
+    def hook(_module, _inputs, output):
+        captured["routes"] = output[1]
+
+    handle = clusters.register_forward_hook(hook)
+    was_training = model.training
+    model.eval()
+    try:
+        with torch.inference_mode():
+            model(sample_ids)
+    finally:
+        handle.remove()
+        if was_training:
+            model.train()
+    routes = captured.get("routes")
+    if routes is None:
+        return {"usage": None, "dead_share": None, "concentration": None}
     counts = torch.zeros(clusters.count)
-    with torch.inference_mode():
-        normal = clusters.norm(model.embedding(probe))
-        chosen = clusters.router(normal).softmax(-1).topk(clusters.active, dim=-1)
-        for index in chosen.indices.reshape(-1).tolist():
-            counts[index] += 1
-    share = counts / counts.sum()
+    for index in routes.reshape(-1).tolist():
+        counts[index] += 1
+    share = counts / counts.sum().clamp_min(1)
     dead = float((counts == 0).float().mean())
     # Normalised entropy: 1.0 means perfectly uniform routing, 0 means one route only.
     entropy = float(-(share.clamp_min(1e-12).log() * share).sum() / math.log(clusters.count))
@@ -135,15 +175,22 @@ def routing_stats(model):
 
 
 def train_arm(text_train, text_valid, vocabulary, config, args, seed):
-    """Train one layout and report its quality and cost."""
+    """Train one layout and report its quality and cost.
+
+    Routing statistics are collected *after* training: on a fresh model the router is
+    uniform, so measuring it first reported dead_share 0 and concentration 1.0 for every arm
+    regardless of what training did to the routing.
+    """
     torch.manual_seed(seed)
     model = GeoLogNetForCausalLM(config)
-    return _run_arm(model, text_train, text_valid, vocabulary, args, seed,
-                    label=config.expert_layout,
-                    extra={"expert_rank": config.expert_rank,
-                           "hidden": config.hidden_size,
-                           "inner": config.cluster_width,
-                           "routing": routing_stats(model)})
+    result = _run_arm(model, text_train, text_valid, vocabulary, args, seed,
+                      label=config.expert_layout,
+                      extra={"expert_rank": config.expert_rank,
+                             "expert_update": config.expert_update,
+                             "hidden": config.hidden_size,
+                             "inner": config.cluster_width})
+    result["routing"] = routing_stats(model)
+    return result
 
 
 def train_transformer(text_train, text_valid, vocabulary, target_params, args, seed,
@@ -228,7 +275,8 @@ def main():
     parser.add_argument("--corpus", nargs="+", required=True)
     parser.add_argument("--train-chars", type=int, default=400_000)
     parser.add_argument("--valid-chars", type=int, default=60_000)
-    parser.add_argument("--vocabulary", type=int, default=256)
+    parser.add_argument("--vocabulary", type=int, default=258,
+                        help="Must be >= 258 for an injective byte map")
     parser.add_argument("--tokens", type=int, default=20_000)
     parser.add_argument("--valid-tokens", type=int, default=4_000)
     parser.add_argument("--context", type=int, default=64)
@@ -241,12 +289,17 @@ def main():
     parser.add_argument("--experts", type=int, default=8)
     parser.add_argument("--active", type=int, default=2)
     parser.add_argument("--rank", type=int, default=8)
+    parser.add_argument("--expert-update", choices=("legacy", "gated_rms"),
+                        default="gated_rms",
+                        help="Use legacy to reproduce the earlier linear-expert experiments")
     parser.add_argument("--seeds", default="0")
     parser.add_argument("--threads", type=int, default=4)
     parser.add_argument("--layouts", default="independent,shared,lowrank")
     # Architecture families: the GeoLogNet layouts by name, plus "transformer" for the
     # parameter-matched baseline. Sizes scale the GeoLogNet geometry; the transformer is
     # matched to each resulting parameter count rather than to the same width.
+    parser.add_argument("--two-hop", action="store_true",
+                        help="Enable two-hop retrieval in the comparison arms")
     parser.add_argument("--scales", default="1.0",
                         help="Comma separated multipliers on hidden/inner/expert count")
     parser.add_argument("--equal-time", action="store_true",
@@ -277,7 +330,8 @@ def main():
                 cluster_active=min(args.active, experts),
                 max_position_embeddings=max(128, args.context + 1),
                 expert_layout=layout, expert_rank=args.rank,
-                propagation_chunk=32, leaf_tokens=16, key_width=32, two_hop=False)
+                expert_update=args.expert_update,
+                propagation_chunk=32, leaf_tokens=16, key_width=32, two_hop=args.two_hop)
 
         # Match the Transformer to each GeoLogNet arm it is compared against, not to one
         # fixed target: matching a 362K arm to an 842K budget would make the comparison a
@@ -327,6 +381,11 @@ def main():
                                   if row["scale"] == scale and row["arm"] == reference]
                 if not reference_rows:
                     continue
+                # Match the reference arm's *training* time. Evaluation is excluded from the
+                # budget because ``_run_arm`` runs it after the training loop, so both arms
+                # pay it outside their measured window; including only the reference's
+                # evaluation would silently give the transformer less training compute than
+                # the arm it is matched against.
                 budget = sum(row["train_seconds"] for row in reference_rows) / len(reference_rows)
                 for seed in seeds:
                     result = train_transformer(text_train, text_valid, args.vocabulary,
@@ -376,7 +435,7 @@ def _protocol(args, text_train, text_valid):
             "vocabulary": args.vocabulary,
             "seeds": [int(piece) for piece in args.seeds.split(",")],
             "scales": [float(piece) for piece in args.scales.split(",")],
-            "threads": args.threads}
+            "threads": args.threads, "expert_update": args.expert_update}
 
 
 if __name__ == "__main__":

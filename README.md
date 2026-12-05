@@ -37,12 +37,13 @@ Requires Python ≥ 3.9 and PyTorch ≥ 2.0. `safetensors` is optional and used 
 ## Layout
 
 ```
-geolognet/          the library (5 modules, ~1.9k lines)
+geolognet/          the library
   configuration_geolognet.py   config, validation, save/load
   modeling_geolognet.py        model, sparse propagation, expert layouts, cache
   generation_geolognet.py      prefill/decode loop, sampling, sessions
   memory.py                    hierarchical memory, two-hop retriever
-tests/              library test suite (98 tests, no external data)
+  capability.py                token evidence, bindings, scope stack, deliberation, plan coverage
+tests/              library test suite (160 tests, no external data)
 tools/              experiment and verification scripts (see docs/)
 docs/              measured reports: cost, ablations, baselines, code review
 ```
@@ -63,11 +64,18 @@ Key configuration knobs:
 SparseGraphConfig(
     expert_layout="lowrank",   # "independent" (default) | "shared" | "lowrank"
     expert_rank=16,            # per-expert adapter rank for the lowrank layout
+    expert_update="gated_rms", # nonlinear, normalised expert update (new config default)
+    expert_residual_init=0.25, # initial update RMS / residual RMS; learned per token
     propagation_chunk=64,      # bounds the [B,L,P,D] candidate tensor
 )
 ```
 
-Measured on CPU (4 threads); full tables in `docs/architecture-and-cost.md`:
+The expert update adds a SiLU and a learned token gate, with only `hidden_size + 1`
+extra parameters and no additional active experts. Old configs without the new field
+retain the `legacy` update, so loading a checkpoint does not silently change its function.
+The initial 25% ratio controls signal scale; it does not assert a 25% quality contribution.
+
+Earlier legacy measurements on CPU (4 threads); full tables in `docs/architecture-and-cost.md`:
 
 | lever | effect |
 |---|---|
@@ -98,7 +106,7 @@ Every command writes its output under `.check/`, which is git-ignored, so runnin
 leaves the working tree clean.
 
 ```bash
-python -m unittest tests.test_geolognet_library          # 98 tests
+python -m tools.check_architecture                      # 160 checks, no optimizer updates
 python -m tools.audit_invariants .check/inv.json         # 9 invariant groups, 27 geometries
 python -m tools.probe_causality .check/causality.json    # must print "causal", leak 0.0
 python -m tools.check_library_contract                   # docs match the code
@@ -122,3 +130,15 @@ rows carry a `text` field, or a plain `.txt` file. The library does not ship one
 ## Licence
 
 MIT. See `LICENSE`.
+
+The 2026-12-05 library bug fixes and reproducible checks are documented in
+[the audit report](docs/library-audit-2026-12-05.md).
+
+The nonlinear expert update, the 0.74% signal probe, three-seed training controls,
+costs and compatibility are documented in [the expert update report](docs/expert-update.md).
+
+The architecture-only code/math/writing extension adds token-level evidence,
+recurrent bindings, a soft scope stack, tied deliberation and coverage-aware planning.
+It is enabled for new configs; earlier checkpoints retain their previous computation.
+No training or task-quality claim accompanies this change. See the
+[architecture design and structural validation](docs/capability-architecture.md).

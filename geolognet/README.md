@@ -45,6 +45,20 @@ Only `torch` is required. `safetensors` is optional and used when present.
 Three interchangeable layouts sit behind one interface. They are chosen by
 `SparseGraphConfig(expert_layout=...)` and are the main weight/cost knob.
 
+New configs use `expert_update="gated_rms"`: SiLU inside the expert, fan-in
+initialisation, and a learned per-token amplitude on the normalised update direction.
+It starts at 25% of that token's residual RMS and can learn down toward zero or up
+toward 100%. This is a signal-size control, not a measure of model quality. It adds
+only `hidden_size + 1` parameters and keeps the same top-k active-expert budget.
+Old checkpoint configs without this field load as `legacy`, preserving their function.
+The tables below describe the earlier **legacy** measurements.
+
+```python
+config = SparseGraphConfig(expert_update="gated_rms", expert_residual_init=0.25)
+# Explicit previous behaviour, including checkpoint-compatible parameter shapes:
+legacy = SparseGraphConfig(expert_update="legacy")
+```
+
 | layout | structure | params (default geometry) | on-disk FP32 |
 |---|---|---|---|
 | `independent` | one up/down pair per expert | 105,074,824 | 400.8 MiB |
@@ -227,10 +241,44 @@ into the past. Training still converged on the leaked signal, so the defect was 
 without an explicit probe. `tools/probe_causality.py` measures it, and the test suite
 asserts a zero leak.
 
+## Recurrent workspace for code, reasoning and writing
+
+New configs enable `capability_core=True`. A bounded token trace keeps original ids
+and contextual vectors, selecting addresses by token identity, token pairs and a
+fixed semantic hash before scoring at most `exact_read_tokens` candidates. A learned
+copy mixture can preserve names and numbers from the selected evidence. It is not
+an exhaustive search or a guarantee of correct copying.
+
+An evolving key/value workspace and a bounded soft stack carry bindings and nesting.
+A tied recurrent cell performs `deliberation_steps` internal updates before the
+vocabulary head. A segment state and coverage-aware selection over all plan slots
+replace the single averaged-plan bottleneck on this path. Expert routing also sees
+the prompt plan. No external model, parser, calculator or execution service is used.
+
+```python
+config = SparseGraphConfig(
+    capability_core=True,
+    workspace_slots=8, scope_depth=8,
+    deliberation_steps=2, deliberation_rank=32,
+    trace_buckets=64, trace_bucket_slots=4, exact_read_tokens=16,
+    slow_state_stride=32,
+    propagation_chunk=64,
+)
+```
+
+These are architectural affordances, not measured code/math/writing skills. No
+training was run for this change. The default geometry adds 1,282,441 parameters
+(1.22%) and carries an additional token-level cache; recurrent prefill and decoding
+cost more. Old saved configs without the new field load with `capability_core=False`.
+The maximum context remains `max_position_embeddings`; this change does not assert
+length generalisation beyond trained positions. When enabled, output logits are
+normalised log probabilities of the learned vocabulary/copy mixture.
+
 ## Tests
 
 ```bash
-python -m unittest tests.test_geolognet_library   # 84 tests
+python -m tools.check_architecture               # no optimizer updates; skips fitting test
+python -m unittest tests.test_capability_core     # 20 workspace architecture tests
 python -m tools.probe_causality out.json          # causality, must print "causal"
 python -m tools.check_library_contract            # docs match the code
 python -m tools.bench_incremental bench.json      # incremental vs re-encode cost
