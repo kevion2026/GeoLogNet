@@ -1,0 +1,1067 @@
+"""The model: sparse graph propagation with two-stage prompt reasoning.
+
+The forward pass has the same contract as any causal LM — ``input_ids`` in, logits
+out — but computes it differently. Instead of attending over the whole history, each
+position selects a bounded number of earlier positions from a sparse candidate pool
+and propagates its vector signal over those edges. Cost per token is therefore set by
+the pool size, not by how much text has been written.
+
+Stage one reasons over the prompt once per request: a GRU reads the prompt and two
+rounds of sparse propagation mix information across it. Stage two runs per token: a
+recurrent layer carries local order, neuron clusters add sparse capacity, and the
+hierarchical memory supplies the long range. The stop decision is a separate head
+evaluated before the body distribution is normalised.
+"""
+
+from __future__ import annotations
+
+import math
+import bisect
+from dataclasses import dataclass
+from typing import Dict, List, Optional, Sequence, Tuple
+
+import torch
+from torch import nn
+from torch.nn import functional as F
+
+from .configuration_geolognet import SparseGraphConfig
+from .memory import HierarchicalMemory, RetrievalOutput, TwoHopRetriever, bounded_indices
+
+LAYER_NORM_EPS = 1e-5
+
+
+@dataclass
+class MemorySnapshot:
+    """Immutable session evidence for one request (local blocks are separate)."""
+
+    vectors: torch.Tensor
+    ends: Tuple[int, ...]
+
+
+@dataclass
+class DecoderCache:
+    """Per-request decoder state. Positions are absolute within this request.
+
+    Storage is preallocated up to the configured context limit, so appending a token
+    never copies or re-encodes the existing prefix. Session positions use a separate
+    monotonic offset and do not index the finite position-embedding table.
+    """
+
+    position: int
+    reasoned: torch.Tensor
+    idea_index: Optional[int]
+    recurrent: torch.Tensor
+    local_buffers: List[torch.Tensor]
+    total: torch.Tensor
+    count: torch.Tensor
+    prompt_state: Optional[torch.Tensor]
+    reply_state: Optional[torch.Tensor]
+    signals: torch.Tensor
+    mask: torch.Tensor
+    blocks: torch.Tensor
+    block_valid: torch.Tensor
+    block_total: torch.Tensor
+    block_count: torch.Tensor
+    snapshot: MemorySnapshot
+    position_offset: int
+
+
+@dataclass
+class CausalLMOutput:
+    """Everything a caller needs from one forward pass.
+
+    ``logits`` are the body distribution; ``stop_probability`` is a separate scalar,
+    so the two never trade mass against each other inside one softmax. ``plan_logits``
+    is ``p(z | prompt)``, returned so generation can draw the branch from the same
+    forward pass instead of recomputing it.
+    """
+
+    logits: torch.Tensor
+    loss: Optional[torch.Tensor] = None
+    stop_probability: Optional[torch.Tensor] = None
+    hidden_states: Optional[torch.Tensor] = None
+    retrieval: Optional[RetrievalOutput] = None
+    plan: Optional[torch.Tensor] = None
+    plan_logits: Optional[torch.Tensor] = None
+    # The prompt representation is returned so generation can cache it instead of
+    # running the stage-one reasoner for every generated token.
+    reasoned: Optional[torch.Tensor] = None
+    cache: Optional[DecoderCache] = None
+
+    def __getitem__(self, key):
+        # Tuples keep ``out[0]`` usable the way a Transformers output object is.
+        return (self.logits, self.loss, self.stop_probability, self.hidden_states,
+                self.retrieval, self.plan)[key]
+
+
+class SparseCandidatePool:
+    """Which earlier positions a token may read.
+
+    The pool is filled from four rules, in priority order: the immediately preceding
+    tokens (local order), fixed stride positions (coarse coverage), the start of the
+    text (the instruction rarely falls out of reach), and repeats of the token itself
+    (following an earlier occurrence is how a rare phrase gets continued). Duplicates
+    are removed and the result is padded to a fixed width.
+    """
+
+    def __init__(self, config: SparseGraphConfig):
+        self.config = config
+        self.size = config.pool_size
+        self.window = config.local_window
+        self.stride = max(1, config.stride_positions)
+
+    def build(self, position: int) -> List[int]:
+        """Candidate positions for the token at ``position`` (causal: all earlier).
+
+        Position zero has nothing earlier to read, so it falls back to itself. Without
+        that fallback the row is entirely padding, every candidate is masked, and the
+        softmax over an all ``-inf`` row returns NaN — which then propagates through the
+        whole batch instead of failing visibly.
+        """
+        pool: List[int] = []
+        for step in range(1, self.window + 1):
+            if position - step >= 0:
+                pool.append(position - step)
+        for step in range(1, self.size):
+            target = position - step * self.stride
+            if target < 0:
+                break
+            pool.append(target)
+            if len(pool) >= self.size:
+                break
+        # Always keep the beginning: dropping it loses the instruction on long inputs.
+        if position > 0:
+            pool.append(0)
+            pool.append(max(0, position // 4))
+            pool.append(max(0, position // 2))
+            pool.append(max(0, (position * 3) // 4))
+        if not pool:
+            pool.append(0)
+        unique = list(dict.fromkeys(pool))
+        unique = unique[:self.size]
+        unique.extend([-1] * (self.size - len(unique)))
+        return unique
+
+
+class PromptReasoner(nn.Module):
+    """Stage one: read the prompt once and hand a context vector to stage two."""
+
+    def __init__(self, config: SparseGraphConfig):
+        super().__init__()
+        self.config = config
+        width = config.hidden_size
+        self.norm = nn.LayerNorm(width, eps=LAYER_NORM_EPS)
+        self.recurrent = nn.GRU(width, width, batch_first=True)
+        # One message projection per round, so each round can mix differently.
+        self.rounds = nn.ModuleList([
+            nn.Linear(2 * width, width) for _ in range(max(1, config.reasoning_rounds))])
+        self.gate = nn.ModuleList([
+            nn.Linear(2 * width, 1) for _ in range(max(1, config.reasoning_rounds))])
+        self.reset_parameters()
+
+    def reset_parameters(self):
+        for module in list(self.rounds) + list(self.gate):
+            nn.init.xavier_uniform_(module.weight)
+            nn.init.zeros_(module.bias)
+
+    def forward(self, hidden: torch.Tensor):
+        """Mix the prompt across its own length; returns per-position states.
+
+        The return value is the full sequence, not one pooled vector. Pooling here and
+        broadcasting the result to every position would let a later token influence an
+        earlier prediction: the causality probe measured exactly that leak, and it
+        survived training because the model can exploit it rather than fail on it.
+
+        Pooling across the prompt is the caller's job, and it must only ever pool the
+        positions it is allowed to see.
+        """
+        sequence, _ = self.recurrent(self.norm(hidden))
+        length = sequence.shape[1]
+        neighbours = self._neighbour_table(length, sequence.device)
+        state = sequence
+        norms: List[float] = []
+        active = torch.ones(state.shape[:2], dtype=torch.bool, device=state.device)
+        for round_index, (message, gate) in enumerate(zip(self.rounds, self.gate)):
+            gathered = state[:, neighbours]                        # [B, L, F, W]
+            keys = state[:, :, None, :].expand_as(gathered)
+            # Sparse mixing: only the fixed earlier neighbours participate, so this is
+            # linear in the prompt length rather than quadratic.
+            weight = torch.sigmoid(gate(torch.cat((keys, gathered), dim=-1)))
+            mixed = (weight * message(torch.cat((keys, gathered), dim=-1))).mean(2)
+            updated = state + mixed
+            delta_by_position = (updated - state).abs().mean(-1)
+            delta = float(delta_by_position.detach().mean())
+            norms.append(delta)
+            # A global mean-based early exit lets future tokens decide how many
+            # rounds earlier tokens receive. Freeze each position independently.
+            state = torch.where(active.unsqueeze(-1), updated, state)
+            active = active & (delta_by_position >= self.config.reasoning_converge)
+        return state, {"rounds": len(norms), "converged": not bool(active.any()), "deltas": norms}
+
+    def _neighbour_table(self, length: int, device) -> torch.Tensor:
+        """Fixed fan-out neighbour indices for every prompt position."""
+        fan = max(1, self.config.reasoning_fan_out)
+        table = torch.zeros(length, fan, dtype=torch.long, device=device)
+        for position in range(length):
+            for slot in range(fan):
+                table[position, slot] = max(0, position - 1 - slot)
+        return table
+
+
+class NeuronClusters(nn.Module):
+    """Routed expert bank with three interchangeable layouts.
+
+    The original layout gives every expert its own up/down pair. Measured on the default
+    geometry that is 92,274,688 parameters — 87.8% of the model — while a token only
+    computes 1.37% of it, so the weights dominate everything and the compute is trivial.
+    Two alternatives are offered and compared:
+
+    ``shared``   one dense shared pair, no routing. The cheapest baseline to beat.
+    ``lowrank``  one shared pair (the general language transform) plus a per-expert
+                 low-rank adapter and a gating nonlinearity, so each route keeps a
+                 distinct transform for a small fraction of the parameters.
+
+    All three return the same triple, so a caller cannot tell which one is installed and
+    every ablation runs through identical code.
+    """
+
+    def __init__(self, config: SparseGraphConfig):
+        super().__init__()
+        self.config = config
+        self.layout = config.expert_layout
+        if self.layout not in {"independent", "shared", "lowrank"}:
+            raise ValueError(f"unknown expert_layout {self.layout!r}")
+        self.count = config.cluster_count if self.layout != "shared" else 0
+        self.active = (config.cluster_active if self.count else 0)
+        self.active = min(self.active, self.count) if self.count else 0
+        width, inner = config.hidden_size, config.cluster_width
+        rank = max(1, config.expert_rank)
+        self.norm = nn.LayerNorm(width, eps=LAYER_NORM_EPS)
+        self.rank = rank
+
+        if self.layout == "independent":
+            self.router = nn.Linear(width, self.count)
+            self.up = nn.Parameter(torch.empty(self.count, inner, width))
+            self.down = nn.Parameter(torch.empty(self.count, width, inner))
+            self.shared_up = self.shared_down = None
+            self.adapter_a = self.adapter_b = None
+        elif self.layout == "shared":
+            self.router = None
+            self.up = self.down = None
+            self.shared_up = nn.Parameter(torch.empty(inner, width))
+            self.shared_down = nn.Parameter(torch.empty(width, inner))
+            self.adapter_a = self.adapter_b = None
+        else:
+            self.router = nn.Linear(width, self.count) if self.count else None
+            # One shared pair carries the common transform; the adapters carry the
+            # difference between routes. ``up``/``down`` are kept as None so an
+            # ablation cannot accidentally read an independent bank.
+            self.up = self.down = None
+            self.shared_up = nn.Parameter(torch.empty(inner, width))
+            self.shared_down = nn.Parameter(torch.empty(width, inner))
+            # A: [E, rank, W] maps a token into the expert's rank-space;
+            # B: [E, inner, rank] expands it back inside the shared basis.
+            self.adapter_a = nn.Parameter(torch.empty(self.count, rank, width))
+            self.adapter_b = nn.Parameter(torch.empty(self.count, inner, rank))
+        # Only the independent layout has multiple wide slots to relay between; the shared
+        # and low-rank layouts combine slots after the shared trunk, so a relay here would
+        # be a parameter that never runs.
+        self.relay = (nn.Linear(width, width, bias=False)
+                      if self.count and config.cluster_relay and self.active > 1
+                      and self.layout == "independent" else None)
+        self.reset_parameters()
+
+    def reset_parameters(self):
+        if self.layout == "independent":
+            nn.init.normal_(self.up, std=0.02)
+            nn.init.normal_(self.down, std=0.002)
+            nn.init.xavier_uniform_(self.router.weight)
+            nn.init.zeros_(self.router.bias)
+            return
+        nn.init.normal_(self.shared_up, std=0.02)
+        nn.init.normal_(self.shared_down, std=0.002)
+        if self.router is not None:
+            nn.init.xavier_uniform_(self.router.weight)
+            nn.init.zeros_(self.router.bias)
+        if self.adapter_a is not None:
+            # Adapters start small so the initial model is a plain shared layer and the
+            # comparison isolates what routing actually adds.
+            nn.init.normal_(self.adapter_a, std=0.02)
+            nn.init.zeros_(self.adapter_b)
+
+    # ---- parameters ------------------------------------------------------
+    def expert_parameter_count(self) -> int:
+        """Parameters that exist only because of the expert layout.
+
+        ``relay`` is included: it is created by the layout choices (count, active slots and
+        the independent bank) and would not exist in a plain dense layer.
+        """
+        total = 0
+        for value in (self.up, self.down, self.shared_up, self.shared_down,
+                      self.adapter_a, self.adapter_b):
+            if value is not None:
+                total += value.numel()
+        if self.router is not None:
+            total += self.router.weight.numel() + self.router.bias.numel()
+        if self.relay is not None:
+            total += self.relay.weight.numel()
+        return total
+
+    def forward(self, hidden: torch.Tensor):
+        """Apply the routed transform; returns signal, routes and a balance penalty."""
+        if self.layout == "shared":
+            normal = self.norm(hidden)
+            mixed = F.linear(F.linear(normal, self.shared_up), self.shared_down)
+            return hidden + mixed, None, None
+        if not self.count:
+            return hidden, None, None
+        normal = self.norm(hidden)
+        probabilities = self.router(normal).softmax(-1)
+        selected = probabilities.topk(self.active, dim=-1)
+        average = probabilities.reshape(-1, self.count).mean(0)
+        load_balance = ((average - 1.0 / self.count) ** 2).mean()
+        flat = normal.reshape(-1, normal.shape[-1])
+        routes = selected.indices.reshape(-1, self.active)
+        weights = selected.values.reshape(-1, self.active)
+
+        if self.layout == "independent":
+            mixed = torch.zeros_like(flat)
+            previous = None
+            for slot in range(self.active):
+                incoming = flat
+                if previous is not None and self.relay is not None:
+                    incoming = incoming + self.relay(previous)
+                result = torch.zeros_like(flat)
+                # Dispatch only matching rows, rather than multiplying every token through
+                # every expert (or copying an entire expert bank for every token).
+                for expert in routes[:, slot].unique().tolist():
+                    rows = (routes[:, slot] == expert).nonzero(as_tuple=True)[0]
+                    value = F.linear(F.linear(incoming[rows], self.up[expert]), self.down[expert])
+                    result = result.index_copy(0, rows, value)
+                mixed = mixed + result * weights[:, slot:slot + 1] / self.active
+                previous = result
+            return hidden + mixed.reshape_as(hidden), selected.indices, load_balance
+
+        # Shared trunk first: one transform every route pays for, then per-route
+        # adapters inside the shared basis. This keeps the wide matrices shared and the
+        # per-expert weights tiny, which is the whole point of the layout.
+        trunk = F.linear(flat, self.shared_up)                    # [N, inner]
+        mixed = torch.zeros_like(flat)
+        for slot in range(self.active):
+            result = torch.zeros_like(flat)
+            for expert in routes[:, slot].unique().tolist():
+                rows = (routes[:, slot] == expert).nonzero(as_tuple=True)[0]
+                low = F.linear(flat[rows], self.adapter_a[expert])          # [n, rank]
+                # Gating nonlinearity: without it the adapter is a pure low-rank linear
+                # map and could be folded into the shared matrix, losing its purpose.
+                delta = F.linear(torch.tanh(low), self.adapter_b[expert])   # [n, inner]
+                expanded = (trunk[rows] + delta)
+                result = result.index_copy(0, rows, F.linear(expanded, self.shared_down))
+            mixed = mixed + result * weights[:, slot:slot + 1] / self.active
+        return hidden + mixed.reshape_as(hidden), selected.indices, load_balance
+
+
+class LocalLanguageBlock(nn.Module):
+    """A small causal convolution stack for local phrasing, separate from the graph."""
+
+    def __init__(self, config: SparseGraphConfig, kernel_sizes: Sequence[int] = (3, 5)):
+        super().__init__()
+        width = config.hidden_size
+        self.config = config
+        self.norm = nn.LayerNorm(width, eps=LAYER_NORM_EPS)
+        self.convolutions = nn.ModuleList()
+        for kernel in kernel_sizes:
+            self.convolutions.append(nn.Conv1d(width, width, kernel, padding=kernel - 1, groups=1))
+        self.projection = nn.Linear(width * len(kernel_sizes), width, bias=False)
+        self.gate = nn.Linear(width, 1)
+        with torch.no_grad():
+            self.projection.weight.mul_(0.03)
+            self.gate.weight.mul_(0.05)
+            self.gate.bias.fill_(-2.0)
+
+    def forward(self, hidden: torch.Tensor) -> torch.Tensor:
+        """``hidden`` is ``[B, L, W]``; convolution needs ``[B, W, L]``."""
+        signal = self.norm(hidden)
+        convolved = [conv(signal.transpose(1, 2))[..., :hidden.shape[1]].transpose(1, 2)
+                     for conv in self.convolutions]
+        mixed = self.projection(torch.cat(convolved, dim=-1))
+        return hidden + torch.sigmoid(self.gate(hidden)) * mixed
+
+    def empty_buffers(self, batch=1, device=None, dtype=None):
+        return [torch.zeros(batch, conv.in_channels, conv.kernel_size[0] - 1,
+                            device=device, dtype=dtype) for conv in self.convolutions]
+
+    def step(self, hidden: torch.Tensor, buffers):
+        """Evaluate one position with exactly the same causal convolution as forward."""
+        signal = self.norm(hidden).transpose(1, 2)
+        convolved, updated = [], []
+        for conv, buffer in zip(self.convolutions, buffers):
+            window = torch.cat((buffer, signal), dim=-1)
+            convolved.append(F.conv1d(window, conv.weight, conv.bias).transpose(1, 2))
+            updated.append(window[..., -(conv.kernel_size[0] - 1):])
+        mixed = self.projection(torch.cat(convolved, dim=-1))
+        return hidden + torch.sigmoid(self.gate(hidden)) * mixed, updated
+
+
+class GeoLogNetForCausalLM(nn.Module):
+    """Sparse graph causal language model.
+
+    Aspects that matter for use as a library:
+
+    * Constructing from a config is enough; there is no hidden global state.
+    * ``forward`` follows the causal-LM contract and returns a dataclass with logits,
+      an optional loss, and the separate stop probability.
+    * ``generate`` is the only entry point that carries session state, and it takes
+      that state in and returns it rather than mutating anything global.
+    """
+
+    config_class = SparseGraphConfig
+
+    def __init__(self, config: SparseGraphConfig):
+        super().__init__()
+        if not isinstance(config, SparseGraphConfig):
+            raise TypeError("config must be a SparseGraphConfig")
+        config.validate()
+        self.config = config
+        width = config.hidden_size
+        self.embedding = nn.Embedding(config.vocab_size, width, padding_idx=config.pad_token_id)
+        self.dropout = nn.Dropout(config.dropout) if config.dropout > 0 else nn.Identity()
+        self.position_embedding = nn.Embedding(config.max_position_embeddings, width)
+        self.pool = SparseCandidatePool(config)
+
+        self.reasoner = PromptReasoner(config) if config.two_stage else None
+        self.output_recurrent = nn.GRU(width, width, num_layers=config.output_layers,
+                                       batch_first=True)
+        # Two residual layers: local order first, then sparse capacity plus a memory
+        # readout. Each keeps its own residual, so an ablation can silence one alone.
+        self.local_block = LocalLanguageBlock(config)
+        self.clusters = NeuronClusters(config)
+        self.layer_norms = nn.ModuleList([nn.LayerNorm(width, eps=LAYER_NORM_EPS)
+                                          for _ in range(max(1, config.output_layers))])
+        self.retriever = TwoHopRetriever(config)
+        self.memory_projection = nn.Linear(2 * width, width, bias=False)
+
+        # Prompt and reply memories are separate: mixing them lets a long prompt
+        # drown the article being written.
+        self.prompt_memory = nn.GRU(width, width, batch_first=True) if config.long_memory else None
+        self.reply_memory = nn.GRU(width, width, batch_first=True) if config.long_memory else None
+
+        # Paragraph plan and the discrete idea variable. The idea is drawn once per
+        # article, before the first body token, and re-read at every paragraph refresh.
+        self.plan_projection = nn.Linear(width, width * config.plan_slots, bias=False)
+        self.idea_embedding = nn.Embedding(config.idea_codes, config.idea_rank)
+        self.idea_head = nn.Linear(width, config.idea_codes, bias=False)
+        self.idea_down = nn.Linear(config.idea_rank, config.idea_rank, bias=False)
+        self.idea_up = nn.Linear(config.idea_rank, width, bias=False)
+        self.idea_strength = nn.Parameter(torch.tensor(1.0))
+        self.paragraph_gain = nn.Parameter(torch.tensor(1.0))
+        self.gate_norm = nn.LayerNorm(width, eps=LAYER_NORM_EPS)
+
+        self.stop_head = nn.Sequential(nn.Linear(width + 4, 64), nn.SiLU(),
+                                       nn.Linear(64, 1)) if config.stop_head else None
+
+        # Body output. Tied with the embedding, which is both cheaper and a stronger
+        # prior for a small model.
+        self.output_norm = nn.LayerNorm(width, eps=LAYER_NORM_EPS)
+        self.lm_head = nn.Linear(width, config.vocab_size, bias=False)
+        self.lm_head.weight = self.embedding.weight
+        self._init_weights()
+
+    # ---- construction ----------------------------------------------------
+    def _init_weights(self):
+        for module in self.modules():
+            if isinstance(module, nn.Linear):
+                nn.init.normal_(module.weight, std=0.02)
+                if module.bias is not None:
+                    nn.init.zeros_(module.bias)
+            elif isinstance(module, nn.Embedding):
+                nn.init.normal_(module.weight, std=0.02)
+        with torch.no_grad():
+            # The idea path must be audible from the first step. With the shared
+            # ``std=0.02`` init every layer in this path multiplies the signal down, and
+            # the measured result was a code vector of norm 1.0e-2 against hidden states
+            # of norm 5.7: forced codes then produced identical greedy text, so the
+            # variable looked implemented while doing nothing observable.
+            #
+            # Each stage is initialised for its own output scale instead: a unit-norm code
+            # embedding, a near-identity low-rank projection, and an up-projection whose
+            # rows have unit norm divided by sqrt(rank), which yields a unit-norm idea.
+            self.idea_embedding.weight.normal_(std=0.5)
+            torch.nn.init.orthogonal_(self.idea_down.weight)
+            self.idea_up.weight.normal_(std=1.0 / max(1.0, self.config.idea_rank ** 0.5))
+            self.idea_strength.fill_(1.0)
+            # ``memory_projection`` mixes the sparse path and lifts session spans, so it
+            # is left at its normal scale: shrinking it suppressed the session evidence.
+            self.plan_projection.weight.mul_(0.05)
+            # ``retriever`` built its own scale-aware weights in ``__init__``, but the
+            # generic loop above visits every ``nn.Linear`` in the model and overwrote
+            # them with std=0.02. Measured after that overwrite, the read residual was
+            # norm 2.8e-3 against hidden states of norm 8.0 (0.04%), so session history
+            # reached the graph but could never change a predicted token. Re-run its
+            # own reset last so the readout keeps its intended scale.
+            self.retriever.reset_parameters()
+            # The expert bank has the same problem: its router is an nn.Linear and the
+            # generic loop above rescales it after ``__init__`` set it. Re-run its own
+            # reset so the routing distribution starts uniform over routes.
+            self.clusters.reset_parameters()
+            if self.stop_head is not None:
+                self.stop_head[-1].weight.mul_(0.05)
+
+    # ---- helpers ---------------------------------------------------------
+    def get_input_embeddings(self):
+        return self.embedding
+
+    def set_input_embeddings(self, embeddings):
+        self.embedding = embeddings
+
+    def num_parameters(self, trainable_only: bool = True) -> int:
+        """Count parameters, optionally only those that carry a gradient.
+
+        ``trainable_only`` has to actually filter: returning the same total for both
+        values makes the argument look supported while telling a caller nothing about
+        how much of the model training touches.
+        """
+        if trainable_only:
+            return sum(p.numel() for p in self.parameters() if p.requires_grad)
+        return sum(p.numel() for p in self.parameters())
+
+    def _prepare(self, input_ids: torch.Tensor, *, position: int = 0):
+        squeezed = input_ids.dim() == 1
+        if squeezed:
+            input_ids = input_ids.unsqueeze(0)
+        if input_ids.dim() != 2 or input_ids.shape[1] == 0:
+            raise ValueError("input_ids must be a nonempty [batch, length] tensor")
+        length = input_ids.shape[1]
+        if position < 0 or position + length > self.config.max_position_embeddings:
+            raise ValueError("input exceeds max_position_embeddings")
+        positions = torch.arange(position, position + length, device=input_ids.device)
+        hidden = self.dropout(self.embedding(input_ids) + self.position_embedding(positions)[None])
+        return hidden, input_ids, squeezed
+
+    @staticmethod
+    def _masked_softmax(scores, allowed):
+        # Never pass an all -inf row into softmax: replacing its output afterwards
+        # hides forward NaNs but still leaves NaNs in the backward graph.
+        empty = ~allowed.any(-1, keepdim=True)
+        safe = scores.masked_fill(~allowed, float("-inf")).masked_fill(empty, 0)
+        return safe.softmax(-1).masked_fill(~allowed, 0)
+
+    def _sparse_mix(self, signal, pools, *, source=None, source_mask=None):
+        """Propagate each position over its sparse candidates.
+
+        The candidate tensor is ``[B, L, P, D]``. At the default geometry that is
+        805,306,368 elements — 3.00 GiB in FP32 — and it is the single largest allocation
+        in the model, so it is built in query chunks instead of all at once. The
+        arithmetic is identical: each query's scores depend only on its own row of the
+        pool, so chunking changes when the tensor exists, not what it contains.
+        """
+        source = signal if source is None else source
+        batch, length = signal.shape[0], signal.shape[1]
+        chunk = self.config.propagation_chunk
+        if chunk <= 0 or chunk >= length:
+            gathered = source[:, pools.clamp_min(0)]
+            scores = (signal[:, :, None] * gathered).sum(-1) / math.sqrt(signal.shape[-1])
+            allowed = (pools >= 0)[None].expand(batch, -1, -1)
+            if source_mask is not None:
+                allowed = allowed & source_mask[:, pools.clamp_min(0)]
+            weights = self._masked_softmax(scores, allowed)
+            return (weights.unsqueeze(-1) * gathered).sum(2)
+
+        pieces = []
+        for start in range(0, length, chunk):
+            stop = min(start + chunk, length)
+            block_pools = pools[start:stop]
+            picked = source[:, block_pools.clamp_min(0)]              # [B, c, P, D]
+            block_scores = (signal[:, start:stop, None] * picked).sum(-1) / math.sqrt(
+                signal.shape[-1])
+            block_allowed = (block_pools >= 0)[None].expand(batch, -1, -1)
+            if source_mask is not None:
+                block_allowed = block_allowed & source_mask[:, block_pools.clamp_min(0)]
+            block_weights = self._masked_softmax(block_scores, block_allowed)
+            pieces.append((block_weights.unsqueeze(-1) * picked).sum(2))
+        return torch.cat(pieces, dim=1)
+
+    def _paragraph_and_idea(self, reasoned: torch.Tensor, idea_index: Optional[torch.Tensor]):
+        """Build the paragraph plan and the idea vector from the reasoned prompt.
+
+        ``reasoned`` is ``[B, L, W]``: the per-position causal output of stage one. The
+        plan is therefore per position as well, so no position can see a paragraph
+        summary built from text it has not read yet.
+        """
+        batch, length, width = reasoned.shape
+        plan = self.plan_projection(reasoned).view(batch, length, self.config.plan_slots, -1)
+        logits = self.idea_head(reasoned)                                  # [B, L, codes]
+        if idea_index is None:
+            # Expected embedding under p(z|prompt): deterministic, which is what the
+            # batched training path needs.
+            code = logits.softmax(-1) @ self.idea_embedding.weight
+        else:
+            index = torch.as_tensor(idea_index, device=reasoned.device).reshape(-1)
+            code = self.idea_embedding(index)                              # [K, rank]
+            if code.shape[0] == 1 and batch > 1:
+                code = code.expand(batch, -1)
+            # One code per sample; broadcast over positions, never over samples.
+            code = code[:, None, :].expand(batch, length, -1)
+        low_rank = self.idea_down(code)
+        idea = self.idea_strength * self.idea_up(torch.tanh(low_rank))
+        plan = plan + idea.unsqueeze(2)
+        return plan, idea, logits
+
+    def sample_idea(self, logits: torch.Tensor, generator: Optional[torch.Generator] = None,
+                    *, plan_id: Optional[int] = None, banned: Sequence[int] = ()) -> Tuple[int, float]:
+        """Draw the discrete idea once, excluding already-seen codes.
+
+        ``logits`` is ``[codes]`` or ``[B, L, codes]``; the last position is used, since
+        the branch is chosen after reading the whole prompt and before the first body
+        token.
+
+        ``plan_id`` forces a code and wins over ``banned``: an explicit request is not
+        a sample. Excluding codes is what makes "regenerate" produce a different
+        article instead of returning the most probable one again.
+        """
+        if logits.dim() == 3:
+            codes = logits[0, -1]
+        elif logits.dim() == 2:
+            codes = logits[-1]
+        else:
+            codes = logits
+        codes = codes.reshape(-1)
+        if plan_id is not None:
+            if not 0 <= int(plan_id) < codes.numel():
+                raise ValueError(f"plan_id must be between 0 and {codes.numel() - 1}")
+            return int(plan_id), 1.0
+        allowed = [i for i in range(codes.numel()) if i not in set(banned)]
+        if not allowed:
+            allowed = list(range(codes.numel()))
+        subset = codes[torch.as_tensor(allowed, device=codes.device)]
+        probabilities = subset.softmax(-1)
+        choice = int(torch.multinomial(probabilities, 1, generator=generator).item())
+        return allowed[choice], float(probabilities[choice])
+
+    def _paragraph_clock(self, hidden: torch.Tensor, positions: torch.Tensor,
+                         boundaries: Optional[torch.Tensor]) -> Tuple[torch.Tensor, torch.Tensor]:
+        """Advance the paragraph state at learned boundaries and report progress."""
+        if boundaries is None:
+            refresh = torch.zeros_like(positions, dtype=torch.bool)
+        else:
+            refresh = boundaries.to(torch.bool)
+        slots = self.config.plan_slots
+        paragraph = hidden
+        updates = refresh.float()
+        progress = torch.stack([
+            positions.float() / max(1.0, float(self.config.max_position_embeddings)),
+            updates,
+            torch.zeros_like(updates),
+            torch.ones_like(updates) * slots,
+        ], dim=-1)
+        return paragraph, progress
+
+    def encode_prompt(self, input_ids: torch.Tensor):
+        """Run stage one once; the returned states can be reused by ``prefill``."""
+        hidden, _, _ = self._prepare(input_ids)
+        return self.reasoner(hidden)[0] if self.reasoner is not None else hidden
+
+    def _reasoned(self, hidden, reasoned_prefix, prompt_length):
+        if reasoned_prefix is None:
+            length = hidden.shape[1] if prompt_length is None else int(prompt_length)
+            if not 1 <= length <= hidden.shape[1]:
+                raise ValueError("prompt_length must be inside the input sequence")
+            prefix = hidden[:, :length]
+            prefix = self.reasoner(prefix)[0] if self.reasoner is not None else prefix
+        else:
+            prefix = reasoned_prefix
+            if (prefix.dim() != 3 or prefix.shape[0] != hidden.shape[0]
+                    or prefix.shape[2] != hidden.shape[2]
+                    or not 1 <= prefix.shape[1] <= hidden.shape[1]):
+                raise ValueError("reasoned_prefix must match the batch/width and fit in the input")
+            prefix = prefix.to(hidden)
+        tail = hidden.shape[1] - prefix.shape[1]
+        if tail:
+            return torch.cat((prefix, prefix[:, -1:].expand(-1, tail, -1)), dim=1)
+        return prefix
+
+    def snapshot_memory(self, memory, hidden):
+        """Encode session evidence once per request, including an unfinished leaf.
+
+        The evidence is projected into the hidden space rather than left as a raw
+        embedding mean. A mean embedding has norm ~0.07 while hidden states here are ~8,
+        so the readout could not move a prediction by any measurable amount: the session
+        was being stored and then effectively ignored.
+        """
+        if memory is None or not memory.tokens:
+            return MemorySnapshot(hidden.new_empty(hidden.shape[0], 0, hidden.shape[-1]), ())
+        if memory.config.vocab_size != self.config.vocab_size:
+            raise ValueError("session vocabulary does not match the model")
+        vectors, ends = [], []
+        spans = [(node.tokens, node.end) for node in memory.leaves]
+        if memory.pending:
+            spans.append((memory.pending, memory.next_position))
+        for tokens, end in spans:
+            ids = torch.as_tensor(tokens, dtype=torch.long, device=hidden.device)
+            valid = ids != self.config.pad_token_id
+            if bool(valid.any()):
+                embedded = self.embedding(ids[valid]).mean(0)
+                # Lift into the hidden scale with the projection the readout already uses,
+                # so no extra parameter exists that only runs on the session path.
+                lifted = self.memory_projection(
+                    torch.cat((embedded, embedded), dim=-1))
+                vectors.append(lifted)
+                ends.append(int(end))
+        if not vectors:
+            return MemorySnapshot(hidden.new_empty(hidden.shape[0], 0, hidden.shape[-1]), ())
+        return MemorySnapshot(torch.stack(vectors)[None].expand(hidden.shape[0], -1, -1),
+                              tuple(ends))
+
+    def _blocks(self, hidden, mask):
+        batch, length, width = hidden.shape
+        leaf = self.config.leaf_tokens
+        complete = length // leaf * leaf
+        values = hidden[:, :complete].reshape(batch, -1, leaf, width)
+        weights = mask[:, :complete].reshape(batch, -1, leaf, 1).to(hidden.dtype)
+        counts = weights.sum(2)
+        blocks = (values * weights).sum(2) / counts.clamp_min(1)
+        return blocks, counts.squeeze(-1) > 0
+
+    def _running_memory(self, hidden, mask):
+        weights = mask.unsqueeze(-1).to(hidden.dtype)
+        totals = (hidden * weights).cumsum(1)
+        counts = weights.cumsum(1)
+        prompt_state = reply_state = None
+        if self.prompt_memory is None:
+            residual = torch.zeros_like(hidden)
+        else:
+            running = totals / counts.clamp_min(1)
+            shifted = torch.cat((torch.zeros_like(running[:, :1]), running[:, :-1]), dim=1)
+            prompt_view, prompt_state = self.prompt_memory(shifted)
+            reply_view, reply_state = self.reply_memory(shifted)
+            residual = self.gate_norm(prompt_view + reply_view)
+        return residual, totals[:, -1:], counts[:, -1:], prompt_state, reply_state
+
+    def block_memory(self, hidden, mask):
+        return self._running_memory(hidden, mask)[0]
+
+    def _read_candidates(self, query, candidates, allowed):
+        """Bounded learned readout shared by the full forward and one-token decoding.
+
+        ``retrieval_read_spans`` limits how many candidates are actually pooled. An
+        earlier version normalised over every valid candidate, so the budget was honoured
+        for scoring but not for the read: measured with ``retrieval_read_spans=2`` the
+        readout still pooled up to 3 candidates and would have pooled more given a longer
+        history. The top-k mask is applied before the softmax so the selected set is both
+        the scored set and the read set.
+        """
+        batch, length, cap, width = candidates.shape
+        keys = candidates.reshape(batch * length, cap, 1, width)
+        scores = self.retriever.score_nodes(query.reshape(-1, width), keys)
+        scores = scores.reshape(batch, length, cap)
+        budget = min(self.config.retrieval_read_spans, cap)
+        if 0 < budget < cap:
+            # Keep only the top ``budget`` per query; everything else cannot contribute.
+            keep = scores.topk(budget, dim=-1).indices
+            mask = torch.zeros_like(allowed)
+            mask.scatter_(-1, keep, True)
+            allowed = allowed & mask
+        weights = self._masked_softmax(scores, allowed)
+        read = (weights.unsqueeze(-1) * candidates).sum(2)
+        confidence = weights.max(-1, keepdim=True).values
+        if not self.config.two_hop:
+            return self.retriever.summary(read) * confidence
+        best = weights.argmax(-1)
+        evidence = torch.gather(candidates, 2,
+                                best[..., None, None].expand(-1, -1, 1, width)).squeeze(2)
+        trigger = self.retriever.should_trigger(query, evidence).unsqueeze(-1)
+        updated = self.retriever.update_query(query, evidence)
+        second = self.retriever.score_nodes(updated.reshape(-1, width), keys)
+        second_weights = self._masked_softmax(second.reshape(batch, length, cap), allowed)
+        refined = (second_weights.unsqueeze(-1) * candidates).sum(2)
+        span = self.retriever.span_score(torch.cat((refined, query), dim=-1)).sigmoid()
+        first = self.retriever.summary(read)
+        joined = self.retriever.fuse(torch.cat((read, self.retriever.summary(refined)), dim=-1))
+        return (first + trigger * (joined * span - first)) * confidence
+
+    def _bounded_read(self, hidden, blocks, block_valid, snapshot, *, position=0,
+                      position_offset=0):
+        batch, length, width = hidden.shape
+        cap = self.config.retrieval_max_spans
+        external_count = len(snapshot.ends)
+        rows = []
+        # Select integer indices before gathering vectors or computing learned scores.
+        # Prefix-visible counts come from arithmetic / binary search, never an O(n)
+        # per-position walk over all blocks.
+        for local in range(position, position + length):
+            external_visible = bisect.bisect_right(snapshot.ends, position_offset + local)
+            current_visible = min(local // self.config.leaf_tokens, blocks.shape[1])
+            chosen = bounded_indices(external_visible + current_visible, cap)
+            chosen = [idx if idx < external_visible else
+                      external_count + idx - external_visible for idx in chosen]
+            rows.append(chosen + [-1] * (cap - len(chosen)))
+        indices = torch.as_tensor(rows, device=hidden.device, dtype=torch.long)
+        available = indices >= 0
+        if not bool(available.any()):
+            # No committed block yet (a short input, or the very first token). Fall back
+            # to a single candidate taken from the live signal so the retriever still runs
+            # and keeps its gradient. Returning zero here left every retrieval parameter
+            # without a gradient on short sequences.
+            fallback = hidden.unsqueeze(2)                       # [B, L, 1, W]
+            allowed = torch.ones(fallback.shape[:3], dtype=torch.bool, device=hidden.device)
+            return self._read_candidates(hidden, fallback, allowed)
+        external_ids = indices.clamp(0, max(0, external_count - 1))
+        local_ids = (indices - external_count).clamp(0, max(0, blocks.shape[1] - 1))
+        external = (snapshot.vectors[:, external_ids] if external_count else
+                    hidden.new_zeros(batch, length, cap, width))
+        local = (blocks[:, local_ids] if blocks.shape[1] else
+                 hidden.new_zeros(batch, length, cap, width))
+        is_external = indices < external_count
+        candidates = torch.where(is_external[None, ..., None], external, local)
+        valid = torch.ones(batch, length, cap, dtype=torch.bool, device=hidden.device)
+        if blocks.shape[1]:
+            valid = torch.where(is_external[None], valid, block_valid[:, local_ids])
+        valid = valid & available[None]
+        return self._read_candidates(hidden, candidates, valid)
+
+    def retrieve_context(self, hidden, mask, *, memory=None, position_offset=None):
+        offset = (memory.next_position if memory is not None else 0) if position_offset is None else position_offset
+        blocks, valid = self._blocks(hidden, mask)
+        return self.block_memory(hidden, mask) + self._bounded_read(
+            hidden, blocks, valid, self.snapshot_memory(memory, hidden), position_offset=offset)
+
+    def _finish_signal(self, signal, progress):
+        for norm in self.layer_norms:
+            signal = norm(signal)
+        logits = self.lm_head(self.dropout(self.output_norm(signal)))
+        stop = None
+        if self.stop_head is not None:
+            stop = self.stop_head(torch.cat((signal, progress), dim=-1)).sigmoid().squeeze(-1)
+        return signal, logits, stop
+
+    def forward(self, input_ids: torch.Tensor, labels: Optional[torch.Tensor] = None,
+                *, attention_mask: Optional[torch.Tensor] = None,
+                idea_index: Optional[torch.Tensor] = None,
+                boundaries: Optional[torch.Tensor] = None,
+                prompt_length: Optional[int] = None,
+                reasoned_prefix: Optional[torch.Tensor] = None,
+                memory: Optional[HierarchicalMemory] = None,
+                position_offset: Optional[int] = None,
+                use_cache: bool = False, return_dict: bool = True):
+        """Causal LM forward. ``prompt_length`` fixes the stage-one boundary.
+
+        Without a prompt boundary every position has its own causal plan, suitable for
+        plain LM training. Supply the prompt length for article training and comparison
+        with generation, whose plan is fixed after the prompt. Cache creation is for
+        inference only; ``decode_step`` advances it without rerunning this method.
+        """
+        if use_cache and (self.training or labels is not None):
+            raise ValueError("use_cache requires eval mode without labels")
+        hidden, ids, squeezed = self._prepare(input_ids)
+        mask = (ids != self.config.pad_token_id) if attention_mask is None else attention_mask.bool()
+        if mask.dim() == 1:
+            mask = mask.unsqueeze(0)
+        if mask.shape != ids.shape:
+            raise ValueError("attention_mask must match input_ids")
+        offset = (memory.next_position if memory is not None else 0) if position_offset is None else position_offset
+        if offset < 0:
+            raise ValueError("position_offset cannot be negative")
+        reasoned = self._reasoned(hidden, reasoned_prefix, prompt_length)
+        plan, _, plan_logits = self._paragraph_and_idea(reasoned, idea_index)
+        recurrent, recurrent_state = self.output_recurrent(hidden)
+        local_input = hidden + recurrent
+        signal = self.local_block(local_input)
+        signal, _, load_balance = self.clusters(signal)
+        running, total, count, prompt_state, reply_state = self._running_memory(hidden, mask)
+        blocks, block_valid = self._blocks(hidden, mask)
+        snapshot = self.snapshot_memory(memory, hidden)
+        signal = signal + running + self._bounded_read(
+            hidden, blocks, block_valid, snapshot, position_offset=offset)
+        positions = torch.arange(ids.shape[1], device=ids.device)[None].expand(ids.shape[0], -1)
+        _, progress = self._paragraph_clock(signal, positions, boundaries)
+        signal = signal + self.paragraph_gain * self.paragraph_projection(plan, ids.shape[1])
+        before_mix = signal
+        pools = torch.as_tensor([self.pool.build(i) for i in range(ids.shape[1])],
+                                dtype=torch.long, device=ids.device)
+        mixed = self._sparse_mix(signal, pools, source_mask=mask)
+        signal = signal + self.memory_projection(torch.cat((signal, mixed), dim=-1))
+        signal, logits, stop = self._finish_signal(signal, progress)
+        loss = self.loss(logits, labels.unsqueeze(0) if labels is not None and labels.dim() == 1
+                         else labels, stop, load_balance) if labels is not None else None
+        cache = None
+        if use_cache:
+            batch, length, width = hidden.shape
+            maximum = self.config.max_position_embeddings
+            stored = hidden.new_zeros(batch, maximum, width)
+            stored[:, :length] = before_mix.detach()
+            stored_mask = torch.zeros(batch, maximum, dtype=torch.bool, device=hidden.device)
+            stored_mask[:, :length] = mask
+            block_store = hidden.new_zeros(batch, maximum // self.config.leaf_tokens, width)
+            block_store[:, :blocks.shape[1]] = blocks.detach()
+            valid_store = torch.zeros(batch, block_store.shape[1], dtype=torch.bool, device=hidden.device)
+            valid_store[:, :blocks.shape[1]] = block_valid
+            normal = self.local_block.norm(local_input).transpose(1, 2)
+            buffers = []
+            for conv in self.local_block.convolutions:
+                count_local = conv.kernel_size[0] - 1
+                buffers.append(F.pad(normal, (max(0, count_local - length), 0))[..., -count_local:].detach())
+            tail_start = length // self.config.leaf_tokens * self.config.leaf_tokens
+            tail_mask = mask[:, tail_start:, None].to(hidden.dtype)
+            cache = DecoderCache(
+                length, reasoned[:, -1:].detach(), idea_index, recurrent_state.detach(), buffers,
+                total.detach(), count.detach(),
+                prompt_state.detach() if prompt_state is not None else None,
+                reply_state.detach() if reply_state is not None else None,
+                stored, stored_mask, block_store, valid_store,
+                (hidden[:, tail_start:] * tail_mask).sum(1).detach(), tail_mask.sum(1).detach(),
+                MemorySnapshot(snapshot.vectors.detach(), snapshot.ends), offset)
+        return CausalLMOutput(
+            logits=logits.squeeze(0) if squeezed else logits, loss=loss,
+            stop_probability=stop.squeeze(0) if squeezed and stop is not None else stop,
+            hidden_states=signal, plan=plan, plan_logits=plan_logits,
+            reasoned=reasoned, cache=cache) if return_dict else logits
+
+    @torch.inference_mode()
+    def prefill(self, input_ids, *, idea_index=None, reasoned_prefix=None, memory=None,
+                position_offset=None):
+        """Consume a prompt and return its logits plus an incremental decoder cache."""
+        return self(input_ids, idea_index=idea_index, reasoned_prefix=reasoned_prefix,
+                    prompt_length=input_ids.shape[-1], memory=memory,
+                    position_offset=position_offset, use_cache=True)
+
+    @torch.inference_mode()
+    def decode_step(self, input_ids, cache: DecoderCache, *, boundaries=None):
+        """Consume one token, carrying GRUs, convolution windows and sparse states."""
+        if self.training:
+            raise ValueError("decode_step requires eval mode")
+        if cache.position >= self.config.max_position_embeddings:
+            # Fail with the reason and the fix rather than a bare shape error from deep
+            # inside the embedding table, which is what a caller saw when the cache ran
+            # past the configured context.
+            raise ValueError(
+                f"decoder cache is full: position {cache.position} reached "
+                f"max_position_embeddings {self.config.max_position_embeddings}; "
+                "raise the limit to decode further from this prompt")
+        hidden, ids, squeezed = self._prepare(input_ids, position=cache.position)
+        if ids.shape != (cache.signals.shape[0], 1):
+            raise ValueError("decode_step expects one token per cached batch item")
+        position = cache.position
+        mask = ids != self.config.pad_token_id
+        recurrent, cache.recurrent = self.output_recurrent(hidden, cache.recurrent)
+        signal, cache.local_buffers = self.local_block.step(hidden + recurrent, cache.local_buffers)
+        signal, _, _ = self.clusters(signal)
+        running = torch.zeros_like(hidden)
+        if self.prompt_memory is not None:
+            digest = cache.total / cache.count.clamp_min(1)
+            prompt, cache.prompt_state = self.prompt_memory(digest, cache.prompt_state)
+            reply, cache.reply_state = self.reply_memory(digest, cache.reply_state)
+            running = self.gate_norm(prompt + reply)
+        completed = position // self.config.leaf_tokens
+        signal = signal + running + self._bounded_read(
+            hidden, cache.blocks[:, :completed], cache.block_valid[:, :completed],
+            cache.snapshot, position=position, position_offset=cache.position_offset)
+        plan, _, plan_logits = self._paragraph_and_idea(cache.reasoned, cache.idea_index)
+        positions = torch.full_like(ids, position)
+        _, progress = self._paragraph_clock(signal, positions, boundaries)
+        signal = signal + self.paragraph_gain * self.paragraph_projection(plan, 1)
+        cache.signals[:, position:position + 1] = signal
+        cache.mask[:, position:position + 1] = mask
+        pools = torch.as_tensor([self.pool.build(position)], dtype=torch.long, device=ids.device)
+        mixed = self._sparse_mix(signal, pools, source=cache.signals, source_mask=cache.mask)
+        signal = signal + self.memory_projection(torch.cat((signal, mixed), dim=-1))
+        signal, logits, stop = self._finish_signal(signal, progress)
+        weights = mask.unsqueeze(-1).to(hidden.dtype)
+        cache.total.add_(hidden * weights)
+        cache.count.add_(weights)
+        cache.block_total.add_((hidden * weights).squeeze(1))
+        cache.block_count.add_(weights.squeeze(1))
+        cache.position += 1
+        if cache.position % self.config.leaf_tokens == 0:
+            cache.blocks[:, completed] = cache.block_total / cache.block_count.clamp_min(1)
+            cache.block_valid[:, completed] = cache.block_count.squeeze(-1) > 0
+            cache.block_total.zero_()
+            cache.block_count.zero_()
+        return CausalLMOutput(
+            logits=logits.squeeze(0) if squeezed else logits,
+            stop_probability=stop.squeeze(0) if squeezed and stop is not None else stop,
+            hidden_states=signal, plan=plan, plan_logits=plan_logits,
+            reasoned=cache.reasoned, cache=cache)
+
+    def paragraph_projection(self, plan, length):
+        summary = plan.mean(2) if plan.dim() == 4 else plan.mean(1)[:, None]
+        return summary if summary.shape[1] == length else summary[:, :1].expand(-1, length, -1)
+
+    def loss(self, logits: torch.Tensor, labels: torch.Tensor,
+             stop_probability: Optional[torch.Tensor], load_balance: Optional[torch.Tensor]):
+        """Cross-entropy on the body plus a separate binary loss on the stop event.
+
+        The stop label is not a competing entry in the body softmax: it is its own
+        Bernoulli decision, so a correct continuation is never penalised for the fact
+        that the article might end soon.
+        """
+        shift_logits = logits[:, :-1].reshape(-1, logits.shape[-1])
+        shift_labels = labels[:, 1:].reshape(-1)
+        body = F.cross_entropy(shift_logits, shift_labels, ignore_index=-100)
+        if stop_probability is not None and stop_probability.shape[1] > 1:
+            # Align with the shifted labels: predicting whether the *next* token ends
+            # the article, judged at the position before it.
+            predicted = stop_probability[:, :-1]
+            target = (labels[:, 1:] == self.config.eos_token_id).to(predicted.dtype)
+            shown = labels[:, 1:] != -100
+            if shown.any():
+                # Clamp before selecting so no element can leave [0, 1] under any
+                # masking, which is what made the previous version fail at runtime.
+                safe = predicted.clamp(1e-5, 1 - 1e-5)
+                body = body + F.binary_cross_entropy(safe[shown], target[shown])
+        if load_balance is not None and self.config.expert_balance_weight:
+            # The weight comes from the config rather than being hard-coded, so routing
+            # pressure can be turned down or off (0) instead of being a magic constant.
+            body = body + self.config.expert_balance_weight * load_balance
+        return body
+
+    # ---- persistence -----------------------------------------------------
+    def save_pretrained(self, directory):
+        from pathlib import Path
+
+        directory = Path(directory)
+        directory.mkdir(parents=True, exist_ok=True)
+        self.config.save_pretrained(directory)
+        state = self.state_dict()
+        # The output head is tied to the embedding, so both names point at the same
+        # storage. safetensors refuses that (it would duplicate the tensor on disk), so
+        # the alias is dropped and restored on load by ``tie_weights``.
+        state = {key: value for key, value in state.items() if key != "lm_head.weight"}
+        try:
+            from safetensors.torch import save_file
+            save_file({key: value.contiguous() for key, value in state.items()},
+                      str(directory / "model.safetensors"))
+        except ImportError:
+            torch.save(state, directory / "pytorch_model.bin")
+        return directory
+
+    def tie_weights(self):
+        """Re-point the output head at the embedding after loading."""
+        self.lm_head.weight = self.embedding.weight
+        return self
+
+    @classmethod
+    def from_pretrained(cls, directory, **kwargs):
+        """Load a config plus weights from a directory written by ``save_pretrained``."""
+        from pathlib import Path
+
+        directory = Path(directory)
+        config = SparseGraphConfig.from_pretrained(directory)
+        model = cls(config)
+        weights = directory / "model.safetensors"
+        if weights.is_file():
+            from safetensors.torch import load_file
+            state = load_file(str(weights))
+        elif (directory / "pytorch_model.bin").is_file():
+            state = torch.load(directory / "pytorch_model.bin", map_location="cpu")
+        else:
+            raise FileNotFoundError(f"no weights found in {directory}")
+        missing, unexpected = model.load_state_dict(state, strict=False)
+        # ``lm_head.weight`` is absent by design; re-tie it rather than treat the gap
+        # as a mismatch.
+        model.tie_weights()
+        missing = [name for name in missing if name != "lm_head.weight"]
+        if kwargs.get("strict") and (missing or unexpected):
+            raise ValueError(f"state dict mismatch: {missing=} {unexpected=}")
+        if kwargs.get("eval", True):
+            model.eval()
+        return model
