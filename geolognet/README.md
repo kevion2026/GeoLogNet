@@ -279,7 +279,7 @@ normalised log probabilities of the learned vocabulary/copy mixture.
 ```bash
 python -m tools.check_architecture               # no optimizer updates; skips fitting test
 python -m unittest tests.test_capability_core     # 20 workspace architecture tests
-python -m tools.probe_causality out.json          # causality, must print "causal"
+python -m tools.probe_causality out.json          # sampled causality check; exit 1 on failure
 python -m tools.check_library_contract            # docs match the code
 python -m tools.bench_incremental bench.json      # incremental vs re-encode cost
 python -m tools.bench_architectures latency.json  # per-layout latency and memory

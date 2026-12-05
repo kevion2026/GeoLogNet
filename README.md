@@ -43,7 +43,7 @@ geolognet/          the library
   generation_geolognet.py      prefill/decode loop, sampling, sessions
   memory.py                    hierarchical memory, two-hop retriever
   capability.py                token evidence, bindings, scope stack, deliberation, plan coverage
-tests/              library test suite (160 tests, no external data)
+tests/              library test suite (168 tests, no external data)
 tools/              experiment and verification scripts (see docs/)
 docs/              measured reports: cost, ablations, baselines, code review
 ```
@@ -106,9 +106,9 @@ Every command writes its output under `.check/`, which is git-ignored, so runnin
 leaves the working tree clean.
 
 ```bash
-python -m tools.check_architecture                      # 160 checks, no optimizer updates
+python -m tools.check_architecture                      # 168 checks, no optimizer updates
 python -m tools.audit_invariants .check/inv.json         # 9 invariant groups, 27 geometries
-python -m tools.probe_causality .check/causality.json    # must print "causal", leak 0.0
+python -m tools.probe_causality .check/causality.json    # every target checked; exit 1 on failure
 python -m tools.check_library_contract                   # docs match the code
 python tools/check_static.py geolognet/*.py              # undefined names, dead params, dead code
 ```

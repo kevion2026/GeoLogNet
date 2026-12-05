@@ -21,7 +21,7 @@ if _ROOT not in sys.path:
 def build_suite():
     discovered = unittest.defaultTestLoader.loadTestsFromNames([
         "tests.test_geolognet_library", "tests.test_library_regressions",
-        "tests.test_expert_update", "tests.test_capability_core"])
+        "tests.test_expert_update", "tests.test_capability_core", "tests.test_causality_probe"])
     suite = unittest.TestSuite()
 
     def add(node):
