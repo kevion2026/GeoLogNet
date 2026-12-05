@@ -18,7 +18,9 @@ safetensors = ["safetensors>=0.4"]
 dev = ["pytest>=7"]
 
 [project.urls]
-Homepage = "https://github.com/OWNER/geolognet"
+Homepage = "https://github.com/kevion2026/GeoLogNet"
+Repository = "https://github.com/kevion2026/GeoLogNet"
+Issues = "https://github.com/kevion2026/GeoLogNet/issues"
 
 [tool.setuptools]
 packages = ["geolognet"]
