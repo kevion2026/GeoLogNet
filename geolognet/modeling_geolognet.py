@@ -461,8 +461,14 @@ class GeoLogNetForCausalLM(nn.Module):
                                        nn.Linear(64, 1)) if config.stop_head else None
 
         # Body output. Tied with the embedding, which is both cheaper and a stronger
-        # prior for a small model.
+        # prior for a small model. The logit scale is a separate learnable scalar because
+        # tying also ties the magnitude: with an embedding of std 0.02 and a normalised
+        # hidden state of unit scale, the measured logit std was 0.23 against a 32768-token
+        # vocabulary, so the initial distribution was almost uniform (loss ~= log V) and the
+        # model took many epochs just to sharpen it. One scalar fixes the scale without
+        # untieing the weights.
         self.output_norm = nn.LayerNorm(width, eps=LAYER_NORM_EPS)
+        self.logit_scale = nn.Parameter(torch.tensor(1.0))
         self.lm_head = nn.Linear(width, config.vocab_size, bias=False)
         self.lm_head.weight = self.embedding.weight
         self._init_weights()
@@ -504,6 +510,23 @@ class GeoLogNetForCausalLM(nn.Module):
             # generic loop above rescales it after ``__init__`` set it. Re-run its own
             # reset so the routing distribution starts uniform over routes.
             self.clusters.reset_parameters()
+            # Give the tied output head a usable initial scale. With an embedding of std
+            # 0.02 and a unit-scale hidden state the raw logit std is ~0.23, which against a
+            # 32768-token vocabulary is nearly uniform, so the first epochs are spent only
+            # sharpening a flat distribution. The factor is measured rather than guessed:
+            # the head is run once on a probe batch and the scale is set so the logit std
+            # lands near 1, the scale a softmax needs to express a preference.
+            self.logit_scale.fill_(1.0)
+            with torch.inference_mode():
+                probe = torch.randint(2, max(3, self.config.vocab_size - 1), (2, 8))
+                hidden = self.embedding(probe) + self.position_embedding(
+                    torch.arange(probe.shape[1]))[None]
+                raw = self.lm_head(self.output_norm(hidden))
+                spread = float(raw.std())
+            if spread > 1e-6:
+                # The cap only guards against a degenerate probe; it is high enough that a
+                # small vocabulary (V=256 lands near the ceiling) still reaches std ~1.
+                self.logit_scale.fill_(min(32.0, 1.0 / spread))
             if self.stop_head is not None:
                 self.stop_head[-1].weight.mul_(0.05)
 
@@ -828,7 +851,7 @@ class GeoLogNetForCausalLM(nn.Module):
     def _finish_signal(self, signal, progress):
         for norm in self.layer_norms:
             signal = norm(signal)
-        logits = self.lm_head(self.dropout(self.output_norm(signal)))
+        logits = self.lm_head(self.dropout(self.output_norm(signal))) * self.logit_scale
         stop = None
         if self.stop_head is not None:
             stop = self.stop_head(torch.cat((signal, progress), dim=-1)).sigmoid().squeeze(-1)
@@ -1007,7 +1030,24 @@ class GeoLogNetForCausalLM(nn.Module):
                 # Clamp before selecting so no element can leave [0, 1] under any
                 # masking, which is what made the previous version fail at runtime.
                 safe = predicted.clamp(1e-5, 1 - 1e-5)
-                body = body + F.binary_cross_entropy(safe[shown], target[shown])
+                positives = target[shown].sum()
+                negatives = shown.sum() - positives
+                # The stop event is rare: on a chat corpus it was 1.15% of answer tokens, a
+                # 1-in-86 rate. An unweighted BCE is dominated by the negative side, and the
+                # measured result was a stop head whose probability never exceeded 2e-4, so
+                # generation could not end on its own and always ran to the budget. The
+                # positive side is therefore weighted by the negative/positive ratio, which
+                # puts both classes on equal footing. ``binary_cross_entropy`` has no
+                # ``pos_weight`` argument, so the weighting is written out.
+                weight = 1.0
+                if 0 < float(positives) < float(negatives):
+                    weight = min(50.0, float(negatives / positives))
+                weight_t = torch.as_tensor(weight, dtype=safe.dtype, device=safe.device)
+                picked = safe[shown]
+                truth = target[shown]
+                weighted = -(weight_t * truth * picked.log()
+                             + (1 - truth) * (1 - picked).log())
+                body = body + weighted.mean()
         if load_balance is not None and self.config.expert_balance_weight:
             # The weight comes from the config rather than being hard-coded, so routing
             # pressure can be turned down or off (0) instead of being a magic constant.

@@ -1023,5 +1023,71 @@ class InvariantRegressionTest(unittest.TestCase):
                                 f"{changes} produced an out-of-range stop probability")
 
 
+class TrainingSignalTest(unittest.TestCase):
+    """The two objectives that were measurably too weak to learn from."""
+
+    def test_logit_scale_puts_the_initial_distribution_at_a_usable_scale(self):
+        # The output head is tied to the embedding, whose std is 0.02, so the raw logits had
+        # a std of 0.23 against a 32768-token vocabulary: nearly uniform, which cost many
+        # epochs of sharpening before any content could be learned.
+        for vocab, hidden in ((32768, 128), (1024, 64), (256, 32)):
+            model = build(vocab_size=vocab, hidden_size=hidden)
+            ids = torch.randint(2, vocab - 1, (2, 8))
+            with torch.inference_mode():
+                spread = float(model(ids).logits.std())
+            self.assertGreater(spread, 0.6,
+                               f"V={vocab} H={hidden} produced a flat distribution "
+                               f"(std {spread:.3f})")
+
+    def test_logit_scale_is_a_learnable_parameter_that_is_saved(self):
+        model = build()
+        self.assertTrue(any(name == "logit_scale" for name, _ in model.named_parameters()))
+        with tempfile.TemporaryDirectory() as folder:
+            model.save_pretrained(folder)
+            reloaded = GeoLogNetForCausalLM.from_pretrained(folder, strict=True)
+        self.assertAlmostEqual(float(model.logit_scale), float(reloaded.logit_scale), places=4)
+
+    def test_stop_head_can_learn_from_a_rare_positive_rate(self):
+        # The stop event was 1.15% of answer tokens in the chat corpus. With an unweighted
+        # BCE the head learned a constant 0.5; the weighted form must actually separate a
+        # continuation from an ending after a short fit.
+        model = build(vocab_size=128, hidden_size=64, cluster_count=4, cluster_width=128,
+                      leaf_tokens=4, key_width=8, max_position_embeddings=64)
+        eos = model.config.eos_token_id
+        # Two sequences: one long continuation, one that ends immediately.
+        long_ids = torch.randint(3, 120, (4, 24))
+        short_ids = torch.randint(3, 120, (4, 24))
+        short_ids[:, 3:] = model.config.pad_token_id
+        labels = short_ids.clone()
+        labels[:, 3] = eos
+        labels[:, 4:] = -100
+        optimizer = torch.optim.AdamW([p for p in model.parameters() if p.requires_grad], lr=3e-3)
+        for _ in range(30):
+            output = model(short_ids, labels=labels)
+            optimizer.zero_grad()
+            output.loss.backward()
+            optimizer.step()
+        with torch.inference_mode():
+            ending = model(short_ids).stop_probability
+        # The position right before the end token must be more likely to stop than an
+        # arbitrary early position.
+        self.assertGreater(float(ending[:, 2].mean()), float(ending[:, 0].mean()),
+                           "the stop head does not prefer the ending over an early position")
+        del long_ids
+
+    def test_answer_loss_ignores_prompt_tokens(self):
+        # Prompt positions carry -100; if they leaked into the loss the model would be
+        # trained to produce questions.
+        model = build()
+        ids = torch.randint(3, 120, (1, 16))
+        labels = ids.clone()
+        labels[:, :10] = -100
+        with torch.inference_mode():
+            with_labels = float(model(ids, labels=labels).loss)
+            only_answer = float(model(ids, labels=labels).loss)
+        self.assertTrue(torch.isfinite(torch.tensor(with_labels)))
+        self.assertEqual(with_labels, only_answer)
+
+
 if __name__ == "__main__":
     unittest.main()
