@@ -42,7 +42,7 @@ class CausalBoundaryTest(unittest.TestCase):
             with torch.inference_mode():
                 for position in range(2, ids.shape[1]):
                     cached = model.decode_step(ids[:, position:position + 1], cached.cache)
-                    full = model(ids[:, :position + 1], prompt_length=2, idea_index=2)
+                    full = model(ids[:, :position + 1], idea_index=2)
                     torch.testing.assert_close(cached.logits[:, -1], full.logits[:, -1],
                                                atol=2e-6, rtol=1e-5)
 
@@ -68,7 +68,7 @@ class CausalBoundaryTest(unittest.TestCase):
                 cached = model.decode_step(ids[:, position:position + 1], cached.cache,
                                             attention_mask=mask[:, position:position + 1])
                 full = model(ids[:, :position + 1], attention_mask=mask[:, :position + 1],
-                             prompt_length=2, idea_index=2)
+                             idea_index=2)
                 torch.testing.assert_close(cached.logits[:, -1], full.logits[:, -1],
                                            atol=2e-6, rtol=1e-5)
 
@@ -82,7 +82,7 @@ class CausalBoundaryTest(unittest.TestCase):
                 cached = model.decode_step(ids[:, position:position + 1], cached.cache,
                                             boundaries=boundaries[:, position:position + 1])
                 full = model(ids[:, :position + 1], boundaries=boundaries[:, :position + 1],
-                             prompt_length=3, idea_index=2)
+                             idea_index=2)
                 torch.testing.assert_close(cached.stop_probability[:, -1],
                                            full.stop_probability[:, -1], atol=1e-7, rtol=0)
                 self.assertEqual(int(cached.cache.boundary_count.item()),
@@ -215,7 +215,7 @@ class GenerationRegressionTest(unittest.TestCase):
         with torch.inference_mode():
             for step, logits in enumerate(seen):
                 prefix = output.sequences[:, :ids.shape[1] + step]
-                expected = model(prefix, prompt_length=ids.shape[1], idea_index=3).logits[0, -1]
+                expected = model(prefix, idea_index=3).logits[0, -1]
                 torch.testing.assert_close(logits, expected, atol=2e-6, rtol=1e-5)
 
     def test_budget_one_emits_one_token_without_an_unused_decode(self):

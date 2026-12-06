@@ -223,7 +223,7 @@ class CoreIntegrationTest(unittest.TestCase):
             for position in range(2, ids.shape[1]):
                 cached = model.decode_step(ids[:, position:position + 1], cached.cache,
                                           attention_mask=mask[:, position:position + 1])
-                full = model(ids[:, :position + 1], prompt_length=2, idea_index=torch.tensor([2, 3]),
+                full = model(ids[:, :position + 1], idea_index=torch.tensor([2, 3]),
                              attention_mask=mask[:, :position + 1])
                 torch.testing.assert_close(cached.logits[:, -1], full.logits[:, -1],
                                            atol=3e-6, rtol=1e-5)
@@ -295,7 +295,7 @@ class CoreIntegrationTest(unittest.TestCase):
                 with torch.inference_mode():
                     for position in range(2, ids.shape[1]):
                         cached = model.decode_step(ids[:, position:position + 1], cached.cache)
-                        full = model(ids[:, :position + 1], prompt_length=2, idea_index=2)
+                        full = model(ids[:, :position + 1], idea_index=2)
                         self.assertTrue(torch.isfinite(cached.logits).all())
                         torch.testing.assert_close(cached.logits[:, -1], full.logits[:, -1],
                                                    atol=3e-6, rtol=1e-5)

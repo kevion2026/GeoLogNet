@@ -70,6 +70,13 @@ class DecoderCache:
     boundary_count: Optional[torch.Tensor] = None
     last_boundary: Optional[torch.Tensor] = None
     workspace: Optional[WorkspaceCache] = None
+    # Stage-one state for per-position reasoning while decoding. ``reasoned`` holds only the
+    # prompt's last position, which ``decode_step`` used to broadcast over the whole body; that made
+    # generation a different function from training, measured 9.37 in the logits on the Paddle port
+    # and 5.15e-02 here.
+    reasoned_window: Optional[torch.Tensor] = None
+    reasoned_prefix: Optional[torch.Tensor] = None
+    reasoned_state: Optional[torch.Tensor] = None
 
 
 @dataclass
@@ -210,6 +217,85 @@ class PromptReasoner(nn.Module):
             state = torch.where(active.unsqueeze(-1), updated, state)
             active = active & (delta_by_position >= self.config.reasoning_converge)
         return state, {"rounds": len(norms), "converged": not bool(active.any()), "deltas": norms}
+
+    def rounds_of(self, hidden):
+        """Per-round snapshots of the window a later position will read.
+
+        ``[rounds + 1, B, fan, W]``: row ``r`` holds the last ``fan`` positions' states at the start
+        of round ``r``, the final row being the settled result. Snapshots rather than final states
+        is what makes the incremental form exact.
+        """
+        sequence, _ = self.recurrent(self.norm(hidden))
+        fan = max(1, self.config.reasoning_fan_out)
+        state = sequence
+        rows = [self._window(state, fan)]
+        active = torch.ones(state.shape[:2], dtype=torch.bool, device=state.device)
+        neighbours = self._neighbour_table(state.shape[1], state.device)
+        for message, gate in zip(self.rounds, self.gate):
+            gathered = state[:, neighbours]
+            keys = state[:, :, None, :].expand_as(gathered)
+            pair = torch.cat((keys, gathered), dim=-1)
+            updated = state + (torch.sigmoid(gate(pair)) * message(pair)).mean(2)
+            delta_by_position = (updated - state).abs().mean(-1)
+            state = torch.where(active.unsqueeze(-1), updated, state)
+            active = active & (delta_by_position >= self.config.reasoning_converge)
+            rows.append(self._window(state, fan))
+        return torch.stack(rows, dim=0)
+
+    @staticmethod
+    def _window(state, fan):
+        """The last ``fan`` positions, repeating the first when the sequence is shorter.
+
+        Mirrors ``_neighbour_table`` at the start of a sequence, where every clamped index points at
+        position 0; slicing only what exists gave an ``L``-row window and a 4.2e-01 step error.
+        """
+        length = state.shape[1]
+        if length >= fan:
+            return state[:, -fan:]
+        return torch.cat((state[:, :1].expand(-1, fan - length, -1), state), dim=1)
+
+    def gru_state(self, hidden):
+        """Final GRU state, which a decoder must carry: restarting it per token changed the output
+        by 1.571 and reached the logits through the plan term."""
+        _, state = self.recurrent(self.norm(hidden))
+        return state.detach()
+
+    def step(self, rounds, fresh):
+        """One position: returns its settled value and its value at the start of every round.
+
+        ``history`` has ``rounds + 1`` entries. Entry 0 is the raw GRU output and entry ``k + 1`` is
+        the state after round ``k``. The next position reads entry ``k`` in round ``k``, so returning
+        only the settled value forced the decoder to guess and accumulated error.
+        """
+        fan = rounds.shape[2]
+        width = rounds.shape[-1]
+        batch = rounds.shape[1]
+        state = fresh[:, 0]
+        active = torch.ones([batch, 1], dtype=torch.bool, device=rounds.device)
+        history = [state.unsqueeze(1)]
+        for index, (message, gate) in enumerate(zip(self.rounds, self.gate)):
+            row = rounds[index]
+            keys = state.unsqueeze(1).expand(batch, fan, width)
+            pair = torch.cat((keys, row), dim=-1)
+            updated = state + (torch.sigmoid(gate(pair)) * message(pair)).mean(1)
+            delta = (updated - state).abs().mean(-1, keepdim=True)
+            state = torch.where(active, updated, state)
+            active = active & (delta >= self.config.reasoning_converge)
+            history.append(state.unsqueeze(1))
+        return state.unsqueeze(1), torch.stack(history, dim=0)
+
+    def extend_window(self, window, history):
+        """Roll the window forward using the new position's per-round values.
+
+        ``window`` is ``[rounds + 1, B, fan, W]`` and ``history`` is ``[rounds + 1, B, 1, W]`` from
+        :meth:`step`. Row ``r`` takes ``history[r]``: row 0 needs the raw GRU output, which
+        ``history[0]`` now is. Appending the post-round value to row 0 instead was one round too
+        far and drifted every step after the first.
+        """
+        rows = []
+        for index in range(window.shape[0]):
+            rows.append(torch.cat((window[index][:, 1:], history[index]), dim=1))
+        return torch.stack(rows, dim=0)
 
     def _neighbour_table(self, length: int, device) -> torch.Tensor:
         """Fixed fan-out neighbour indices for every prompt position."""
@@ -1070,6 +1156,14 @@ class GeoLogNetForCausalLM(nn.Module):
                 progress[:, -1:, 3].detach(),
                 (positions[:, -1:].float() - progress[:, -1:, 2]
                  * self.config.max_position_embeddings).detach())
+            if self.reasoner is not None:
+                # What a step needs to reason about the next position: per-round window snapshots,
+                # the settled prefix, and the reasoner's GRU state.
+                prefix_length = ids.shape[1] if prompt_length is None else int(prompt_length)
+                cache.reasoned_window = self.reasoner.rounds_of(
+                    hidden[:, :prefix_length]).detach()
+                cache.reasoned_prefix = reasoned[:, :prefix_length].detach()
+                cache.reasoned_state = self.reasoner.gru_state(hidden[:, :prefix_length])
             if workspace_output is not None:
                 evidence = hidden.new_zeros(batch, maximum, width)
                 evidence[:, :length] = workspace_source.detach()
@@ -1118,7 +1212,26 @@ class GeoLogNetForCausalLM(nn.Module):
         if mask.shape != ids.shape:
             raise ValueError("attention_mask must match input_ids")
         hidden = hidden.masked_fill(~mask.unsqueeze(-1), 0)
-        plan, _, plan_logits = self._paragraph_and_idea(cache.reasoned, cache.idea_index)
+        # Stage one, per position. Reusing ``cache.reasoned`` broadcasts the prompt's last reasoned
+        # state over the whole body, a different function from the one training fitted: measured
+        # 5.15e-02 here and 9.37 on the Paddle port. Greedy output emitted one correct byte then
+        # degenerated.
+        if cache.reasoned_window is not None and self.reasoner is not None:
+            # Continue the reasoner's GRU from the cached state; restarting it per token gave a
+            # ``fresh`` vector 1.571 away from a full pass.
+            fresh, cache.reasoned_state = self.reasoner.recurrent(
+                self.reasoner.norm(hidden), cache.reasoned_state)
+            cache.reasoned_state = cache.reasoned_state.detach()
+            reasoned_step, reasoned_history = self.reasoner.step(
+                cache.reasoned_window, fresh)
+        else:
+            # No stage one (``two_stage=False``): the full pass passes ``hidden`` through per
+            # position, so the step must use this token's own hidden rather than the cached last
+            # prompt position. Broadcasting here mismatched the per-position forward by 6.9e-04 in
+            # the ablation sweep — the same class of defect as the broadcast reasoning above, on the
+            # path that skips the reasoner.
+            reasoned_step, reasoned_history = hidden, None
+        plan, _, plan_logits = self._paragraph_and_idea(reasoned_step, cache.idea_index)
         recurrent, cache.recurrent = self.output_recurrent(hidden, cache.recurrent)
         signal, cache.local_buffers = self.local_block.step(hidden + recurrent, cache.local_buffers)
         signal, _, _ = self.clusters(
@@ -1176,6 +1289,15 @@ class GeoLogNetForCausalLM(nn.Module):
         cache.count.add_(weights)
         cache.block_total.add_((memory_source * weights).squeeze(1))
         cache.block_count.add_(weights.squeeze(1))
+        if (cache.reasoned_window is not None and cache.reasoned_prefix is not None
+                and reasoned_history is not None):
+            # Roll the window so the next position reads this one, per round.
+            fan = max(1, self.config.reasoning_fan_out)
+            cache.reasoned_prefix = torch.cat(
+                (cache.reasoned_prefix, reasoned_step), dim=1)
+            cache.reasoned_window = self.reasoner.extend_window(
+                cache.reasoned_window, reasoned_history).detach()
+            del fan
         cache.position += 1
         if cache.position % self.config.leaf_tokens == 0:
             cache.blocks[:, completed] = cache.block_total / cache.block_count.clamp_min(1)

@@ -388,7 +388,7 @@ class IncrementalTest(unittest.TestCase):
     def test_prefill_matches_the_full_forward(self):
         model = self.model
         with torch.inference_mode():
-            full = model(self.prompt, idea_index=self.code, prompt_length=10)
+            full = model(self.prompt, idea_index=self.code)
             cached = model.prefill(self.prompt, idea_index=self.code)
         self.assertTrue(torch.allclose(full.logits, cached.logits, atol=1e-5))
 
@@ -400,7 +400,7 @@ class IncrementalTest(unittest.TestCase):
             for _ in range(4):
                 # Compare the cached logits against a full forward of the *same* prefix
                 # before consuming them, then advance the cache by the chosen token.
-                full = model(torch.tensor([sequence]), idea_index=self.code, prompt_length=10)
+                full = model(torch.tensor([sequence]), idea_index=self.code)
                 gap = float((full.logits[0, -1] - cached.logits[0, -1]).abs().max())
                 self.assertLess(gap, 1e-5, f"incremental step drifted by {gap:.2e}")
                 token = int(cached.logits[0, -1].argmax())
@@ -826,7 +826,7 @@ class PropagationChunkTest(unittest.TestCase):
             cached = model.prefill(prompt, idea_index=code)
             sequence = prompt[0].tolist()
             for _ in range(3):
-                full = model(torch.tensor([sequence]), idea_index=code, prompt_length=10)
+                full = model(torch.tensor([sequence]), idea_index=code)
                 gap = float((full.logits[0, -1] - cached.logits[0, -1]).abs().max())
                 self.assertLess(gap, 1e-5)
                 token = int(cached.logits[0, -1].argmax())
