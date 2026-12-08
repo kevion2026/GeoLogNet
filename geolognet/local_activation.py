@@ -4,8 +4,8 @@ The request behind this: "roughly decide which nodes to activate, then activate 
 nodes, so that long links are possible." The current library pools candidates with a softmax in
 both readouts (``_read_candidates`` and ``_sparse_mix``), so a candidate carrying a specific digit
 has to win a weighted vote against every other candidate, and averaging then dilutes it. The
-trained checkpoint predicted the correct final digit only 1.5% of the time under teacher forcing,
-which is what a diluted readout looks like.
+trained mathematics checkpoint predicted the correct final digit only 1.5% of the time under
+teacher forcing, which is what a diluted readout looks like.
 
 The change is in how the read is formed, not in which candidates exist:
 
@@ -22,6 +22,17 @@ The change is in how the read is formed, not in which candidates exist:
 The neighbourhood is taken along the candidate axis, which the pool builder fills from the most
 recent position backwards, so a neighbour of a pick is another candidate that is nearby in the
 text. That is the "activate the nearby nodes" step.
+
+**A measurement that shapes how this should be read.** The softmax is already sharp: on random
+scores over a 160-wide pool, the top candidate carries 49.5% of the mass, the top five carry 72%
+and the top twenty carry 88%. So "activate a neighbourhood" only differs from the softmax when
+the active set is *smaller* than what the softmax would have used anyway — measured, with
+``keep=2, expand=2`` the active set is ten slots and the output is bit-identical to the softmax
+(0.0000 difference), while ``keep=1`` copies a single candidate and differs by 0.57.
+
+That is the finding, not a defect of the implementation: the readout was never averaging over
+160 candidates. The question the ablation answers is whether a *hard* copy of the best-matching
+candidate carries a specific value better than a softmax-weighted average does.
 
 The mode is a config field so the difference can be measured by training both and comparing the
 digit accuracy, rather than argued.
