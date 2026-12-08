@@ -28,6 +28,7 @@ from torch.nn import functional as F
 
 from .configuration_geolognet import SparseGraphConfig
 from .capability import ReasoningWorkspace, WorkspaceCache
+from .local_activation import local_activation_weights
 from .memory import HierarchicalMemory, RetrievalOutput, TwoHopRetriever, bounded_indices
 
 LAYER_NORM_EPS = 1e-5
@@ -743,7 +744,16 @@ class GeoLogNetForCausalLM(nn.Module):
             allowed = (pools >= 0)[None].expand(batch, -1, -1)
             if source_mask is not None:
                 allowed = allowed & source_mask[:, pools.clamp_min(0)]
-            weights = self._masked_softmax(scores, allowed)
+            if self.config.readout_mode == 'local':
+                # A winner and its neighbourhood, read directly. The softmax below would
+                # spread the read over every candidate, which dilutes a candidate that
+                # carries one specific value.
+                weights = local_activation_weights(
+                    scores.masked_fill(~allowed, float('-inf')),
+                    keep=self.config.readout_keep,
+                    expand=self.config.readout_expand)
+            else:
+                weights = self._masked_softmax(scores, allowed)
             return (weights.unsqueeze(-1) * gathered).sum(2)
 
         pieces = []
@@ -756,7 +766,15 @@ class GeoLogNetForCausalLM(nn.Module):
             block_allowed = (block_pools >= 0)[None].expand(batch, -1, -1)
             if source_mask is not None:
                 block_allowed = block_allowed & source_mask[:, block_pools.clamp_min(0)]
-            block_weights = self._masked_softmax(block_scores, block_allowed)
+            if self.config.readout_mode == 'local':
+                # A winner and its neighbourhood, read directly instead of averaged over
+                # the whole pool.
+                block_weights = local_activation_weights(
+                    block_scores.masked_fill(~block_allowed, float('-inf')),
+                    keep=self.config.readout_keep,
+                    expand=self.config.readout_expand)
+            else:
+                block_weights = self._masked_softmax(block_scores, block_allowed)
             pieces.append((block_weights.unsqueeze(-1) * picked).sum(2))
         return torch.cat(pieces, dim=1)
 
@@ -976,7 +994,13 @@ class GeoLogNetForCausalLM(nn.Module):
             # fewer than ``budget`` entries, so this is handled explicitly.
             enough = allowed.sum(-1, keepdim=True) >= budget
             allowed = torch.where(enough, allowed & mask, allowed)
-        weights = self._masked_softmax(scores, allowed)
+        if self.config.readout_mode == 'local':
+            weights = local_activation_weights(
+                scores.masked_fill(~allowed, float('-inf')),
+                keep=self.config.readout_keep,
+                expand=self.config.readout_expand)
+        else:
+            weights = self._masked_softmax(scores, allowed)
         read = (weights.unsqueeze(-1) * candidates).sum(2)
         confidence = weights.max(-1, keepdim=True).values
         if not self.config.two_hop:

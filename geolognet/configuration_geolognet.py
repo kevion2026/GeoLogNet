@@ -87,6 +87,16 @@ class SparseGraphConfig:
     # FP32; with a fixed pool it grows linearly in length. Chunking over queries
     # keeps the same arithmetic while bounding the live tensor.
     propagation_chunk: int = 0
+
+    # ---- local activation readout ------------------------------------------
+    # "softmax" is the original behaviour: every candidate contributes a weighted share.
+    # "local" first picks a few candidates by score and reads only from them and their
+    # neighbourhood along the candidate axis, so a specific value is not diluted by the
+    # rest of the pool. The choice is a config field because the difference has to be
+    # measured by training both, not argued.
+    readout_mode: str = "softmax"
+    readout_keep: int = 2
+    readout_expand: int = 2
     # ---- memory compression ------------------------------------------------
     # Per-request collection budget: at most ``retrieval_max_spans`` candidates are scored
     # and at most ``retrieval_read_spans`` are read, on the generation path as well as the
@@ -206,6 +216,15 @@ class SparseGraphConfig:
                 f"{self.expert_layout!r}")
         if self.expert_update not in {"legacy", "gated_rms"}:
             raise ValueError("expert_update must be legacy or gated_rms")
+        if self.readout_mode not in {"softmax", "local"}:
+            raise ValueError(f"readout_mode must be softmax or local, got {self.readout_mode!r}")
+        if self.readout_mode == "local":
+            # These only matter in the local mode; checking them unconditionally would reject a
+            # configuration that never uses them.
+            if self.readout_keep < 1:
+                raise ValueError("readout_keep must be at least 1")
+            if self.readout_expand < 0:
+                raise ValueError("readout_expand cannot be negative")
         if not 0 < self.expert_residual_init < 1:
             raise ValueError("expert_residual_init must be in (0, 1)")
         if not 0 <= self.expert_balance_weight <= 1:
