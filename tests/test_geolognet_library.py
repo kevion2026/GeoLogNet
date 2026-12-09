@@ -112,7 +112,8 @@ class ConfigTest(unittest.TestCase):
         import geolognet
         source = ""
         for module in (geolognet.modeling_geolognet, geolognet.generation_geolognet,
-                       geolognet.memory, geolognet.capability):
+                       geolognet.memory, geolognet.capability,
+                       geolognet.neural_memory, geolognet.discrete_propagation):
             source += inspect.getsource(module)
         # Pure metadata for external tooling; nothing in the model is expected to read it.
         metadata = {"architectures", "model_type"}
@@ -840,7 +841,8 @@ class ReadBudgetTest(unittest.TestCase):
     def test_generation_readout_respects_the_read_budget(self):
         # Measured before the fix: with retrieval_read_spans=2 the readout still pooled
         # up to 3 candidates, and the budget only applied to the standalone retriever.
-        model = build(retrieval_max_spans=8, retrieval_read_spans=2, leaf_tokens=4)
+        model = build(retrieval_max_spans=8, retrieval_read_spans=2, leaf_tokens=4,
+                      structured_memory=False)
         observed = []
         original = model._masked_softmax
 

@@ -146,7 +146,7 @@ def incremental_sweep():
         code = torch.tensor([1])
         with torch.inference_mode():
             full = model(prompt, idea_index=code, prompt_length=length)
-            cached = model.prefill(prompt, idea_index=code)
+            cached = model.prefill(prompt, idea_index=code, prompt_length=length)
             gap = float((full.logits - cached.logits).abs().max())
             if gap > 1e-5:
                 problems.append(f"prefill L={length} chunk={chunk}: {gap:.2e}")
@@ -179,6 +179,17 @@ def read_budget_sweep():
         torch.manual_seed(0)
         model = GeoLogNetForCausalLM(SparseGraphConfig(
             **dict(base, retrieval_max_spans=8, retrieval_read_spans=budget))).eval()
+        with torch.inference_mode():
+            result = model(torch.randint(2, 63, (1, 32)))
+        if result.memory_read is not None:
+            read = result.memory_read
+            if int(read.visited.max()) > model.config.retrieval_max_spans:
+                problems.append(f"budget {budget}: node scoring cap exceeded")
+            if int(read.read_nodes.max()) > budget:
+                problems.append(f"budget {budget}: node read cap exceeded")
+            if int((read.copy_weights > 0).sum(-1).max()) > model.config.exact_read_tokens:
+                problems.append(f"budget {budget}: exact token read cap exceeded")
+            continue
         observed = []
         original = model._masked_softmax
         original_read = model._read_candidates
@@ -198,7 +209,9 @@ def read_budget_sweep():
         model._read_candidates = read
         with torch.inference_mode():
             model(torch.randint(2, 63, (1, 16)))
-        if observed and max(observed) > budget:
+        if not observed:
+            problems.append(f"budget {budget}: no readout was observed")
+        elif max(observed) > budget:
             problems.append(f"budget {budget}: pooled {max(observed)}")
     return report("readout honours its budget", not problems,
                   "; ".join(problems) if problems else "budgets 1,2,4,8")

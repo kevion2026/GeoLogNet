@@ -1,0 +1,51 @@
+{
+  "checks": [
+    {
+      "check": "config sweep builds finite output",
+      "ok": true,
+      "detail": "27 geometries"
+    },
+    {
+      "check": "all parameters receive gradient",
+      "ok": true,
+      "detail": "9 layout/length combinations"
+    },
+    {
+      "check": "causality holds",
+      "ok": true,
+      "detail": "5 variants x 3 edits"
+    },
+    {
+      "check": "incremental matches full forward",
+      "ok": true,
+      "detail": "15 length/chunk combinations"
+    },
+    {
+      "check": "readout honours its budget",
+      "ok": true,
+      "detail": "budgets 1,2,4,8"
+    },
+    {
+      "check": "generation edge cases behave",
+      "ok": true,
+      "detail": "5 edge cases"
+    },
+    {
+      "check": "retrieval stays bounded and causal",
+      "ok": true,
+      "detail": "4 memory sizes + empty"
+    },
+    {
+      "check": "memory eviction stays consistent",
+      "ok": true,
+      "detail": "capacities 1,2,5"
+    },
+    {
+      "check": "save/load round-trips",
+      "ok": true,
+      "detail": "3 layouts"
+    }
+  ],
+  "failed": 0,
+  "total": 9
+}

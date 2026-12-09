@@ -101,6 +101,14 @@ class GenerationAttempt:
     idea_index: Optional[int] = None
     stop_probability: float = 0.0
     candidate: int = -1
+    memory_nodes_scored: int = 0
+    memory_nodes_read: int = 0
+    memory_tokens_scored: int = 0
+    memory_tokens_active: int = 0
+    route_steps: int = 0
+    descriptors_read: int = 0
+    edges_executed: int = 0
+    scan_coverage: List[int] = field(default_factory=list)
 
 
 class _Streamer:
@@ -217,7 +225,7 @@ class GeoLogNetGenerator:
         # left the first token and all stored prompt signals on the expected idea instead.
         prompt = model.prefill(input_ids, reasoned_prefix=reasoned, idea_index=idea_index,
                                memory=memory if session is not None else None,
-                               position_offset=session_length)
+                               position_offset=session_length, prompt_length=input_ids.shape[1])
         cache = prompt.cache
         # Keep the chosen branch in the cache so every later step reuses the same plan.
         cache.idea_index = idea_index
@@ -226,10 +234,25 @@ class GeoLogNetGenerator:
         produced: List[int] = []
         logits = prompt.logits[0, -1]
         stop_probability = float(prompt.stop_probability[0, -1]) if prompt.stop_probability is not None else 0.0
+        memory_read = prompt.memory_read
+        discrete_trace = prompt.discrete_trace
 
         for step in range(config.max_new_tokens):
             attempt = GenerationAttempt(position=len(sequence), idea_index=idea_index,
                                         stop_probability=round(stop_probability, 4))
+            if memory_read is not None:
+                attempt.memory_nodes_scored = int(memory_read.visited[0, -1])
+                attempt.memory_nodes_read = int(memory_read.read_nodes[0, -1])
+                attempt.memory_tokens_scored = memory_read.token_candidates
+                attempt.memory_tokens_active = int((memory_read.copy_weights[0, -1] > 0).sum())
+            if discrete_trace is not None:
+                record = discrete_trace.steps[0][-1]
+                if record is not None:
+                    attempt.route_steps = record.route_steps
+                    attempt.descriptors_read = record.descriptors_read
+                    attempt.edges_executed = record.edges_executed
+                    attempt.memory_tokens_active = record.token_nodes_read
+                    attempt.scan_coverage = list(record.scan_coverage)
             output.retrieval.append(attempt)
 
             # Two-stage decision: stop first, then sample the body. A joint softmax would
@@ -267,6 +290,8 @@ class GeoLogNetGenerator:
             logits = step_out.logits[0, -1]
             stop_probability = (float(step_out.stop_probability[0, -1])
                                 if step_out.stop_probability is not None else 0.0)
+            memory_read = step_out.memory_read
+            discrete_trace = step_out.discrete_trace
 
         streamer.finish()
         output.sequences = torch.as_tensor([sequence], device=device)

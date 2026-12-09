@@ -215,7 +215,7 @@ class GenerationRegressionTest(unittest.TestCase):
         with torch.inference_mode():
             for step, logits in enumerate(seen):
                 prefix = output.sequences[:, :ids.shape[1] + step]
-                expected = model(prefix, idea_index=3).logits[0, -1]
+                expected = model(prefix, idea_index=3, prompt_length=ids.shape[1]).logits[0, -1]
                 torch.testing.assert_close(logits, expected, atol=2e-6, rtol=1e-5)
 
     def test_budget_one_emits_one_token_without_an_unused_decode(self):

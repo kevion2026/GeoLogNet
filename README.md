@@ -1,5 +1,7 @@
 # GeoLogNet
 
+> **离散方案已有可运行参考实现：** 设置 `propagation_architecture="discrete"`。包含硬地址路由、离散控制、多轮神经传播及训练入口；新路径不使用历史 Q/K/V 或注意力加权读出。见[使用与实现报告](docs/discrete-propagation-implementation.md)、[架构方案](docs/sparse-neural-propagation-plan.md)及[训练方案](docs/discrete-routing-training.md)。默认 `legacy` 保留现有模型；固定主干备选已撤回。新架构尚无训练后的能力结论。
+
 A sparse graph causal language model in PyTorch. It keeps the usual causal-LM contract —
 `input_ids` in, logits out — but replaces full self-attention with bounded sparse
 propagation, runs prompt reasoning once per request instead of at every token, and holds
@@ -33,6 +35,41 @@ pip install .             # or install the package
 ```
 
 Requires Python ≥ 3.9 and PyTorch ≥ 2.0. `safetensors` is optional and used when present.
+
+## Neural propagation update (2026-12-09)
+
+New configs enable `structured_memory=True`: ordered recurrent leaf encoding,
+multiple learned key/summary slots, actual parent-to-child second-hop reads, and
+original-token copy evidence. Both hops share `retrieval_max_spans`; selected
+summary nodes share `retrieval_read_spans`. Token scoring is bounded separately
+by `retrieval_read_spans * leaf_tokens`, and active token edges by `exact_read_tokens`.
+Unchanged session leaves reuse encodings until model weights, device, dtype or
+the leaf changes. Configs missing this field retain the old mean-memory path.
+
+Generation fixes the initial prompt plan while the workspace and reply state keep
+updating. Train prompt/answer examples with the same explicit boundary:
+
+```python
+out = model(ids, labels=labels, prompt_length=prompt_tokens, idea_index=chosen_code)
+# For matching cached inference:
+model.eval()
+cached = model.prefill(prompt_ids, prompt_length=prompt_tokens, idea_index=chosen_code)
+```
+
+Without `prompt_length` or `reasoned_prefix`, `forward` and `prefill` continue a
+plain causal LM stream. If training uses a discrete idea, use the same per-example
+code throughout the article; the default expected embedding is not identical to
+sampling a code. Variable prompt boundaries currently require bucketing batches.
+
+Local reads now exclude invalid neighbors, expand using original position
+addresses and learn soft weights within the selected set. Hard top-k membership
+remains discrete. New configs use `propagation_chunk=64` for bounded query-side
+intermediates. `output_recurrence=False` enables an output-GRU ablation; it is not
+the default and no quality improvement is claimed.
+
+See [implementation and verification](docs/neural-propagation-20261209.md) for
+scope, remaining limitations and reproducible checks. No trained-quality claim
+is made for the new modules.
 
 ## Layout
 

@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import math
 import bisect
+import weakref
 from dataclasses import dataclass
 from typing import Dict, List, Optional, Sequence, Tuple
 
@@ -27,8 +28,11 @@ from torch import nn
 from torch.nn import functional as F
 
 from .configuration_geolognet import SparseGraphConfig
+from .discrete_propagation import (DiscretePropagation, DiscreteCache, DiscreteTrace,
+                                   discrete_objective)
 from .capability import ReasoningWorkspace, WorkspaceCache
 from .local_activation import local_activation_weights
+from .neural_memory import MemoryRead, NeuralBank, NeuralMemory
 from .memory import HierarchicalMemory, RetrievalOutput, TwoHopRetriever, bounded_indices
 
 LAYER_NORM_EPS = 1e-5
@@ -40,6 +44,7 @@ class MemorySnapshot:
 
     vectors: torch.Tensor
     ends: Tuple[int, ...]
+    bank: Optional[NeuralBank] = None
 
 
 @dataclass
@@ -54,7 +59,7 @@ class DecoderCache:
     position: int
     reasoned: torch.Tensor
     idea_index: Optional[int]
-    recurrent: torch.Tensor
+    recurrent: Optional[torch.Tensor]
     local_buffers: List[torch.Tensor]
     total: torch.Tensor
     count: torch.Tensor
@@ -78,6 +83,12 @@ class DecoderCache:
     reasoned_window: Optional[torch.Tensor] = None
     reasoned_prefix: Optional[torch.Tensor] = None
     reasoned_state: Optional[torch.Tensor] = None
+    fixed_prompt: bool = False
+    prompt_length: Optional[int] = None
+    neural_bank: Optional[NeuralBank] = None
+    memory_tail: Optional[torch.Tensor] = None
+    token_tail: Optional[torch.Tensor] = None
+    valid_tail: Optional[torch.Tensor] = None
 
 
 @dataclass
@@ -101,6 +112,8 @@ class CausalLMOutput:
     # running the stage-one reasoner for every generated token.
     reasoned: Optional[torch.Tensor] = None
     cache: Optional[DecoderCache] = None
+    memory_read: Optional[MemoryRead] = None
+    discrete_trace: Optional[DiscreteTrace] = None
 
     def __getitem__(self, key):
         # Tuple-style access, matching how a Transformers output object is used. The tuple
@@ -484,7 +497,10 @@ class NeuronClusters(nn.Module):
                     rows = (routes[:, slot] == expert).nonzero(as_tuple=True)[0]
                     expanded = self._activation(F.linear(incoming[rows], self.up[expert]))
                     value = F.linear(expanded, self.down[expert])
-                    result = result.index_copy(0, rows, value)
+                    # index_copy_ requires both operands to share a dtype. Under autocast
+                    # `result` is FP32 (from zeros_like) while the linear below returns FP16,
+                    # which raised "self and source expected to have the same dtype".
+                    result = result.index_copy(0, rows, value.to(result.dtype))
                 mixed = mixed + result * weights[:, slot:slot + 1]
                 previous = result
             return self._residual(hidden, mixed.reshape_as(hidden), normal), selected.indices, load_balance
@@ -493,17 +509,31 @@ class NeuronClusters(nn.Module):
         # adapters inside the shared basis. This keeps the wide matrices shared and the
         # per-expert weights tiny, which is the whole point of the layout.
         trunk = F.linear(flat, self.shared_up)                    # [N, inner]
+
+        # The dispatch is vectorised: one gather of the chosen adapters, one batched GEMM, one
+        # scatter. The per-expert Python loop was 48 separate kernel launches at the default
+        # geometry and dominated the step time on a GPU -- 16.19 s/step for batch 12 at context
+        # 1024, where the arithmetic itself accounts for well under a second.
+        #
+        # ``routes`` is [N, active]; each row multiplies by the adapter, the tanh gate and the
+        # shared down-projection of the route it picked, and the results are summed with the
+        # route weights. That is the same arithmetic as the loop, in one pass.
+        rows_count = flat.shape[0]
         mixed = torch.zeros_like(flat)
         for slot in range(self.active):
-            result = torch.zeros_like(flat)
-            for expert in routes[:, slot].unique().tolist():
-                rows = (routes[:, slot] == expert).nonzero(as_tuple=True)[0]
-                low = F.linear(flat[rows], self.adapter_a[expert])          # [n, rank]
-                # Gating nonlinearity: without it the adapter is a pure low-rank linear
-                # map and could be folded into the shared matrix, losing its purpose.
-                delta = F.linear(torch.tanh(low), self.adapter_b[expert])   # [n, inner]
-                expanded = self._activation(trunk[rows] + delta)
-                result = result.index_copy(0, rows, F.linear(expanded, self.shared_down))
+            chosen = routes[:, slot]                              # [N]
+            # Gather the per-route adapter matrices for every row: [N, rank, D] and [N, inner, rank]
+            # `adapter_a` is [E, rank, width] and `F.linear(x, A)` computes x @ A.T, so the
+            # batched equivalent multiplies by the transpose of each row's matrix.
+            adapter_a = self.adapter_a[chosen]                    # [N, rank, width]
+            adapter_b = self.adapter_b[chosen]                    # [N, inner, rank]
+            low = torch.bmm(flat.unsqueeze(1), adapter_a.transpose(1, 2)).squeeze(1)  # [N, rank]
+            # Gating nonlinearity: without it the adapter is a pure low-rank linear map and could
+            # be folded into the shared matrix, losing its purpose.
+            delta = torch.bmm(torch.tanh(low).unsqueeze(1),
+                              adapter_b.transpose(1, 2)).squeeze(1)      # [N, inner]
+            expanded = self._activation(trunk + delta)
+            result = F.linear(expanded, self.shared_down).to(mixed.dtype)
             mixed = mixed + result * weights[:, slot:slot + 1]
         return self._residual(hidden, mixed.reshape_as(hidden), normal), selected.indices, load_balance
 
@@ -574,11 +604,22 @@ class GeoLogNetForCausalLM(nn.Module):
         self.embedding = nn.Embedding(config.vocab_size, width, padding_idx=config.pad_token_id)
         self.dropout = nn.Dropout(config.dropout) if config.dropout > 0 else nn.Identity()
         self.position_embedding = nn.Embedding(config.max_position_embeddings, width)
+        if config.propagation_architecture == "discrete":
+            # Do not even construct the legacy attention-style modules in this mode.
+            self.discrete = DiscretePropagation(config)
+            self.idea_embedding = nn.Embedding(config.idea_codes, width)
+            self.idea_head = nn.Linear(width, config.idea_codes)
+            self.output_norm = nn.LayerNorm(width)
+            self.logit_scale = nn.Parameter(torch.tensor(1.0))
+            self.lm_head = nn.Linear(width, config.vocab_size, bias=False)
+            self.lm_head.weight = self.embedding.weight
+            self.stop_head = nn.Linear(width, 1) if config.stop_head else None
+            return
         self.pool = SparseCandidatePool(config)
 
         self.reasoner = PromptReasoner(config) if config.two_stage else None
-        self.output_recurrent = nn.GRU(width, width, num_layers=config.output_layers,
-                                       batch_first=True)
+        self.output_recurrent = (nn.GRU(width, width, num_layers=config.output_layers,
+                                       batch_first=True) if config.output_recurrence else None)
         # Two residual layers: local order first, then sparse capacity plus a memory
         # readout. Each keeps its own residual, so an ablation can silence one alone.
         self.local_block = LocalLanguageBlock(config)
@@ -586,6 +627,8 @@ class GeoLogNetForCausalLM(nn.Module):
         self.layer_norms = nn.ModuleList([nn.LayerNorm(width, eps=LAYER_NORM_EPS)
                                           for _ in range(max(1, config.output_layers))])
         self.retriever = TwoHopRetriever(config)
+        self.neural_memory = NeuralMemory(config) if config.structured_memory else None
+        self._session_encodings = weakref.WeakKeyDictionary()
         self.memory_projection = nn.Linear(2 * width, width, bias=False)
 
         # Prompt and reply memories are separate: mixing them lets a long prompt
@@ -660,6 +703,9 @@ class GeoLogNetForCausalLM(nn.Module):
             self.clusters.reset_parameters()
             if self.workspace is not None:
                 self.workspace.reset_parameters()
+            if self.neural_memory is not None:
+                self.neural_memory.copy_gate.weight.zero_()
+                self.neural_memory.copy_gate.bias.fill_(-2.2)
             # Give the tied output head a usable initial scale. With an embedding of std
             # 0.02 and a unit-scale hidden state the raw logit std is ~0.23, which against a
             # 32768-token vocabulary is nearly uniform, so the first epochs are spent only
@@ -751,7 +797,8 @@ class GeoLogNetForCausalLM(nn.Module):
                 weights = local_activation_weights(
                     scores.masked_fill(~allowed, float('-inf')),
                     keep=self.config.readout_keep,
-                    expand=self.config.readout_expand)
+                    expand=self.config.readout_expand, allowed=allowed,
+                    positions=pools[None])
             else:
                 weights = self._masked_softmax(scores, allowed)
             return (weights.unsqueeze(-1) * gathered).sum(2)
@@ -772,7 +819,8 @@ class GeoLogNetForCausalLM(nn.Module):
                 block_weights = local_activation_weights(
                     block_scores.masked_fill(~block_allowed, float('-inf')),
                     keep=self.config.readout_keep,
-                    expand=self.config.readout_expand)
+                    expand=self.config.readout_expand, allowed=block_allowed,
+                    positions=block_pools[None])
             else:
                 block_weights = self._masked_softmax(block_scores, block_allowed)
             pieces.append((block_weights.unsqueeze(-1) * picked).sum(2))
@@ -875,6 +923,16 @@ class GeoLogNetForCausalLM(nn.Module):
 
     def encode_prompt(self, input_ids: torch.Tensor, *, attention_mask=None):
         """Run stage one once; the returned states can be reused by ``prefill``."""
+        if self.config.propagation_architecture == "discrete":
+            raw, ids, _ = self._prepare(input_ids)
+            mask = ids != self.config.pad_token_id if attention_mask is None else attention_mask.bool().reshape_as(ids)
+            z = raw.new_zeros(ids.shape[0], self.config.hidden_size)
+            states = []
+            for t in range(ids.shape[1]):
+                fresh = self.discrete.local(raw[:, t], z)
+                z = torch.where(mask[:, t, None], fresh, z)
+                states.append(z)
+            return torch.stack(states, 1)
         hidden, ids, _ = self._prepare(input_ids)
         mask = ((ids != self.config.pad_token_id) if attention_mask is None else
                 attention_mask.to(device=ids.device, dtype=torch.bool))
@@ -916,6 +974,8 @@ class GeoLogNetForCausalLM(nn.Module):
             return MemorySnapshot(hidden.new_empty(hidden.shape[0], 0, hidden.shape[-1]), ())
         if memory.config.vocab_size != self.config.vocab_size:
             raise ValueError("session vocabulary does not match the model")
+        if self.neural_memory is not None:
+            return self._neural_snapshot(memory, hidden)
         vectors, ends = [], []
         spans = [(node.tokens, node.end) for node in memory.leaves]
         if memory.pending:
@@ -936,6 +996,67 @@ class GeoLogNetForCausalLM(nn.Module):
         return MemorySnapshot(torch.stack(vectors)[None].expand(hidden.shape[0], -1, -1),
                               tuple(ends))
 
+    def _neural_snapshot(self, memory, hidden):
+        # Encodings are reusable only for an unchanged model, device, dtype and
+        # session. Training always builds a fresh graph, never a detached cache.
+        versions = tuple((id(parameter), parameter._version) for parameter in self.parameters())
+        model_stamp = (versions, hidden.device, hidden.dtype)
+        stamp = (memory.next_position, len(memory.leaves), len(memory.pending),
+                 memory.leaves[0].start if memory.leaves else -1,
+                 model_stamp)
+        cached = self._session_encodings.get(memory)
+        reusable = not self.training and not torch.is_grad_enabled()
+        if reusable and cached is not None and cached[0] == stamp:
+            bank = cached[1]
+        else:
+            spans = [(node.tokens, node.end) for node in memory.leaves]
+            if memory.pending:
+                spans.append((tuple(memory.pending), memory.next_position))
+            leaf = self.config.leaf_tokens
+            # A session with a different leaf geometry needs an explicit conversion.
+            if memory.config.leaf_tokens != leaf:
+                raise ValueError("session leaf geometry does not match the model")
+            ids = torch.zeros(1, len(spans), leaf, device=hidden.device, dtype=torch.long)
+            valid = torch.zeros_like(ids, dtype=torch.bool)
+            for index, (tokens, _) in enumerate(spans):
+                ids[0, index, :len(tokens)] = torch.as_tensor(tokens, device=hidden.device)
+                valid[0, index, :len(tokens)] = ids[0, index, :len(tokens)] != self.config.pad_token_id
+            old_leaves = cached[3] if reusable and cached is not None and cached[2] == model_stamp else {}
+            encoded_leaves = {}
+            values = []
+            for index, (tokens, end) in enumerate(spans):
+                identity = (int(end), tuple(tokens))
+                encoded = old_leaves.get(identity)
+                if encoded is None:
+                    source = self.embedding(ids[:, index:index + 1]).to(hidden.dtype)
+                    encoded = self.neural_memory.encode(source, valid[:, index:index + 1])
+                encoded_leaves[identity] = encoded
+                values.append(encoded)
+            keys, summaries, evidence = (torch.cat([value[i] for value in values], 1) for i in range(3))
+            parent_keys, parent_summaries = self.neural_memory.parents(summaries, valid)
+            bank = NeuralBank(keys, summaries, evidence, ids, valid,
+                              tuple(end for _, end in spans), parent_keys, parent_summaries, len(spans))
+            if reusable:
+                self._session_encodings[memory] = (stamp, bank, model_stamp, encoded_leaves)
+        if hidden.shape[0] != bank.keys.shape[0]:
+            def expand(value):
+                return value.expand(hidden.shape[0], *value.shape[1:])
+            bank = NeuralBank(*(expand(getattr(bank, name)) for name in
+                                ('keys', 'summaries', 'evidence', 'tokens', 'valid')),
+                              bank.ends, expand(bank.parent_keys), expand(bank.parent_summaries), bank.count)
+        return MemorySnapshot(bank.summaries.mean(2), bank.ends, bank)
+
+    def _request_bank(self, signal, ids, mask, snapshot, offset):
+        batch, length, width = signal.shape
+        leaf = self.config.leaf_tokens
+        complete = length // leaf * leaf
+        bank = self.neural_memory.bank(
+            signal[:, :complete].reshape(batch, -1, leaf, width),
+            ids[:, :complete].reshape(batch, -1, leaf),
+            mask[:, :complete].reshape(batch, -1, leaf),
+            range(offset + leaf, offset + complete + 1, leaf))
+        return self.neural_memory.join(snapshot.bank, bank)
+
     def _blocks(self, hidden, mask):
         batch, length, width = hidden.shape
         leaf = self.config.leaf_tokens
@@ -946,7 +1067,28 @@ class GeoLogNetForCausalLM(nn.Module):
         blocks = (values * weights).sum(2) / counts.clamp_min(1)
         return blocks, counts.squeeze(-1) > 0
 
-    def _running_memory(self, hidden, mask):
+    def _running_memory(self, hidden, mask, prompt_length=None):
+        if prompt_length is not None and self.prompt_memory is not None:
+            boundary = int(prompt_length)
+            def digest(values, selected):
+                weights = selected.unsqueeze(-1).to(values.dtype)
+                totals = (values * weights).cumsum(1)
+                counts = weights.cumsum(1)
+                running = totals / counts.clamp_min(1)
+                shifted = torch.cat((torch.zeros_like(running[:, :1]), running[:, :-1]), 1)
+                return shifted, totals[:, -1:], counts[:, -1:]
+            prompt_input, _, _ = digest(hidden[:, :boundary], mask[:, :boundary])
+            prompt, prompt_state = self.prompt_memory(prompt_input)
+            if boundary < hidden.shape[1]:
+                reply_input, total, count = digest(hidden[:, boundary:], mask[:, boundary:])
+                reply, reply_state = self.reply_memory(reply_input)
+                residual = torch.cat((prompt, prompt[:, -1:] + reply), 1)
+            else:
+                total = hidden.new_zeros(hidden.shape[0], 1, hidden.shape[-1])
+                count = hidden.new_zeros(hidden.shape[0], 1, 1)
+                reply_state = torch.zeros_like(prompt_state)
+                residual = prompt
+            return self.gate_norm(residual), total, count, prompt_state, reply_state
         weights = mask.unsqueeze(-1).to(hidden.dtype)
         totals = (hidden * weights).cumsum(1)
         counts = weights.cumsum(1)
@@ -998,7 +1140,7 @@ class GeoLogNetForCausalLM(nn.Module):
             weights = local_activation_weights(
                 scores.masked_fill(~allowed, float('-inf')),
                 keep=self.config.readout_keep,
-                expand=self.config.readout_expand)
+                expand=0, allowed=allowed)
         else:
             weights = self._masked_softmax(scores, allowed)
         read = (weights.unsqueeze(-1) * candidates).sum(2)
@@ -1081,7 +1223,9 @@ class GeoLogNetForCausalLM(nn.Module):
                 reasoned_prefix: Optional[torch.Tensor] = None,
                 memory: Optional[HierarchicalMemory] = None,
                 position_offset: Optional[int] = None,
-                use_cache: bool = False, return_dict: bool = True):
+                use_cache: bool = False, return_dict: bool = True,
+                action_labels=None, teacher_force_actions: bool = False,
+                scan_mode: bool = False):
         """Causal LM forward. ``prompt_length`` fixes the stage-one boundary.
 
         Without a prompt boundary every position has its own causal plan, suitable for
@@ -1089,6 +1233,16 @@ class GeoLogNetForCausalLM(nn.Module):
         with generation, whose plan is fixed after the prompt. Cache creation is for
         inference only; ``decode_step`` advances it without rerunning this method.
         """
+        if self.config.propagation_architecture == "discrete":
+            if boundaries is not None:
+                raise ValueError("discrete plans use hard actions, not legacy paragraph boundaries")
+            return self._discrete_forward(input_ids, labels=labels, attention_mask=attention_mask,
+                    idea_index=idea_index, prompt_length=prompt_length, memory=memory,
+                    position_offset=position_offset, use_cache=use_cache, return_dict=return_dict,
+                    action_labels=action_labels, teacher_force_actions=teacher_force_actions,
+                    scan_mode=scan_mode)
+        if action_labels is not None or teacher_force_actions or scan_mode:
+            raise ValueError("hard action controls require propagation_architecture='discrete'")
         if use_cache and (self.training or labels is not None):
             raise ValueError("use_cache requires eval mode without labels")
         hidden, ids, squeezed = self._prepare(input_ids)
@@ -1106,7 +1260,10 @@ class GeoLogNetForCausalLM(nn.Module):
             raise ValueError("position_offset cannot be negative")
         reasoned = self._reasoned(hidden, reasoned_prefix, prompt_length)
         plan, _, plan_logits = self._paragraph_and_idea(reasoned, idea_index)
-        recurrent, recurrent_state = self.output_recurrent(hidden)
+        if self.output_recurrent is None:
+            recurrent, recurrent_state = torch.zeros_like(hidden), None
+        else:
+            recurrent, recurrent_state = self.output_recurrent(hidden)
         local_input = hidden + recurrent
         signal = self.local_block(local_input)
         signal, _, load_balance = self.clusters(
@@ -1116,7 +1273,9 @@ class GeoLogNetForCausalLM(nn.Module):
         # embeddings, so retrieval could only ever match surface similarity and never "what
         # this passage is about". ``decode_step`` accumulates the same source, which is what
         # keeps the incremental path equivalent to this one.
-        running, total, count, prompt_state, reply_state = self._running_memory(signal, mask)
+        boundary = (prompt_length if prompt_length is not None else
+                    reasoned_prefix.shape[1] if reasoned_prefix is not None else None)
+        running, total, count, prompt_state, reply_state = self._running_memory(signal, mask, boundary)
         blocks, block_valid = self._blocks(signal, mask)
         snapshot = self.snapshot_memory(memory, signal)
         # The unfinished tail must be accumulated from the same vector ``_blocks`` reads, so a
@@ -1124,8 +1283,16 @@ class GeoLogNetForCausalLM(nn.Module):
         # quantity. Seeding it from the post-readout residual instead made the cached blocks
         # differ from a full forward by 2.07 and broke incremental equivalence.
         tail_source = signal
-        signal = signal + running + self._bounded_read(
-            signal, blocks, block_valid, snapshot, position_offset=offset)
+        memory_read = None
+        bank = None
+        if self.neural_memory is not None:
+            bank = self._request_bank(signal, ids, mask, snapshot, offset)
+            memory_read = self.neural_memory.read(signal, bank, self.retriever,
+                                                  range(offset, offset + ids.shape[1]))
+            signal = signal + running + memory_read.hidden
+        else:
+            signal = signal + running + self._bounded_read(
+                signal, blocks, block_valid, snapshot, position_offset=offset)
         positions = torch.arange(ids.shape[1], device=ids.device)[None].expand(ids.shape[0], -1)
         _, progress = self._paragraph_clock(signal, positions, boundaries)
         signal = signal + self.paragraph_gain * self.paragraph_projection(plan, ids.shape[1])
@@ -1147,6 +1314,8 @@ class GeoLogNetForCausalLM(nn.Module):
         signal, logits, stop = self._finish_signal(signal, progress)
         if workspace_output is not None:
             logits = self.workspace.mix_copy_logits(logits, workspace_output)
+        if memory_read is not None:
+            logits = ReasoningWorkspace.mix_copy_logits(logits, memory_read)
         loss = self.loss(logits, labels.unsqueeze(0) if labels is not None and labels.dim() == 1
                          else labels, stop, load_balance) if labels is not None else None
         cache = None
@@ -1169,25 +1338,41 @@ class GeoLogNetForCausalLM(nn.Module):
             tail_start = length // self.config.leaf_tokens * self.config.leaf_tokens
             tail_mask = mask[:, tail_start:, None].to(hidden.dtype)
             cache = DecoderCache(
-                length, reasoned[:, -1:].detach(), idea_index, recurrent_state.detach(), buffers,
+                length, reasoned[:, -1:].detach(), idea_index,
+                recurrent_state.detach() if recurrent_state is not None else None, buffers,
                 total.detach(), count.detach(),
                 prompt_state.detach() if prompt_state is not None else None,
                 reply_state.detach() if reply_state is not None else None,
                 stored, stored_mask, block_store, valid_store,
                 (tail_source[:, tail_start:] * tail_mask).sum(1).detach(),
                 tail_mask.sum(1).detach(),
-                MemorySnapshot(snapshot.vectors.detach(), snapshot.ends), offset,
+                MemorySnapshot(snapshot.vectors.detach(), snapshot.ends, snapshot.bank), offset,
                 progress[:, -1:, 3].detach(),
                 (positions[:, -1:].float() - progress[:, -1:, 2]
                  * self.config.max_position_embeddings).detach())
             if self.reasoner is not None:
                 # What a step needs to reason about the next position: per-round window snapshots,
                 # the settled prefix, and the reasoner's GRU state.
-                prefix_length = ids.shape[1] if prompt_length is None else int(prompt_length)
-                cache.reasoned_window = self.reasoner.rounds_of(
-                    hidden[:, :prefix_length]).detach()
-                cache.reasoned_prefix = reasoned[:, :prefix_length].detach()
-                cache.reasoned_state = self.reasoner.gru_state(hidden[:, :prefix_length])
+                cache.fixed_prompt = prompt_length is not None or reasoned_prefix is not None
+                if not cache.fixed_prompt:
+                    cache.reasoned_window = self.reasoner.rounds_of(hidden).detach()
+                    cache.reasoned_state = self.reasoner.gru_state(hidden)
+            else:
+                cache.fixed_prompt = prompt_length is not None or reasoned_prefix is not None
+            cache.prompt_length = (int(prompt_length) if prompt_length is not None else
+                                   reasoned_prefix.shape[1] if reasoned_prefix is not None else None)
+            if bank is not None:
+                external_count = snapshot.bank.count if snapshot.bank is not None else 0
+                cache.neural_bank = self.neural_memory.reserve(
+                    bank, external_count + maximum // self.config.leaf_tokens)
+                leaf = self.config.leaf_tokens
+                cache.memory_tail = hidden.new_zeros(batch, leaf, width)
+                cache.token_tail = torch.zeros(batch, leaf, device=ids.device, dtype=ids.dtype)
+                cache.valid_tail = torch.zeros(batch, leaf, device=ids.device, dtype=torch.bool)
+                tail_length = length - tail_start
+                cache.memory_tail[:, :tail_length] = tail_source[:, tail_start:]
+                cache.token_tail[:, :tail_length] = ids[:, tail_start:]
+                cache.valid_tail[:, :tail_length] = mask[:, tail_start:]
             if workspace_output is not None:
                 evidence = hidden.new_zeros(batch, maximum, width)
                 evidence[:, :length] = workspace_source.detach()
@@ -1201,20 +1386,140 @@ class GeoLogNetForCausalLM(nn.Module):
             logits=logits.squeeze(0) if squeezed else logits, loss=loss,
             stop_probability=stop.squeeze(0) if squeezed and stop is not None else stop,
             hidden_states=signal, plan=plan, plan_logits=plan_logits,
-            reasoned=reasoned, cache=cache) if return_dict else logits
+            reasoned=reasoned, cache=cache, memory_read=memory_read) if return_dict else logits
+
+    def _discrete_version(self):
+        return tuple((id(p), p._version, str(p.device), p.dtype) for p in self.parameters())
+
+    def _discrete_forward(self, input_ids, labels=None, *, attention_mask=None,
+                          idea_index=None, prompt_length=None, memory=None,
+                          position_offset=None, use_cache=False, return_dict=True,
+                          action_labels=None, teacher_force_actions=False,
+                          scan_mode=False, cache=None):
+        if use_cache and (self.training or labels is not None):
+            raise ValueError("use_cache requires eval mode without labels")
+        if teacher_force_actions and not self.training:
+            raise ValueError("teacher forcing is training-only")
+        start = cache.position if cache is not None else 0
+        raw, ids, squeezed = self._prepare(input_ids, position=start)
+        if cache is not None:
+            if not isinstance(cache, DiscreteCache) or cache.owner != id(self):
+                raise ValueError("cache belongs to another model or architecture")
+            if cache.version != self._discrete_version():
+                raise ValueError("stale discrete cache: rebuild after model/device/dtype changes")
+            if ids.shape != (len(cache.states), 1):
+                raise ValueError("decode_step expects one token per cached batch item")
+        if prompt_length is not None and not 1 <= prompt_length <= ids.shape[1]:
+            raise ValueError("prompt_length must fall within input_ids")
+        mask = (ids != self.config.pad_token_id) if attention_mask is None else attention_mask.to(ids.device).bool()
+        if mask.ndim == 1:
+            mask = mask.unsqueeze(0)
+        if mask.shape != ids.shape:
+            raise ValueError("attention_mask must match input_ids")
+        offset = ((memory.next_position if memory is not None else 0)
+                  if position_offset is None else position_offset)
+        if offset < 0:
+            raise ValueError("position_offset cannot be negative")
+        rebuild_tokens = 0
+        if cache is None:
+            states = [self.discrete.empty_state(raw) for _ in range(ids.shape[0])]
+            # Session import is an explicitly reported O(history) rebuild. It uses
+            # the SAME encoder and hard transition, never the old memory readout.
+            if memory is not None and memory.tokens:
+                for state in states:
+                    for token, position in zip(memory.tokens, memory.positions):
+                        if token == self.config.pad_token_id or position >= offset:
+                            continue
+                        tid = ids.new_tensor(token)
+                        pos = ids.new_tensor(position % self.config.max_position_embeddings)
+                        evidence = self.embedding(tid) + self.position_embedding(pos)
+                        self.discrete.step(evidence, token, position, state, prompt=False)
+                        rebuild_tokens += 1
+            cache = DiscreteCache(states, prompt_length=prompt_length, idea_index=idea_index,
+                                  version=self._discrete_version(), owner=id(self),
+                                  position_offset=offset, scan_mode=scan_mode)
+        traces, hidden_rows, logit_rows, stops = [], [], [], []
+        for batch, state in enumerate(cache.states):
+            trace_row, hidden_row, logits_row, stop_row = [], [], [], []
+            for t in range(ids.shape[1]):
+                position = start+t
+                if not bool(mask[batch, t]):
+                    h = raw[batch, t]*0
+                    copy_token, step = None, None
+                else:
+                    idea = None
+                    if cache.idea_index is not None:
+                        chosen = torch.as_tensor(cache.idea_index, device=ids.device).reshape(-1)
+                        code = chosen[0] if chosen.numel() == 1 else chosen[batch]
+                        idea = self.idea_embedding(code)
+                    h, copy_token, step = self.discrete.step(
+                        raw[batch, t], int(ids[batch, t]), position+cache.position_offset,
+                        state, prompt=(cache.prompt_length is None or position < cache.prompt_length),
+                        labels=(action_labels or {}).get((batch, position)),
+                        teacher_force=teacher_force_actions, scan=cache.scan_mode, idea=idea)
+                logits = self.lm_head(self.output_norm(h))*self.logit_scale
+                if copy_token is not None:
+                    # Mode classification mixes generation with ONE hard source;
+                    # it never weights a collection of historical vectors/tokens.
+                    gate = self.discrete.copy_gate(h).float().squeeze(-1)
+                    generate_logp = F.log_softmax(logits.float(), -1) + F.logsigmoid(-gate)
+                    copy_logp = torch.full_like(generate_logp, -torch.inf)
+                    copy_logp[copy_token] = F.logsigmoid(gate)
+                    logits = torch.logaddexp(generate_logp, copy_logp)
+                hidden_row.append(h)
+                logits_row.append(logits)
+                stop_row.append(self.stop_head(h).sigmoid().squeeze(-1) if self.stop_head is not None else h.sum()*0)
+                trace_row.append(step)
+            traces.append(trace_row)
+            hidden_rows.append(torch.stack(hidden_row))
+            logit_rows.append(torch.stack(logits_row))
+            stops.append(torch.stack(stop_row))
+        logits, hidden = torch.stack(logit_rows), torch.stack(hidden_rows)
+        stop = torch.stack(stops) if self.stop_head is not None else None
+        trace = DiscreteTrace(traces, rebuild_tokens=rebuild_tokens)
+        loss = None
+        if labels is not None:
+            labels = labels.unsqueeze(0) if labels.ndim == 1 else labels
+            if labels.shape != ids.shape:
+                raise ValueError("labels must match input_ids")
+            labels = labels.to(ids.device).clone()
+            labels.masked_fill_(~mask, -100)
+            # A masked query cannot predict the following token either.
+            labels[:, 1:].masked_fill_(~mask[:, :-1], -100)
+            loss = discrete_objective(logits, labels, trace, self.config)
+            if stop is not None and labels.shape[1] > 1:
+                shown = labels[:, 1:] != -100
+                if bool(shown.any()):
+                    loss = loss + F.binary_cross_entropy(
+                        stop[:, :-1][shown].float().clamp(1e-6, 1-1e-6),
+                        (labels[:, 1:][shown] == self.config.eos_token_id).float())
+        cache.position = start+ids.shape[1]
+        return CausalLMOutput(logits=logits.squeeze(0) if squeezed else logits, loss=loss,
+                    stop_probability=stop.squeeze(0) if squeezed and stop is not None else stop,
+                    hidden_states=hidden, reasoned=hidden,
+                    cache=cache if use_cache else None, discrete_trace=trace) if return_dict else logits
 
     @torch.inference_mode()
     def prefill(self, input_ids, *, idea_index=None, reasoned_prefix=None, memory=None,
-                position_offset=None, attention_mask=None, boundaries=None):
-        """Consume a prompt and return its logits plus an incremental decoder cache."""
+                position_offset=None, attention_mask=None, boundaries=None, prompt_length=None,
+                scan_mode=False):
+        """Build a cache for a causal stream or a fixed-prompt request.
+
+        No boundary means ordinary LM continuation. Set ``prompt_length`` (or
+        supply ``reasoned_prefix``) to freeze the initial prompt plan while the
+        workspace and reply state keep updating. Generation sets this explicitly.
+        """
         return self(input_ids, idea_index=idea_index, reasoned_prefix=reasoned_prefix,
-                    prompt_length=input_ids.shape[-1], memory=memory,
+                    prompt_length=prompt_length, memory=memory,
                     position_offset=position_offset, attention_mask=attention_mask,
-                    boundaries=boundaries, use_cache=True)
+                    boundaries=boundaries, use_cache=True, scan_mode=scan_mode)
 
     @torch.inference_mode()
     def decode_step(self, input_ids, cache: DecoderCache, *, boundaries=None, attention_mask=None):
         """Consume one token, carrying GRUs, convolution windows and sparse states."""
+        if self.config.propagation_architecture == "discrete":
+            return self._discrete_forward(input_ids, attention_mask=attention_mask, cache=cache,
+                                           use_cache=True)
         if self.training:
             raise ValueError("decode_step requires eval mode")
         if cache.position >= self.config.max_position_embeddings:
@@ -1236,11 +1541,11 @@ class GeoLogNetForCausalLM(nn.Module):
         if mask.shape != ids.shape:
             raise ValueError("attention_mask must match input_ids")
         hidden = hidden.masked_fill(~mask.unsqueeze(-1), 0)
-        # Stage one, per position. Reusing ``cache.reasoned`` broadcasts the prompt's last reasoned
-        # state over the whole body, a different function from the one training fitted: measured
-        # 5.15e-02 here and 9.37 on the Paddle port. Greedy output emitted one correct byte then
-        # degenerated.
-        if cache.reasoned_window is not None and self.reasoner is not None:
+        # Honour the same boundary as forward: a fixed prompt reuses its initial
+        # plan; a boundary-free LM stream continues its causal reasoner.
+        if cache.fixed_prompt:
+            reasoned_step, reasoned_history = cache.reasoned, None
+        elif cache.reasoned_window is not None and self.reasoner is not None:
             # Continue the reasoner's GRU from the cached state; restarting it per token gave a
             # ``fresh`` vector 1.571 away from a full pass.
             fresh, cache.reasoned_state = self.reasoner.recurrent(
@@ -1256,14 +1561,20 @@ class GeoLogNetForCausalLM(nn.Module):
             # path that skips the reasoner.
             reasoned_step, reasoned_history = hidden, None
         plan, _, plan_logits = self._paragraph_and_idea(reasoned_step, cache.idea_index)
-        recurrent, cache.recurrent = self.output_recurrent(hidden, cache.recurrent)
+        if self.output_recurrent is None:
+            recurrent = torch.zeros_like(hidden)
+        else:
+            recurrent, cache.recurrent = self.output_recurrent(hidden, cache.recurrent)
         signal, cache.local_buffers = self.local_block.step(hidden + recurrent, cache.local_buffers)
         signal, _, _ = self.clusters(
             signal, context=plan.mean(2) if self.workspace is not None else None)
         running = torch.zeros_like(hidden)
         if self.prompt_memory is not None:
             digest = cache.total / cache.count.clamp_min(1)
-            prompt, cache.prompt_state = self.prompt_memory(digest, cache.prompt_state)
+            if cache.fixed_prompt:
+                prompt = cache.prompt_state[-1][:, None]
+            else:
+                prompt, cache.prompt_state = self.prompt_memory(digest, cache.prompt_state)
             reply, cache.reply_state = self.reply_memory(digest, cache.reply_state)
             running = self.gate_norm(prompt + reply)
         completed = position // self.config.leaf_tokens
@@ -1271,9 +1582,15 @@ class GeoLogNetForCausalLM(nn.Module):
         # ``_blocks``; using the post-readout vector here made the cached blocks differ from a
         # full forward's and broke incremental equivalence from the second step.
         memory_source = signal
-        signal = signal + running + self._bounded_read(
-            memory_source, cache.blocks[:, :completed], cache.block_valid[:, :completed],
-            cache.snapshot, position=position, position_offset=cache.position_offset)
+        memory_read = None
+        if self.neural_memory is not None:
+            memory_read = self.neural_memory.read(signal, cache.neural_bank, self.retriever,
+                                                  [cache.position_offset + position])
+            signal = signal + running + memory_read.hidden
+        else:
+            signal = signal + running + self._bounded_read(
+                memory_source, cache.blocks[:, :completed], cache.block_valid[:, :completed],
+                cache.snapshot, position=position, position_offset=cache.position_offset)
         positions = torch.full_like(ids, position)
         _, progress = self._paragraph_clock(
             signal, positions, boundaries, boundary_count=cache.boundary_count,
@@ -1305,6 +1622,8 @@ class GeoLogNetForCausalLM(nn.Module):
         signal, logits, stop = self._finish_signal(signal, progress)
         if workspace_output is not None:
             logits = self.workspace.mix_copy_logits(logits[:, 0], workspace_output)[:, None]
+        if memory_read is not None:
+            logits = ReasoningWorkspace.mix_copy_logits(logits, memory_read)
         weights = mask.unsqueeze(-1).to(memory_source.dtype)
         # Accumulate from ``memory_source`` — the pre-readout residual — because that is what
         # ``forward`` feeds to ``_blocks`` and what seeds the cache. Accumulating the
@@ -1313,26 +1632,32 @@ class GeoLogNetForCausalLM(nn.Module):
         cache.count.add_(weights)
         cache.block_total.add_((memory_source * weights).squeeze(1))
         cache.block_count.add_(weights.squeeze(1))
-        if (cache.reasoned_window is not None and cache.reasoned_prefix is not None
-                and reasoned_history is not None):
+        if self.neural_memory is not None:
+            slot = position % self.config.leaf_tokens
+            cache.memory_tail[:, slot] = memory_source[:, 0]
+            cache.token_tail[:, slot] = ids[:, 0]
+            cache.valid_tail[:, slot] = mask[:, 0]
+        if cache.reasoned_window is not None and reasoned_history is not None:
             # Roll the window so the next position reads this one, per round.
-            fan = max(1, self.config.reasoning_fan_out)
-            cache.reasoned_prefix = torch.cat(
-                (cache.reasoned_prefix, reasoned_step), dim=1)
             cache.reasoned_window = self.reasoner.extend_window(
                 cache.reasoned_window, reasoned_history).detach()
-            del fan
         cache.position += 1
         if cache.position % self.config.leaf_tokens == 0:
             cache.blocks[:, completed] = cache.block_total / cache.block_count.clamp_min(1)
             cache.block_valid[:, completed] = cache.block_count.squeeze(-1) > 0
             cache.block_total.zero_()
             cache.block_count.zero_()
+            if self.neural_memory is not None:
+                self.neural_memory.append(cache.neural_bank, cache.memory_tail, cache.token_tail,
+                                           cache.valid_tail, cache.position_offset + cache.position)
+                cache.memory_tail.zero_()
+                cache.token_tail.zero_()
+                cache.valid_tail.zero_()
         return CausalLMOutput(
             logits=logits.squeeze(0) if squeezed else logits,
             stop_probability=stop.squeeze(0) if squeezed and stop is not None else stop,
             hidden_states=signal, plan=plan, plan_logits=plan_logits,
-            reasoned=cache.reasoned, cache=cache)
+            reasoned=cache.reasoned, cache=cache, memory_read=memory_read)
 
     def paragraph_projection(self, plan, length):
         summary = plan.mean(2) if plan.dim() == 4 else plan.mean(1)[:, None]

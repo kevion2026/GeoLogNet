@@ -27,6 +27,14 @@ class SparseGraphConfig:
 
     # ---- vocabulary and width -------------------------------------------
     vocab_size: int = 32768
+    # Explicit opt-in; old checkpoints and the existing baseline retain their math.
+    propagation_architecture: str = "legacy"
+    discrete_channels: int = 4
+    discrete_blocks: int = 3
+    discrete_edge_budget: int = 16
+    discrete_route_budget: int = 64
+    discrete_policy_weight: float = 1.0
+    discrete_value_weight: float = 0.1
     hidden_size: int = 256
     max_position_embeddings: int = 3072
     # Number of earlier positions each token may read. The pool is what keeps cost
@@ -47,6 +55,7 @@ class SparseGraphConfig:
     # ---- recurrent output (stage two) -----------------------------------
     # A GRU carries order across the body; the sparse graph supplies the long range.
     output_layers: int = 1
+    output_recurrence: bool = True
     dropout: float = 0.0
 
     # ---- neuron clusters -------------------------------------------------
@@ -86,12 +95,15 @@ class SparseGraphConfig:
     # The candidates tensor is [B, L, P, D]; at the default geometry that is 3.00 GiB in
     # FP32; with a fixed pool it grows linearly in length. Chunking over queries
     # keeps the same arithmetic while bounding the live tensor.
-    propagation_chunk: int = 0
+    propagation_chunk: int = 64
+    # New models preserve ordered evidence and read real parent/child connections.
+    # Older checkpoints retain their original mean-block readout when loaded.
+    structured_memory: bool = True
 
     # ---- local activation readout ------------------------------------------
     # "softmax" is the original behaviour: every candidate contributes a weighted share.
     # "local" first picks a few candidates by score and reads only from them and their
-    # neighbourhood along the candidate axis, so a specific value is not diluted by the
+    # neighbourhood in original token positions, so a specific value is not diluted by the
     # rest of the pool. The choice is a config field because the difference has to be
     # measured by training both, not argued.
     readout_mode: str = "softmax"
@@ -100,9 +112,9 @@ class SparseGraphConfig:
     # ---- memory compression ------------------------------------------------
     # Per-request collection budget: at most ``retrieval_max_spans`` candidates are scored
     # and at most ``retrieval_read_spans`` are read, on the generation path as well as the
-    # standalone retriever. Session spans are re-encoded once per request; encoding them
-    # at commit time and reusing that across requests is not implemented, so there is no
-    # flag for it here rather than one that does nothing.
+    # standalone retriever. Structured memory shares the node budget across both hops;
+    # exact-token scoring is bounded by read_spans * leaf_tokens and active token
+    # edges by exact_read_tokens. Unchanged session leaves reuse versioned encodings.
 
     # ---- long-term memory -------------------------------------------------
     # Bounded recurrent memories summarise the prompt and the reply separately. The
@@ -154,6 +166,17 @@ class SparseGraphConfig:
         is rejected by ``nn.GRU``, and ``stride_positions=0`` silently collapses the
         candidate pool so every token reads only its local window.
         """
+        if self.propagation_architecture not in {"legacy", "discrete"}:
+            raise ValueError("propagation_architecture must be legacy or discrete")
+        for name in ("discrete_channels", "discrete_blocks", "discrete_edge_budget",
+                     "discrete_route_budget"):
+            if type(getattr(self, name)) is not int or getattr(self, name) < 1:
+                raise ValueError(f"{name} must be a positive integer")
+        for name in ("discrete_policy_weight", "discrete_value_weight"):
+            if not 0 <= getattr(self, name) < float("inf"):
+                raise ValueError(f"{name} must be finite and nonnegative")
+        if type(self.structured_memory) is not bool or type(self.output_recurrence) is not bool:
+            raise ValueError("structured_memory and output_recurrence must be booleans")
         if self.vocab_size < 2:
             raise ValueError("vocab_size must be at least 2")
         if self.hidden_size < 1:
@@ -250,6 +273,8 @@ class SparseGraphConfig:
         # would silently change its function. Migration must be an explicit new config.
         selected.setdefault("expert_update", "legacy")
         selected.setdefault("capability_core", False)
+        selected.setdefault("structured_memory", False)
+        selected.setdefault("propagation_chunk", 0)
         return cls(**selected)
 
     def save_pretrained(self, directory):

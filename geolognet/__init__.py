@@ -28,12 +28,20 @@ from .generation_geolognet import (GenerationAttempt, GenerationConfig, Generati
 from .memory import (HierarchicalMemory, MemoryNode, Relation, RetrievalOutput,
                      TwoHopRetriever)
 from .modeling_geolognet import CausalLMOutput, GeoLogNetForCausalLM, NeuronClusters
+from .neural_memory import MemoryRead, NeuralBank, NeuralMemory
+from .discrete_propagation import DiscreteCache, DiscreteTrace, HardState
 
 __all__ = [
     "SparseGraphConfig",
     "GeoLogNetForCausalLM",
     "CausalLMOutput",
     "NeuronClusters",
+    "NeuralMemory",
+    "NeuralBank",
+    "MemoryRead",
+    "DiscreteCache",
+    "DiscreteTrace",
+    "HardState",
     "ReasoningWorkspace",
     "GenerationConfig",
     "GenerationOutput",
