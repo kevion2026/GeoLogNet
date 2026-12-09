@@ -1,6 +1,12 @@
 # GeoLogNet
 
+> **当前协作模式：** 新建离散模型默认由[Transformer 全权控制路由](docs/transformer-cooperation-20261209.md)，GLN 执行稀疏神经消息与状态更新。使用 `propagation_architecture="discrete", discrete_router="transformer"`；旧检查点保留原策略。正式通用控制器已接入训练和缓存生成，尚无训练后的能力结论。
+
 > **离散方案已有可运行参考实现：** 设置 `propagation_architecture="discrete"`。包含硬地址路由、离散控制、多轮神经传播及训练入口；新路径不使用历史 Q/K/V 或注意力加权读出。见[使用与实现报告](docs/discrete-propagation-implementation.md)、[架构方案](docs/sparse-neural-propagation-plan.md)及[训练方案](docs/discrete-routing-training.md)。默认 `legacy` 保留现有模型；固定主干备选已撤回。新架构尚无训练后的能力结论。
+
+> **形式化小模型实验：** [等式传递训练与泛化测试](docs/equality-experiment-20261209.md)。已完成两种任务、各 3 个种子的训练；自主判断约 50%，端点补全在未训练变量上约 16.7%。教师路径下的补全高分只作读取/复制诊断，当前未证明自主推理成功。
+
+> **辅助路由实验：** [2,403 参数 Transformer 路由器](docs/equality-route-helper-20261209.md)已训练并接入旧 GLN。在带精确符号描述的形式化两跳测试中，未训练变量的端点补全提高到 100%；有明确的输入先验、额外训练/索引成本与深度限制，尚非自然语言能力结论。
 
 A sparse graph causal language model in PyTorch. It keeps the usual causal-LM contract —
 `input_ids` in, logits out — but replaces full self-attention with bounded sparse

@@ -13,7 +13,7 @@ from geolognet.discrete_tasks import constructed_task, tree_path_labels
 
 
 def config(**kwargs):
-    values = dict(propagation_architecture='discrete', vocab_size=64, hidden_size=12,
+    values = dict(propagation_architecture='discrete', discrete_router='linear', vocab_size=64, hidden_size=12,
                   max_position_embeddings=128, cluster_count=3, expert_rank=4,
                   discrete_channels=2, discrete_blocks=3, discrete_edge_budget=4,
                   discrete_route_budget=24, stop_head=False)

@@ -27,6 +27,7 @@ def main():
     parser.add_argument('--lr', type=float, default=3e-4)
     parser.add_argument('--device', default='cpu')
     parser.add_argument('--threads', type=int, default=1)
+    parser.add_argument('--router', choices=['linear', 'transformer'], default='transformer')
     parser.add_argument('--task', choices=['mixed', 'lookup', 'successor', 'pointer',
                                           'assignment', 'scope', 'sum', 'negative'], default='mixed')
     args = parser.parse_args()
@@ -39,7 +40,7 @@ def main():
         model = GeoLogNetForCausalLM.from_pretrained(args.resume, strict=True, eval=False)
     else:
         model = GeoLogNetForCausalLM(SparseGraphConfig(
-            propagation_architecture='discrete', vocab_size=64, hidden_size=32,
+            propagation_architecture='discrete', discrete_router=args.router, vocab_size=64, hidden_size=32,
             max_position_embeddings=256, cluster_count=4, expert_rank=16,
             discrete_channels=2, discrete_blocks=3, discrete_edge_budget=8,
             discrete_route_budget=64, stop_head=False))
@@ -89,6 +90,10 @@ def main():
                       descriptors_read=sum(s.descriptors_read for s in trace.steps[0] if s),
                       tree_nodes_written=sum(s.commits for s in trace.steps[0] if s),
                       index_writes=sum(s.index_writes for s in trace.steps[0] if s),
+                      router_calls=sum(s.router_calls for s in trace.steps[0] if s),
+                      router_tokens=sum(s.router_tokens for s in trace.steps[0] if s),
+                      router_max_context=max((s.router_max_context for s in trace.steps[0] if s), default=0),
+                      router_attention_pairs=sum(s.router_attention_pairs for s in trace.steps[0] if s),
                       wall_seconds=time.perf_counter()-started)
         records.append(record)
         if step % 10 == 0 or step+1 == args.steps:

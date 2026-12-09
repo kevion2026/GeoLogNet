@@ -33,6 +33,10 @@ def tree_path_labels(config, position, sources):
                 if depth == 0:
                     edges += 1
                     break
+                if config.discrete_router == 'transformer':
+                    if steps+2 > config.discrete_route_budget:
+                        break
+                    steps += 2  # both opened child descriptions share route budget
                 half = 1 << (depth-1)
                 branch = int(address >= left+half)
                 labels[prefix+f'.branch{steps}'] = branch

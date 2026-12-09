@@ -1,0 +1,556 @@
+{
+  "router_parameters": 2403,
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "local_training_examples_per_seed": 64000,
+  "total_helper_training_seconds": 68.73507640010212,
+  "note": "Formal pages, exact count descriptors and rename-equivariant features; not a natural-language benchmark.",
+  "route_results": {
+    "new_combinations": {
+      "endpoint_accuracy": 1.0,
+      "exact_path_accuracy": 1.0,
+      "examples_per_seed": 32
+    },
+    "new_symbols": {
+      "endpoint_accuracy": 1.0,
+      "exact_path_accuracy": 1.0,
+      "examples_per_seed": 32
+    },
+    "longer_chain_3": {
+      "endpoint_accuracy": 1.0,
+      "exact_path_accuracy": 1.0,
+      "examples_per_seed": 32
+    },
+    "longer_chain_4": {
+      "endpoint_accuracy": 1.0,
+      "exact_path_accuracy": 1.0,
+      "examples_per_seed": 32
+    },
+    "literal_examples": {
+      "endpoint_accuracy": 1.0,
+      "exact_path_accuracy": 1.0,
+      "examples_per_seed": 4
+    }
+  },
+  "hybrid_results": {
+    "new_combinations": {
+      "accuracy": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "router_gln_pairs": 9
+    },
+    "new_symbols": {
+      "accuracy": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "router_gln_pairs": 9
+    },
+    "longer_chain_3": {
+      "accuracy": 0.8229166666666666,
+      "min": 0.46875,
+      "max": 1.0,
+      "router_gln_pairs": 9
+    },
+    "longer_chain_4": {
+      "accuracy": 0.0,
+      "min": 0.0,
+      "max": 0.0,
+      "router_gln_pairs": 9
+    },
+    "literal_examples": {
+      "accuracy": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "router_gln_pairs": 9
+    }
+  },
+  "runs": [
+    {
+      "source": "outputs\\equality-route-helper\\report-0.json",
+      "seed": 0,
+      "history": [
+        {
+          "step": 1,
+          "loss": 1.1775082349777222,
+          "accuracy": 0.3125
+        },
+        {
+          "step": 101,
+          "loss": 0.5401628017425537,
+          "accuracy": 0.875
+        },
+        {
+          "step": 201,
+          "loss": 0.010503007099032402,
+          "accuracy": 1.0
+        },
+        {
+          "step": 301,
+          "loss": 0.00405313353985548,
+          "accuracy": 1.0
+        },
+        {
+          "step": 401,
+          "loss": 0.0022689292673021555,
+          "accuracy": 1.0
+        },
+        {
+          "step": 501,
+          "loss": 0.0016058634500950575,
+          "accuracy": 1.0
+        },
+        {
+          "step": 601,
+          "loss": 0.0010792079847306013,
+          "accuracy": 1.0
+        },
+        {
+          "step": 701,
+          "loss": 0.0008232613326981664,
+          "accuracy": 1.0
+        },
+        {
+          "step": 801,
+          "loss": 0.0006455430411733687,
+          "accuracy": 1.0
+        },
+        {
+          "step": 901,
+          "loss": 0.000569368596188724,
+          "accuracy": 1.0
+        },
+        {
+          "step": 1000,
+          "loss": 0.00046656577615067363,
+          "accuracy": 1.0
+        }
+      ],
+      "evaluation": {
+        "new_combinations": {
+          "n": 32,
+          "endpoint_accuracy": 1.0,
+          "exact_path_accuracy": 1.0
+        },
+        "new_symbols": {
+          "n": 32,
+          "endpoint_accuracy": 1.0,
+          "exact_path_accuracy": 1.0
+        },
+        "longer_chain_3": {
+          "n": 32,
+          "endpoint_accuracy": 1.0,
+          "exact_path_accuracy": 1.0
+        },
+        "longer_chain_4": {
+          "n": 32,
+          "endpoint_accuracy": 1.0,
+          "exact_path_accuracy": 1.0
+        },
+        "literal_examples": {
+          "n": 4,
+          "endpoint_accuracy": 1.0,
+          "exact_path_accuracy": 1.0
+        }
+      },
+      "hybrid": {
+        "outputs/equality-completion-20261209/seed-0": {
+          "new_combinations": {
+            "n": 32,
+            "accuracy": 1.0
+          },
+          "new_symbols": {
+            "n": 32,
+            "accuracy": 1.0
+          },
+          "longer_chain_3": {
+            "n": 32,
+            "accuracy": 1.0
+          },
+          "longer_chain_4": {
+            "n": 32,
+            "accuracy": 0.0
+          },
+          "literal_examples": {
+            "n": 4,
+            "accuracy": 1.0
+          }
+        },
+        "outputs/equality-completion-repeats-20261209/seed-1": {
+          "new_combinations": {
+            "n": 32,
+            "accuracy": 1.0
+          },
+          "new_symbols": {
+            "n": 32,
+            "accuracy": 1.0
+          },
+          "longer_chain_3": {
+            "n": 32,
+            "accuracy": 1.0
+          },
+          "longer_chain_4": {
+            "n": 32,
+            "accuracy": 0.0
+          },
+          "literal_examples": {
+            "n": 4,
+            "accuracy": 1.0
+          }
+        },
+        "outputs/equality-completion-repeats-20261209/seed-2": {
+          "new_combinations": {
+            "n": 32,
+            "accuracy": 1.0
+          },
+          "new_symbols": {
+            "n": 32,
+            "accuracy": 1.0
+          },
+          "longer_chain_3": {
+            "n": 32,
+            "accuracy": 0.46875
+          },
+          "longer_chain_4": {
+            "n": 32,
+            "accuracy": 0.0
+          },
+          "literal_examples": {
+            "n": 4,
+            "accuracy": 1.0
+          }
+        }
+      }
+    },
+    {
+      "source": "outputs\\equality-route-helper-repeats\\report-1.json",
+      "seed": 1,
+      "history": [
+        {
+          "step": 1,
+          "loss": 1.2296892404556274,
+          "accuracy": 0.203125
+        },
+        {
+          "step": 101,
+          "loss": 0.6358864903450012,
+          "accuracy": 0.8125
+        },
+        {
+          "step": 201,
+          "loss": 0.01151930633932352,
+          "accuracy": 1.0
+        },
+        {
+          "step": 301,
+          "loss": 0.00421637250110507,
+          "accuracy": 1.0
+        },
+        {
+          "step": 401,
+          "loss": 0.0022697376552969217,
+          "accuracy": 1.0
+        },
+        {
+          "step": 501,
+          "loss": 0.0014254939742386341,
+          "accuracy": 1.0
+        },
+        {
+          "step": 601,
+          "loss": 0.001001912634819746,
+          "accuracy": 1.0
+        },
+        {
+          "step": 701,
+          "loss": 0.0008055671933107078,
+          "accuracy": 1.0
+        },
+        {
+          "step": 801,
+          "loss": 0.0006359455292113125,
+          "accuracy": 1.0
+        },
+        {
+          "step": 901,
+          "loss": 0.0004988701548427343,
+          "accuracy": 1.0
+        },
+        {
+          "step": 1000,
+          "loss": 0.00041401240741834044,
+          "accuracy": 1.0
+        }
+      ],
+      "evaluation": {
+        "new_combinations": {
+          "n": 32,
+          "endpoint_accuracy": 1.0,
+          "exact_path_accuracy": 1.0
+        },
+        "new_symbols": {
+          "n": 32,
+          "endpoint_accuracy": 1.0,
+          "exact_path_accuracy": 1.0
+        },
+        "longer_chain_3": {
+          "n": 32,
+          "endpoint_accuracy": 1.0,
+          "exact_path_accuracy": 1.0
+        },
+        "longer_chain_4": {
+          "n": 32,
+          "endpoint_accuracy": 1.0,
+          "exact_path_accuracy": 1.0
+        },
+        "literal_examples": {
+          "n": 4,
+          "endpoint_accuracy": 1.0,
+          "exact_path_accuracy": 1.0
+        }
+      },
+      "hybrid": {
+        "outputs/equality-completion-20261209/seed-0": {
+          "new_combinations": {
+            "n": 32,
+            "accuracy": 1.0
+          },
+          "new_symbols": {
+            "n": 32,
+            "accuracy": 1.0
+          },
+          "longer_chain_3": {
+            "n": 32,
+            "accuracy": 1.0
+          },
+          "longer_chain_4": {
+            "n": 32,
+            "accuracy": 0.0
+          },
+          "literal_examples": {
+            "n": 4,
+            "accuracy": 1.0
+          }
+        },
+        "outputs/equality-completion-repeats-20261209/seed-1": {
+          "new_combinations": {
+            "n": 32,
+            "accuracy": 1.0
+          },
+          "new_symbols": {
+            "n": 32,
+            "accuracy": 1.0
+          },
+          "longer_chain_3": {
+            "n": 32,
+            "accuracy": 1.0
+          },
+          "longer_chain_4": {
+            "n": 32,
+            "accuracy": 0.0
+          },
+          "literal_examples": {
+            "n": 4,
+            "accuracy": 1.0
+          }
+        },
+        "outputs/equality-completion-repeats-20261209/seed-2": {
+          "new_combinations": {
+            "n": 32,
+            "accuracy": 1.0
+          },
+          "new_symbols": {
+            "n": 32,
+            "accuracy": 1.0
+          },
+          "longer_chain_3": {
+            "n": 32,
+            "accuracy": 0.46875
+          },
+          "longer_chain_4": {
+            "n": 32,
+            "accuracy": 0.0
+          },
+          "literal_examples": {
+            "n": 4,
+            "accuracy": 1.0
+          }
+        }
+      }
+    },
+    {
+      "source": "outputs\\equality-route-helper-repeats\\report-2.json",
+      "seed": 2,
+      "history": [
+        {
+          "step": 1,
+          "loss": 1.0689607858657837,
+          "accuracy": 0.359375
+        },
+        {
+          "step": 101,
+          "loss": 0.4535469114780426,
+          "accuracy": 0.859375
+        },
+        {
+          "step": 201,
+          "loss": 0.011040966957807541,
+          "accuracy": 1.0
+        },
+        {
+          "step": 301,
+          "loss": 0.00425972044467926,
+          "accuracy": 1.0
+        },
+        {
+          "step": 401,
+          "loss": 0.0020260829478502274,
+          "accuracy": 1.0
+        },
+        {
+          "step": 501,
+          "loss": 0.00142556126229465,
+          "accuracy": 1.0
+        },
+        {
+          "step": 601,
+          "loss": 0.0010562564712017775,
+          "accuracy": 1.0
+        },
+        {
+          "step": 701,
+          "loss": 0.0007801228784956038,
+          "accuracy": 1.0
+        },
+        {
+          "step": 801,
+          "loss": 0.0005941101117059588,
+          "accuracy": 1.0
+        },
+        {
+          "step": 901,
+          "loss": 0.0004954675096087158,
+          "accuracy": 1.0
+        },
+        {
+          "step": 1000,
+          "loss": 0.00038929417496547103,
+          "accuracy": 1.0
+        }
+      ],
+      "evaluation": {
+        "new_combinations": {
+          "n": 32,
+          "endpoint_accuracy": 1.0,
+          "exact_path_accuracy": 1.0
+        },
+        "new_symbols": {
+          "n": 32,
+          "endpoint_accuracy": 1.0,
+          "exact_path_accuracy": 1.0
+        },
+        "longer_chain_3": {
+          "n": 32,
+          "endpoint_accuracy": 1.0,
+          "exact_path_accuracy": 1.0
+        },
+        "longer_chain_4": {
+          "n": 32,
+          "endpoint_accuracy": 1.0,
+          "exact_path_accuracy": 1.0
+        },
+        "literal_examples": {
+          "n": 4,
+          "endpoint_accuracy": 1.0,
+          "exact_path_accuracy": 1.0
+        }
+      },
+      "hybrid": {
+        "outputs/equality-completion-20261209/seed-0": {
+          "new_combinations": {
+            "n": 32,
+            "accuracy": 1.0
+          },
+          "new_symbols": {
+            "n": 32,
+            "accuracy": 1.0
+          },
+          "longer_chain_3": {
+            "n": 32,
+            "accuracy": 1.0
+          },
+          "longer_chain_4": {
+            "n": 32,
+            "accuracy": 0.0
+          },
+          "literal_examples": {
+            "n": 4,
+            "accuracy": 1.0
+          }
+        },
+        "outputs/equality-completion-repeats-20261209/seed-1": {
+          "new_combinations": {
+            "n": 32,
+            "accuracy": 1.0
+          },
+          "new_symbols": {
+            "n": 32,
+            "accuracy": 1.0
+          },
+          "longer_chain_3": {
+            "n": 32,
+            "accuracy": 1.0
+          },
+          "longer_chain_4": {
+            "n": 32,
+            "accuracy": 0.0
+          },
+          "literal_examples": {
+            "n": 4,
+            "accuracy": 1.0
+          }
+        },
+        "outputs/equality-completion-repeats-20261209/seed-2": {
+          "new_combinations": {
+            "n": 32,
+            "accuracy": 1.0
+          },
+          "new_symbols": {
+            "n": 32,
+            "accuracy": 1.0
+          },
+          "longer_chain_3": {
+            "n": 32,
+            "accuracy": 0.46875
+          },
+          "longer_chain_4": {
+            "n": 32,
+            "accuracy": 0.0
+          },
+          "literal_examples": {
+            "n": 4,
+            "accuracy": 1.0
+          }
+        }
+      }
+    }
+  ],
+  "controls": {
+    "untrained_router": {
+      "new_combinations": 0.0,
+      "new_symbols": 0.0,
+      "longer_chain_3": 0.0,
+      "longer_chain_4": 0.0,
+      "literal_examples": 0.0
+    },
+    "fixed_controls_no_helper": {
+      "new_combinations": 0.0,
+      "new_symbols": 0.0,
+      "longer_chain_3": 0.041666666666666664,
+      "longer_chain_4": 0.0,
+      "literal_examples": 0.0
+    }
+  }
+}

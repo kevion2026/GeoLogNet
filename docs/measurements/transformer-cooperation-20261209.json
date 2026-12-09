@@ -1,0 +1,39 @@
+{
+  "device": "cpu",
+  "threads": 1,
+  "note": "untrained reference implementation; one timing run, different policies/parameters",
+  "results": [
+    {
+      "router": "linear",
+      "parameters": 91634,
+      "router_parameters": null,
+      "tokens": 16,
+      "forward_ms": 60.27170002926141,
+      "decode_ms_per_token": 4.826928572063999,
+      "max_cache_logits_difference": 0.0,
+      "route_steps": 102,
+      "edges": 90,
+      "descriptors_read": 12,
+      "router_calls": 0,
+      "router_tokens": 0,
+      "router_max_context": 0,
+      "router_attention_pairs": 0
+    },
+    {
+      "router": "transformer",
+      "parameters": 93416,
+      "router_parameters": 8733,
+      "tokens": 16,
+      "forward_ms": 260.65909990575165,
+      "decode_ms_per_token": 15.848985715170524,
+      "max_cache_logits_difference": 0.0,
+      "route_steps": 93,
+      "edges": 90,
+      "descriptors_read": 3,
+      "router_calls": 336,
+      "router_tokens": 1670,
+      "router_max_context": 5,
+      "router_attention_pairs": 16660
+    }
+  ]
+}

@@ -109,6 +109,10 @@ class GenerationAttempt:
     descriptors_read: int = 0
     edges_executed: int = 0
     scan_coverage: List[int] = field(default_factory=list)
+    router_calls: int = 0
+    router_tokens: int = 0
+    router_max_context: int = 0
+    router_attention_pairs: int = 0
 
 
 class _Streamer:
@@ -253,6 +257,10 @@ class GeoLogNetGenerator:
                     attempt.edges_executed = record.edges_executed
                     attempt.memory_tokens_active = record.token_nodes_read
                     attempt.scan_coverage = list(record.scan_coverage)
+                    attempt.router_calls = record.router_calls
+                    attempt.router_tokens = record.router_tokens
+                    attempt.router_max_context = record.router_max_context
+                    attempt.router_attention_pairs = record.router_attention_pairs
             output.retrieval.append(attempt)
 
             # Two-stage decision: stop first, then sample the body. A joint softmax would

@@ -1225,7 +1225,7 @@ class GeoLogNetForCausalLM(nn.Module):
                 position_offset: Optional[int] = None,
                 use_cache: bool = False, return_dict: bool = True,
                 action_labels=None, teacher_force_actions: bool = False,
-                scan_mode: bool = False):
+                scan_mode: bool = False, hard_action_overrides=None):
         """Causal LM forward. ``prompt_length`` fixes the stage-one boundary.
 
         Without a prompt boundary every position has its own causal plan, suitable for
@@ -1240,8 +1240,8 @@ class GeoLogNetForCausalLM(nn.Module):
                     idea_index=idea_index, prompt_length=prompt_length, memory=memory,
                     position_offset=position_offset, use_cache=use_cache, return_dict=return_dict,
                     action_labels=action_labels, teacher_force_actions=teacher_force_actions,
-                    scan_mode=scan_mode)
-        if action_labels is not None or teacher_force_actions or scan_mode:
+                    scan_mode=scan_mode, hard_action_overrides=hard_action_overrides)
+        if action_labels is not None or teacher_force_actions or scan_mode or hard_action_overrides is not None:
             raise ValueError("hard action controls require propagation_architecture='discrete'")
         if use_cache and (self.training or labels is not None):
             raise ValueError("use_cache requires eval mode without labels")
@@ -1395,7 +1395,7 @@ class GeoLogNetForCausalLM(nn.Module):
                           idea_index=None, prompt_length=None, memory=None,
                           position_offset=None, use_cache=False, return_dict=True,
                           action_labels=None, teacher_force_actions=False,
-                          scan_mode=False, cache=None):
+                          scan_mode=False, cache=None, hard_action_overrides=None):
         if use_cache and (self.training or labels is not None):
             raise ValueError("use_cache requires eval mode without labels")
         if teacher_force_actions and not self.training:
@@ -1456,7 +1456,8 @@ class GeoLogNetForCausalLM(nn.Module):
                         raw[batch, t], int(ids[batch, t]), position+cache.position_offset,
                         state, prompt=(cache.prompt_length is None or position < cache.prompt_length),
                         labels=(action_labels or {}).get((batch, position)),
-                        teacher_force=teacher_force_actions, scan=cache.scan_mode, idea=idea)
+                        teacher_force=teacher_force_actions, scan=cache.scan_mode, idea=idea,
+                        action_overrides=(hard_action_overrides or {}).get((batch, position)))
                 logits = self.lm_head(self.output_norm(h))*self.logit_scale
                 if copy_token is not None:
                     # Mode classification mixes generation with ONE hard source;

@@ -35,6 +35,14 @@ class SparseGraphConfig:
     discrete_route_budget: int = 64
     discrete_policy_weight: float = 1.0
     discrete_value_weight: float = 0.1
+    # New discrete models cooperate with a bounded Transformer controller.
+    # from_dict restores linear routing for checkpoints predating these fields.
+    discrete_router: str = "transformer"
+    router_width: int = 32
+    router_heads: int = 2
+    router_layers: int = 1
+    router_history: int = 8
+    router_descriptor_tokens: int = 16
     hidden_size: int = 256
     max_position_embeddings: int = 3072
     # Number of earlier positions each token may read. The pool is what keeps cost
@@ -168,6 +176,18 @@ class SparseGraphConfig:
         """
         if self.propagation_architecture not in {"legacy", "discrete"}:
             raise ValueError("propagation_architecture must be legacy or discrete")
+        if self.discrete_router not in {"linear", "transformer"}:
+            raise ValueError("discrete_router must be linear or transformer")
+        for name in ("router_width", "router_heads", "router_layers", "router_descriptor_tokens"):
+            if type(getattr(self, name)) is not int or getattr(self, name) < 1:
+                raise ValueError(f"{name} must be a positive integer")
+        if type(self.router_history) is not int or self.router_history < 0:
+            raise ValueError("router_history must be a nonnegative integer")
+        if self.router_width % self.router_heads:
+            raise ValueError("router_width must divide evenly across router_heads")
+        if (self.propagation_architecture == "discrete" and self.discrete_router == "transformer"
+                and self.router_descriptor_tokens < 3*self.summary_slots):
+            raise ValueError("router_descriptor_tokens must fit current and two child summary slots")
         for name in ("discrete_channels", "discrete_blocks", "discrete_edge_budget",
                      "discrete_route_budget"):
             if type(getattr(self, name)) is not int or getattr(self, name) < 1:
@@ -275,6 +295,7 @@ class SparseGraphConfig:
         selected.setdefault("capability_core", False)
         selected.setdefault("structured_memory", False)
         selected.setdefault("propagation_chunk", 0)
+        selected.setdefault("discrete_router", "linear")
         return cls(**selected)
 
     def save_pretrained(self, directory):

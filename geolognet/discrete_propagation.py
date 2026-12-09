@@ -12,6 +12,7 @@ from typing import Optional
 import torch
 from torch import nn
 from torch.nn import functional as F
+from .transformer_router import TransformerRouter
 
 
 @dataclass(frozen=True)
@@ -48,6 +49,7 @@ class HardState:
     status: int = 0  # normal, underflow, overflow, protected write
     local_tail: tuple = ()
     binding_last_used: dict = field(default_factory=dict)
+    router_history: tuple = ()
 
     def fork(self):
         """Independent metadata; immutable tensors/nodes may share graph storage.
@@ -61,7 +63,7 @@ class HardState:
                          list(self.bindings), list(self.protected), list(self.plans),
                          [(v, list(b), list(p)) for v, b, p in self.stack],
                          self.scan_cursor, self.status, self.local_tail,
-                         dict(self.binding_last_used))
+                         dict(self.binding_last_used), self.router_history)
 
 
 @dataclass
@@ -83,6 +85,7 @@ class Action:
     log_prob: torch.Tensor
     supervised_loss: Optional[torch.Tensor] = None
     sampled: bool = False
+    external: bool = False
 
 
 @dataclass
@@ -99,6 +102,10 @@ class StepTrace:
     index_writes: int = 0
     status: int = 0
     value: Optional[torch.Tensor] = None
+    router_calls: int = 0
+    router_tokens: int = 0
+    router_max_context: int = 0
+    router_attention_pairs: int = 0
 
 
 @dataclass
@@ -117,10 +124,11 @@ class HardController:
     Labels map event names to one action or a set of legal actions. Teacher forcing
     is explicit and training-only. Without it labels never influence the path.
     """
-    def __init__(self, training, trace, labels=None, teacher_force=False):
+    def __init__(self, training, trace, labels=None, teacher_force=False, action_overrides=None):
         self.training, self.trace = training, trace
         self.labels = labels or {}
         self.teacher_force = teacher_force
+        self.action_overrides = action_overrides or {}
 
     def choose(self, name, logits, valid=None):
         if valid is not None:
@@ -137,14 +145,20 @@ class HardController:
                 raise ValueError(f"invalid action label for {name}: {legal}")
             supervised = -torch.logsumexp(logp[legal], 0)
         forced = self.teacher_force and legal is not None
-        if forced:
+        override = self.action_overrides.get(name)
+        if override is not None:
+            if type(override) is not int or not 0 <= override < logits.numel() or not torch.isfinite(logp[override]):
+                raise ValueError(f"invalid external hard action for {name}: {override}")
+            chosen = override
+        elif forced:
             chosen = legal[int(logp[legal].argmax())]
         elif self.training:
             chosen = int(torch.distributions.Categorical(logits=logits.float()).sample())
         else:
             chosen = int(logits.argmax())
         self.trace.actions.append(Action(name, chosen, logp[chosen], supervised,
-                                         self.training and not forced))
+                                         self.training and not forced and override is None,
+                                         external=override is not None))
         return chosen
 
 
@@ -161,33 +175,39 @@ class DiscretePropagation(nn.Module):
         self.reply_update = nn.GRUCell(d, d)
         self.parent = nn.GRUCell(d, d)
         self.leaf_summary = nn.Linear(2*d, config.summary_slots*d)
-        self.entry = nn.ModuleList([nn.Linear(d, 7) for _ in range(c)])
-        self.branch = nn.ModuleList([nn.Linear((config.summary_slots+1)*d, 3) for _ in range(c)])
-        self.successor = nn.Linear(d, 2)
-        self.root = nn.ModuleList([nn.Linear(d, config.max_position_embeddings.bit_length() + 16)
-                                   for _ in range(c)])
-        self.offset = nn.ModuleList([nn.Linear(d, max(config.local_window,
-                                                      config.trace_bucket_slots,
-                                                      config.workspace_slots)) for _ in range(c)])
-        self.address_code = nn.Linear(d, config.trace_buckets)
+        self.router = TransformerRouter(config) if config.discrete_router == 'transformer' else None
+        if self.router is None:
+            self.entry = nn.ModuleList([nn.Linear(d, 7) for _ in range(c)])
+            self.branch = nn.ModuleList([nn.Linear((config.summary_slots+1)*d, 3) for _ in range(c)])
+            self.successor = nn.Linear(d, 2)
+            self.root = nn.ModuleList([nn.Linear(d, config.max_position_embeddings.bit_length() + 16)
+                                       for _ in range(c)])
+            self.offset = nn.ModuleList([nn.Linear(d, max(config.local_window,
+                                                          config.trace_bucket_slots,
+                                                          config.workspace_slots)) for _ in range(c)])
+            self.address_code = nn.Linear(d, config.trace_buckets)
         self.message = nn.ModuleList([nn.Sequential(nn.Linear(3*d + 2, d), nn.SiLU(),
                                                      nn.Linear(d, d)) for _ in range(c)])
         self.update = nn.GRUCell((c+5)*d, d)
-        self.expert_router = nn.Linear(d, max(1, config.cluster_count))
+        if self.router is None:
+            self.expert_router = nn.Linear(d, max(1, config.cluster_count))
         self.experts = nn.ModuleList([
             nn.Sequential(nn.Linear(d, config.expert_rank), nn.SiLU(),
                           nn.Linear(config.expert_rank, d))
             for _ in range(max(1, config.cluster_count))])
-        self.binding_action = nn.Linear(d, 5)  # keep/write/free/protect/unprotect
-        self.binding_slot = nn.Linear(d, config.workspace_slots)
+        if self.router is None:
+            self.binding_action = nn.Linear(d, 5)  # keep/write/free/protect/unprotect
+            self.binding_slot = nn.Linear(d, config.workspace_slots)
         self.binding_update = nn.GRUCell(d, d)
-        self.scope_action = nn.Linear(d, 3)  # keep/push/pop
-        self.plan_action = nn.Linear(d, 3)  # keep/write/complete
-        self.plan_slot = nn.Linear(d, config.plan_slots)
+        if self.router is None:
+            self.scope_action = nn.Linear(d, 3)  # keep/push/pop
+            self.plan_action = nn.Linear(d, 3)  # keep/write/complete
+            self.plan_slot = nn.Linear(d, config.plan_slots)
         self.plan_update = nn.GRUCell(d, d)
-        self.plan_read = nn.Linear(d, config.plan_slots)
-        self.binding_read = nn.Linear(d, config.workspace_slots)
-        self.copy_source = nn.Linear(d, config.discrete_edge_budget)
+        if self.router is None:
+            self.plan_read = nn.Linear(d, config.plan_slots)
+            self.binding_read = nn.Linear(d, config.workspace_slots)
+            self.copy_source = nn.Linear(d, config.discrete_edge_budget)
         self.copy_gate = nn.Linear(d, 1)
         nn.init.constant_(self.copy_gate.bias, -2.2)
         self.norm = nn.LayerNorm(d)
@@ -200,8 +220,32 @@ class DiscretePropagation(nn.Module):
                          protected=[False]*self.config.workspace_slots,
                          plans=[None]*self.config.plan_slots)
 
-    def _pick(self, controller, name, head, z, available):
-        return controller.choose(name, head(z), available)
+    def _choose(self, ctl, state, z, name, kind, valid=None, *, channel=0, descriptors=()):
+        if self.router is not None:
+            descriptors = tuple(descriptors)[:self.config.router_descriptor_tokens]
+            meta = z.new_tensor([
+                (self.config.discrete_route_budget-ctl.trace.route_steps)/self.config.discrete_route_budget,
+                (self.config.discrete_edge_budget-ctl.trace.edges_executed)/self.config.discrete_edge_budget,
+                ctl.trace.blocks_executed/self.config.discrete_blocks,
+                state.status/3.])
+            logits, tokens = self.router(z, kind, channel=channel, history=state.router_history,
+                                         descriptors=descriptors, metadata=meta)
+            chosen = ctl.choose(name, logits, valid)
+            state.router_history = self.router.feedback(state.router_history, kind, chosen, channel)
+            ctl.trace.router_calls += 1
+            ctl.trace.router_tokens += tokens
+            ctl.trace.router_max_context = max(ctl.trace.router_max_context, tokens)
+            ctl.trace.router_attention_pairs += tokens*tokens*self.config.router_heads*self.config.router_layers
+            return chosen
+        # Exact legacy head names/math retained for old discrete checkpoints.
+        if kind in ('entry', 'root', 'offset', 'branch'):
+            head = getattr(self, kind)[channel]
+            if kind == 'branch':
+                z = torch.cat((z, torch.stack(tuple(descriptors)).flatten()))
+        else:
+            head = getattr(self, {'semantic': 'address_code', 'expert': 'expert_router',
+                                  'copy': 'copy_source', 'index': 'address_code'}.get(kind, kind))
+        return ctl.choose(name, head(z), valid)
 
     def _route(self, state, z, token, channel, prefix, ctl, trace):
         cfg = self.config
@@ -217,11 +261,11 @@ class DiscretePropagation(nn.Module):
             valid.append(3)
         if state.nodes[-1].jumps:
             valid.append(5)
-        entry = ctl.choose(prefix+'.entry', self.entry[channel](z), valid)
+        entry = self._choose(ctl, state, z, prefix+'.entry', 'entry', valid, channel=channel)
         trace.route_steps += 1
         if entry == 4:
             levels = list(state.roots)
-            level = self._pick(ctl, prefix+'.root', self.root[channel], z, levels)
+            level = self._choose(ctl, state, z, prefix+'.root', 'root', levels, channel=channel)
             tree = state.roots[level]
             parents = []
             while trace.route_steps < cfg.discrete_route_budget:
@@ -230,8 +274,16 @@ class DiscretePropagation(nn.Module):
                 if not tree.children:
                     return tree.address
                 choices = [0, 1] + ([2] if parents else [])
-                branch = ctl.choose(prefix+f'.branch{trace.route_steps}',
-                                    self.branch[channel](torch.cat((z, tree.summary.flatten()))), choices)
+                descriptors = tuple(tree.summary.unbind(0))
+                if self.router is not None:
+                    if trace.route_steps+2 > cfg.discrete_route_budget:
+                        return None
+                    trace.route_steps += 2
+                    trace.descriptors_read += 2
+                    descriptors += tuple(tree.children[0].summary.unbind(0))
+                    descriptors += tuple(tree.children[1].summary.unbind(0))
+                branch = self._choose(ctl, state, z, prefix+f'.branch{trace.route_steps}',
+                                      'branch', choices, channel=channel, descriptors=descriptors)
                 if branch == 2:
                     tree = parents.pop()
                 else:
@@ -245,11 +297,11 @@ class DiscretePropagation(nn.Module):
             # Following a repeated identity is useful for names/values; offset is hard.
         elif entry == 2:
             slots = [i for i, b in enumerate(state.bindings) if b is not None]
-            slot = self._pick(ctl, prefix+'.binding', self.binding_slot, z, slots)
+            slot = self._choose(ctl, state, z, prefix+'.binding', 'binding_slot', slots, channel=channel)
             state.binding_last_used[slot] = len(state.nodes)
             return state.bindings[slot][0]
         elif entry == 3:
-            bucket = ctl.choose(prefix+'.semantic', self.address_code(z), list(state.semantic))
+            bucket = self._choose(ctl, state, z, prefix+'.semantic', 'semantic', list(state.semantic), channel=channel)
             addresses = state.semantic[bucket]
         elif entry == 5:
             addresses = state.nodes[-1].jumps
@@ -258,16 +310,16 @@ class DiscretePropagation(nn.Module):
             state.scan_cursor = address + 1
             trace.scan_coverage.append(address)
             return address
-        offset = self._pick(ctl, prefix+'.offset', self.offset[channel], z,
-                            list(range(len(addresses))))
+        offset = self._choose(ctl, state, z, prefix+'.offset', 'offset',
+                              list(range(len(addresses))), channel=channel)
         address = addresses[offset]
         if entry == 1 and address+1 < len(state.nodes):
-            successor = ctl.choose(prefix+'.successor', self.successor(z))
+            successor = self._choose(ctl, state, z, prefix+'.successor', 'successor', channel=channel)
             address += successor
         return address
 
     def _slots(self, state, z, ctl):
-        action = ctl.choose('scope.action', self.scope_action(z))
+        action = self._choose(ctl, state, z, 'scope.action', 'scope_action')
         state.status = 0
         if action == 1:
             if len(state.stack) >= self.config.scope_depth:
@@ -279,9 +331,9 @@ class DiscretePropagation(nn.Module):
                 _, state.bindings, state.protected = state.stack.pop()
             else:
                 state.status = 1
-        action = ctl.choose('binding.action', self.binding_action(z))
+        action = self._choose(ctl, state, z, 'binding.action', 'binding_action')
         if action:
-            slot = ctl.choose('binding.slot', self.binding_slot(z))
+            slot = self._choose(ctl, state, z, 'binding.slot', 'binding_slot')
             old = state.bindings[slot]
             if action in (1, 2) and state.protected[slot]:
                 state.status = 3
@@ -293,18 +345,18 @@ class DiscretePropagation(nn.Module):
                 state.bindings[slot] = None
             else:
                 state.protected[slot] = action == 3
-        action = ctl.choose('plan.action', self.plan_action(z))
+        action = self._choose(ctl, state, z, 'plan.action', 'plan_action')
         if action:
-            slot = ctl.choose('plan.slot', self.plan_slot(z))
+            slot = self._choose(ctl, state, z, 'plan.slot', 'plan_slot')
             old = state.plans[slot]
             state.plans[slot] = (self.plan_update(z, old if old is not None else
                                                torch.zeros_like(z)) if action == 1 else None)
 
     def step(self, raw, token, position, state, *, prompt=True, labels=None,
-             teacher_force=False, scan=False, idea=None):
+             teacher_force=False, scan=False, idea=None, action_overrides=None):
         cfg = self.config
         trace = StepTrace()
-        ctl = HardController(self.training, trace, labels, teacher_force)
+        ctl = HardController(self.training, trace, labels, teacher_force, action_overrides)
         tail = ([torch.zeros_like(raw)]*2 + list(state.local_tail) + [raw])[-3:]
         local = self.local_convolution(torch.stack(tail, -1).unsqueeze(0))[0, :, 0]
         state.local_tail = tuple(tail[-2:])
@@ -315,10 +367,11 @@ class DiscretePropagation(nn.Module):
         # One hard plan and binding read, no probability-weighted slot pooling.
         plans = [i for i, v in enumerate(state.plans) if v is not None]
         binds = [i for i, v in enumerate(state.bindings) if v is not None]
-        p = state.plans[ctl.choose('plan.read', self.plan_read(z), plans)] if plans else torch.zeros_like(z)
+        p = (state.plans[self._choose(ctl, state, z, 'plan.read', 'plan_read', plans)]
+             if plans else torch.zeros_like(z))
         b = torch.zeros_like(z)
         if binds:
-            slot = ctl.choose('binding.read', self.binding_read(z), binds)
+            slot = self._choose(ctl, state, z, 'binding.read', 'binding_read', binds)
             b = state.bindings[slot][1]
             state.binding_last_used[slot] = len(state.nodes)
         scope = state.stack[-1][0] if state.stack else torch.zeros_like(z)
@@ -349,7 +402,7 @@ class DiscretePropagation(nn.Module):
                         read_addresses.append(address)
                 channels.append(message)
             z = self.update(torch.cat(channels + [p, b, scope, state.prompt, state.reply]), z)
-            expert = ctl.choose(f'b{block}.expert', self.expert_router(z))
+            expert = self._choose(ctl, state, z, f'b{block}.expert', 'expert')
             z = z + self.experts[expert](z)
             trace.blocks_executed += 1
         state.recurrent = z
@@ -360,10 +413,10 @@ class DiscretePropagation(nn.Module):
             state.reply = self.reply_update(z, state.reply)
         copy_token = None
         if read_addresses:
-            source = ctl.choose('copy.source', self.copy_source(z), list(range(len(read_addresses))))
+            source = self._choose(ctl, state, z, 'copy.source', 'copy', list(range(len(read_addresses))))
             copy_token = state.nodes[read_addresses[source]].token
         # Semantic encoder is a hard action and is versioned together with the model.
-        bucket = ctl.choose('index.write', self.address_code(z))
+        bucket = self._choose(ctl, state, z, 'index.write', 'index')
         address = len(state.nodes)
         state.nodes.append(Node(raw, z, token, position,
                                 tuple(dict.fromkeys(read_addresses))[:cfg.trace_bucket_slots]))

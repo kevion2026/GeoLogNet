@@ -30,6 +30,7 @@ from .memory import (HierarchicalMemory, MemoryNode, Relation, RetrievalOutput,
 from .modeling_geolognet import CausalLMOutput, GeoLogNetForCausalLM, NeuronClusters
 from .neural_memory import MemoryRead, NeuralBank, NeuralMemory
 from .discrete_propagation import DiscreteCache, DiscreteTrace, HardState
+from .transformer_router import TransformerRouter
 
 __all__ = [
     "SparseGraphConfig",
@@ -42,6 +43,7 @@ __all__ = [
     "DiscreteCache",
     "DiscreteTrace",
     "HardState",
+    "TransformerRouter",
     "ReasoningWorkspace",
     "GenerationConfig",
     "GenerationOutput",

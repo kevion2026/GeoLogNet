@@ -113,7 +113,8 @@ class ConfigTest(unittest.TestCase):
         source = ""
         for module in (geolognet.modeling_geolognet, geolognet.generation_geolognet,
                        geolognet.memory, geolognet.capability,
-                       geolognet.neural_memory, geolognet.discrete_propagation):
+                       geolognet.neural_memory, geolognet.discrete_propagation,
+                       geolognet.transformer_router):
             source += inspect.getsource(module)
         # Pure metadata for external tooling; nothing in the model is expected to read it.
         metadata = {"architectures", "model_type"}

@@ -1,5 +1,7 @@
 # GLN 稀疏神经传播方案
 
+> 2026-12-09 后续决定：采用[Transformer 控制路由、GLN 执行稀疏计算的协作模式](transformer-cooperation-20261209.md)。下文硬地址、硬预算与神经消息执行的要求保留；新内置控制器允许有界动作注意力。旧线性控制器作为兼容基线，不自动混入新模式。
+
 状态：离散参考实现已接入独立 PyTorch 库；能力训练与等算力比较待完成。日期：2026-12-09。具体落地范围和限制见[实现报告](discrete-propagation-implementation.md)。
 
 > **当前采用第一版离散方案。** 硬地址路由、多轮稀疏传播、硬槽分配和栈动作是设计主体，接受离散训练难度。[训练与目标对齐方案](discrete-routing-training.md)补充训练方法及验收。[固定主干备选](sparse-propagation-trainability.md)已撤回，仅保留设计记录，不作为实现依据。
