@@ -1,0 +1,510 @@
+{
+  "formal_test_audit": [
+    {
+      "seed": 0,
+      "questions": 432,
+      "query_premise_recall": 0.0,
+      "all_three_reads_at_final_query_variable": 432,
+      "policy_weight": 0.0,
+      "training_questions_per_family": 160
+    },
+    {
+      "seed": 1,
+      "questions": 432,
+      "query_premise_recall": 0.0,
+      "all_three_reads_at_final_query_variable": 432,
+      "policy_weight": 0.0,
+      "training_questions_per_family": 160
+    },
+    {
+      "seed": 2,
+      "questions": 432,
+      "query_premise_recall": 0.0,
+      "all_three_reads_at_final_query_variable": 432,
+      "policy_weight": 0.0,
+      "training_questions_per_family": 160
+    }
+  ],
+  "four_examples_per_seed": [
+    {
+      "seed": 0,
+      "total_actions": 1120,
+      "query_actions": 56,
+      "route_actions": 234,
+      "query_route_actions": 12,
+      "query_choices": {
+        "('b0.c0.entry', 0)": 4,
+        "('b0.c0.offset', 3)": 4,
+        "('b0.expert', 0)": 4,
+        "('b1.c0.entry', 0)": 4,
+        "('b1.c0.offset', 3)": 4,
+        "('b1.expert', 0)": 4,
+        "('b2.c0.entry', 0)": 4,
+        "('b2.c0.offset', 3)": 4,
+        "('b2.expert', 0)": 4,
+        "('binding.action', 0)": 4
+      },
+      "samples": [
+        {
+          "text": "@equality;G=P;E=B;G=Q;?Q=B:",
+          "target": 10,
+          "autonomous": 10,
+          "guided": 10,
+          "query_position": 18,
+          "source_positions": [
+            4,
+            8,
+            12
+          ],
+          "addresses": [
+            [
+              0,
+              0,
+              17
+            ],
+            [
+              1,
+              0,
+              17
+            ],
+            [
+              2,
+              0,
+              17
+            ]
+          ],
+          "read_tokens": [
+            17,
+            17,
+            17
+          ]
+        },
+        {
+          "text": "@directed;F>H;O>A;B>F;?B>H:",
+          "target": 9,
+          "autonomous": 10,
+          "guided": 10,
+          "query_position": 18,
+          "source_positions": [
+            4,
+            8,
+            12
+          ],
+          "addresses": [
+            [
+              0,
+              0,
+              17
+            ],
+            [
+              1,
+              0,
+              17
+            ],
+            [
+              2,
+              0,
+              17
+            ]
+          ],
+          "read_tokens": [
+            23,
+            23,
+            23
+          ]
+        },
+        {
+          "text": "@and;E>D;H;H&K>E;F>Q;K;?Q:",
+          "target": 10,
+          "autonomous": 10,
+          "guided": 10,
+          "query_position": 22,
+          "source_positions": [
+            4,
+            6,
+            12,
+            16,
+            18
+          ],
+          "addresses": [
+            [
+              0,
+              0,
+              21
+            ],
+            [
+              1,
+              0,
+              21
+            ],
+            [
+              2,
+              0,
+              21
+            ]
+          ],
+          "read_tokens": [
+            32,
+            32,
+            32
+          ]
+        },
+        {
+          "text": "@or;R;R|A>L;L>G;D>M;?M:",
+          "target": 10,
+          "autonomous": 10,
+          "guided": 10,
+          "query_position": 20,
+          "source_positions": [
+            2,
+            8,
+            12,
+            16
+          ],
+          "addresses": [
+            [
+              0,
+              0,
+              19
+            ],
+            [
+              1,
+              0,
+              19
+            ],
+            [
+              2,
+              0,
+              19
+            ]
+          ],
+          "read_tokens": [
+            28,
+            28,
+            28
+          ]
+        }
+      ]
+    },
+    {
+      "seed": 1,
+      "total_actions": 1120,
+      "query_actions": 56,
+      "route_actions": 234,
+      "query_route_actions": 12,
+      "query_choices": {
+        "('b0.c0.entry', 0)": 4,
+        "('b0.c0.offset', 3)": 4,
+        "('b0.expert', 0)": 4,
+        "('b1.c0.entry', 0)": 4,
+        "('b1.c0.offset', 3)": 4,
+        "('b1.expert', 0)": 4,
+        "('b2.c0.entry', 0)": 4,
+        "('b2.c0.offset', 3)": 4,
+        "('b2.expert', 0)": 4,
+        "('binding.action', 0)": 4
+      },
+      "samples": [
+        {
+          "text": "@equality;G=P;E=B;G=Q;?Q=B:",
+          "target": 10,
+          "autonomous": 10,
+          "guided": 10,
+          "query_position": 18,
+          "source_positions": [
+            4,
+            8,
+            12
+          ],
+          "addresses": [
+            [
+              0,
+              0,
+              17
+            ],
+            [
+              1,
+              0,
+              17
+            ],
+            [
+              2,
+              0,
+              17
+            ]
+          ],
+          "read_tokens": [
+            17,
+            17,
+            17
+          ]
+        },
+        {
+          "text": "@directed;F>H;O>A;B>F;?B>H:",
+          "target": 9,
+          "autonomous": 10,
+          "guided": 10,
+          "query_position": 18,
+          "source_positions": [
+            4,
+            8,
+            12
+          ],
+          "addresses": [
+            [
+              0,
+              0,
+              17
+            ],
+            [
+              1,
+              0,
+              17
+            ],
+            [
+              2,
+              0,
+              17
+            ]
+          ],
+          "read_tokens": [
+            23,
+            23,
+            23
+          ]
+        },
+        {
+          "text": "@and;E>D;H;H&K>E;F>Q;K;?Q:",
+          "target": 10,
+          "autonomous": 10,
+          "guided": 10,
+          "query_position": 22,
+          "source_positions": [
+            4,
+            6,
+            12,
+            16,
+            18
+          ],
+          "addresses": [
+            [
+              0,
+              0,
+              21
+            ],
+            [
+              1,
+              0,
+              21
+            ],
+            [
+              2,
+              0,
+              21
+            ]
+          ],
+          "read_tokens": [
+            32,
+            32,
+            32
+          ]
+        },
+        {
+          "text": "@or;R;R|A>L;L>G;D>M;?M:",
+          "target": 10,
+          "autonomous": 10,
+          "guided": 10,
+          "query_position": 20,
+          "source_positions": [
+            2,
+            8,
+            12,
+            16
+          ],
+          "addresses": [
+            [
+              0,
+              0,
+              19
+            ],
+            [
+              1,
+              0,
+              19
+            ],
+            [
+              2,
+              0,
+              19
+            ]
+          ],
+          "read_tokens": [
+            28,
+            28,
+            28
+          ]
+        }
+      ]
+    },
+    {
+      "seed": 2,
+      "total_actions": 1120,
+      "query_actions": 56,
+      "route_actions": 234,
+      "query_route_actions": 12,
+      "query_choices": {
+        "('b0.c0.entry', 0)": 4,
+        "('b0.c0.offset', 3)": 4,
+        "('b0.expert', 0)": 4,
+        "('b1.c0.entry', 0)": 4,
+        "('b1.c0.offset', 3)": 4,
+        "('b1.expert', 0)": 4,
+        "('b2.c0.entry', 0)": 4,
+        "('b2.c0.offset', 3)": 4,
+        "('b2.expert', 0)": 4,
+        "('binding.action', 0)": 4
+      },
+      "samples": [
+        {
+          "text": "@equality;G=P;E=B;G=Q;?Q=B:",
+          "target": 10,
+          "autonomous": 10,
+          "guided": 9,
+          "query_position": 18,
+          "source_positions": [
+            4,
+            8,
+            12
+          ],
+          "addresses": [
+            [
+              0,
+              0,
+              17
+            ],
+            [
+              1,
+              0,
+              17
+            ],
+            [
+              2,
+              0,
+              17
+            ]
+          ],
+          "read_tokens": [
+            17,
+            17,
+            17
+          ]
+        },
+        {
+          "text": "@directed;F>H;O>A;B>F;?B>H:",
+          "target": 9,
+          "autonomous": 9,
+          "guided": 9,
+          "query_position": 18,
+          "source_positions": [
+            4,
+            8,
+            12
+          ],
+          "addresses": [
+            [
+              0,
+              0,
+              17
+            ],
+            [
+              1,
+              0,
+              17
+            ],
+            [
+              2,
+              0,
+              17
+            ]
+          ],
+          "read_tokens": [
+            23,
+            23,
+            23
+          ]
+        },
+        {
+          "text": "@and;E>D;H;H&K>E;F>Q;K;?Q:",
+          "target": 10,
+          "autonomous": 9,
+          "guided": 9,
+          "query_position": 22,
+          "source_positions": [
+            4,
+            6,
+            12,
+            16,
+            18
+          ],
+          "addresses": [
+            [
+              0,
+              0,
+              21
+            ],
+            [
+              1,
+              0,
+              21
+            ],
+            [
+              2,
+              0,
+              21
+            ]
+          ],
+          "read_tokens": [
+            32,
+            32,
+            32
+          ]
+        },
+        {
+          "text": "@or;R;R|A>L;L>G;D>M;?M:",
+          "target": 10,
+          "autonomous": 9,
+          "guided": 9,
+          "query_position": 20,
+          "source_positions": [
+            2,
+            8,
+            12,
+            16
+          ],
+          "addresses": [
+            [
+              0,
+              0,
+              19
+            ],
+            [
+              1,
+              0,
+              19
+            ],
+            [
+              2,
+              0,
+              19
+            ]
+          ],
+          "read_tokens": [
+            28,
+            28,
+            28
+          ]
+        }
+      ]
+    }
+  ]
+}

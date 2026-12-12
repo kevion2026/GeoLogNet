@@ -1,0 +1,1076 @@
+{
+  "0": {
+    "literal_counterexamples": {
+      "n": 12,
+      "accuracy": 0.5,
+      "binary_accuracy": 0.5,
+      "nll": 0.8060893441239992,
+      "records": [
+        {
+          "text": "@equality;A=B;B=C;?C=A:",
+          "expected": 9,
+          "prediction": 10,
+          "correct": false,
+          "probability": 0.2733147144317627,
+          "nll": 1.3162639141082764,
+          "premise_recall": 0.0,
+          "addresses": [
+            [
+              0,
+              0,
+              13
+            ],
+            [
+              1,
+              0,
+              13
+            ],
+            [
+              2,
+              0,
+              13
+            ]
+          ],
+          "router_calls": 203,
+          "router_attention_pairs": 10010,
+          "token_reads": 42
+        },
+        {
+          "text": "@equality;A=B;D=C;?A=C:",
+          "expected": 10,
+          "prediction": 10,
+          "correct": true,
+          "probability": 0.29956379532814026,
+          "nll": 0.3770257830619812,
+          "premise_recall": 0.0,
+          "addresses": [
+            [
+              0,
+              0,
+              13
+            ],
+            [
+              1,
+              0,
+              13
+            ],
+            [
+              2,
+              0,
+              13
+            ]
+          ],
+          "router_calls": 203,
+          "router_attention_pairs": 10010,
+          "token_reads": 42
+        },
+        {
+          "text": "@directed;A>B;B>C;?A>C:",
+          "expected": 9,
+          "prediction": 10,
+          "correct": false,
+          "probability": 0.30336546897888184,
+          "nll": 1.2132000923156738,
+          "premise_recall": 0.0,
+          "addresses": [
+            [
+              0,
+              0,
+              13
+            ],
+            [
+              1,
+              0,
+              13
+            ],
+            [
+              2,
+              0,
+              13
+            ]
+          ],
+          "router_calls": 203,
+          "router_attention_pairs": 10010,
+          "token_reads": 42
+        },
+        {
+          "text": "@directed;A>B;B>C;?C>A:",
+          "expected": 10,
+          "prediction": 10,
+          "correct": true,
+          "probability": 0.27479082345962524,
+          "nll": 0.3401351869106293,
+          "premise_recall": 0.0,
+          "addresses": [
+            [
+              0,
+              0,
+              13
+            ],
+            [
+              1,
+              0,
+              13
+            ],
+            [
+              2,
+              0,
+              13
+            ]
+          ],
+          "router_calls": 203,
+          "router_attention_pairs": 10010,
+          "token_reads": 42
+        },
+        {
+          "text": "@and;A;B;A&B>C;C>D;?D:",
+          "expected": 9,
+          "prediction": 10,
+          "correct": false,
+          "probability": 0.2779463231563568,
+          "nll": 1.300194501876831,
+          "premise_recall": 0.0,
+          "addresses": [
+            [
+              0,
+              0,
+              17
+            ],
+            [
+              1,
+              0,
+              17
+            ],
+            [
+              2,
+              0,
+              17
+            ]
+          ],
+          "router_calls": 259,
+          "router_attention_pairs": 12810,
+          "token_reads": 54
+        },
+        {
+          "text": "@and;A;A&B>C;C>D;?D:",
+          "expected": 10,
+          "prediction": 10,
+          "correct": true,
+          "probability": 0.276401549577713,
+          "nll": 0.34317752718925476,
+          "premise_recall": 0.0,
+          "addresses": [
+            [
+              0,
+              0,
+              15
+            ],
+            [
+              1,
+              0,
+              15
+            ],
+            [
+              2,
+              0,
+              15
+            ]
+          ],
+          "router_calls": 231,
+          "router_attention_pairs": 11410,
+          "token_reads": 48
+        },
+        {
+          "text": "@or;A;A|B>C;C>D;?D:",
+          "expected": 9,
+          "prediction": 10,
+          "correct": false,
+          "probability": 0.27636370062828064,
+          "nll": 1.3056939840316772,
+          "premise_recall": 0.0,
+          "addresses": [
+            [
+              0,
+              0,
+              15
+            ],
+            [
+              1,
+              0,
+              15
+            ],
+            [
+              2,
+              0,
+              15
+            ]
+          ],
+          "router_calls": 231,
+          "router_attention_pairs": 11410,
+          "token_reads": 48
+        },
+        {
+          "text": "@or;E;A|B>C;C>D;?D:",
+          "expected": 10,
+          "prediction": 10,
+          "correct": true,
+          "probability": 0.2763800024986267,
+          "nll": 0.3431481719017029,
+          "premise_recall": 0.0,
+          "addresses": [
+            [
+              0,
+              0,
+              15
+            ],
+            [
+              1,
+              0,
+              15
+            ],
+            [
+              2,
+              0,
+              15
+            ]
+          ],
+          "router_calls": 231,
+          "router_attention_pairs": 11410,
+          "token_reads": 48
+        },
+        {
+          "text": "@and;A>B;B>A;?A:",
+          "expected": 10,
+          "prediction": 10,
+          "correct": true,
+          "probability": 0.23119977116584778,
+          "nll": 0.2788733243942261,
+          "premise_recall": 0.0,
+          "addresses": [
+            [
+              0,
+              0,
+              11
+            ],
+            [
+              1,
+              0,
+              11
+            ],
+            [
+              2,
+              0,
+              11
+            ]
+          ],
+          "router_calls": 175,
+          "router_attention_pairs": 8610,
+          "token_reads": 36
+        },
+        {
+          "text": "@or;B;A|B>C;?C:",
+          "expected": 9,
+          "prediction": 10,
+          "correct": false,
+          "probability": 0.2619645297527313,
+          "nll": 1.3566884994506836,
+          "premise_recall": 0.0,
+          "addresses": [
+            [
+              0,
+              0,
+              11
+            ],
+            [
+              1,
+              0,
+              11
+            ],
+            [
+              2,
+              0,
+              11
+            ]
+          ],
+          "router_calls": 175,
+          "router_attention_pairs": 8610,
+          "token_reads": 36
+        },
+        {
+          "text": "@directed;Z>Y;Y>X;?Z>X:",
+          "expected": 9,
+          "prediction": 10,
+          "correct": false,
+          "probability": 0.3007229268550873,
+          "nll": 1.22306489944458,
+          "premise_recall": 0.0,
+          "addresses": [
+            [
+              0,
+              0,
+              13
+            ],
+            [
+              1,
+              0,
+              13
+            ],
+            [
+              2,
+              0,
+              13
+            ]
+          ],
+          "router_calls": 203,
+          "router_attention_pairs": 10010,
+          "token_reads": 42
+        },
+        {
+          "text": "@directed;Z>Y;Y>X;?X>Z:",
+          "expected": 10,
+          "prediction": 10,
+          "correct": true,
+          "probability": 0.22139804065227509,
+          "nll": 0.275606244802475,
+          "premise_recall": 0.0,
+          "addresses": [
+            [
+              0,
+              0,
+              13
+            ],
+            [
+              1,
+              0,
+              13
+            ],
+            [
+              2,
+              0,
+              13
+            ]
+          ],
+          "router_calls": 203,
+          "router_attention_pairs": 10010,
+          "token_reads": 42
+        }
+      ]
+    }
+  },
+  "1": {
+    "literal_counterexamples": {
+      "n": 12,
+      "accuracy": 0.4166666666666667,
+      "binary_accuracy": 0.4166666666666667,
+      "nll": 0.6931981394688288,
+      "records": [
+        {
+          "text": "@equality;A=B;B=C;?C=A:",
+          "expected": 9,
+          "prediction": 10,
+          "correct": false,
+          "probability": 0.4720883071422577,
+          "nll": 0.7512263655662537,
+          "premise_recall": 0.0,
+          "addresses": [
+            [
+              0,
+              0,
+              13
+            ],
+            [
+              1,
+              0,
+              13
+            ],
+            [
+              2,
+              0,
+              13
+            ]
+          ],
+          "router_calls": 203,
+          "router_attention_pairs": 10010,
+          "token_reads": 42
+        },
+        {
+          "text": "@equality;A=B;D=C;?A=C:",
+          "expected": 10,
+          "prediction": 10,
+          "correct": true,
+          "probability": 0.41624850034713745,
+          "nll": 0.5388726592063904,
+          "premise_recall": 0.0,
+          "addresses": [
+            [
+              0,
+              0,
+              13
+            ],
+            [
+              1,
+              0,
+              13
+            ],
+            [
+              2,
+              0,
+              13
+            ]
+          ],
+          "router_calls": 203,
+          "router_attention_pairs": 10010,
+          "token_reads": 42
+        },
+        {
+          "text": "@directed;A>B;B>C;?A>C:",
+          "expected": 9,
+          "prediction": 10,
+          "correct": false,
+          "probability": 0.3874974250793457,
+          "nll": 0.9486228227615356,
+          "premise_recall": 0.0,
+          "addresses": [
+            [
+              0,
+              0,
+              13
+            ],
+            [
+              1,
+              0,
+              13
+            ],
+            [
+              2,
+              0,
+              13
+            ]
+          ],
+          "router_calls": 203,
+          "router_attention_pairs": 10010,
+          "token_reads": 42
+        },
+        {
+          "text": "@directed;A>B;B>C;?C>A:",
+          "expected": 10,
+          "prediction": 10,
+          "correct": true,
+          "probability": 0.43007490038871765,
+          "nll": 0.5628798007965088,
+          "premise_recall": 0.0,
+          "addresses": [
+            [
+              0,
+              0,
+              13
+            ],
+            [
+              1,
+              0,
+              13
+            ],
+            [
+              2,
+              0,
+              13
+            ]
+          ],
+          "router_calls": 203,
+          "router_attention_pairs": 10010,
+          "token_reads": 42
+        },
+        {
+          "text": "@and;A;B;A&B>C;C>D;?D:",
+          "expected": 9,
+          "prediction": 10,
+          "correct": false,
+          "probability": 0.4861442744731903,
+          "nll": 0.7221082448959351,
+          "premise_recall": 0.0,
+          "addresses": [
+            [
+              0,
+              0,
+              17
+            ],
+            [
+              1,
+              0,
+              17
+            ],
+            [
+              2,
+              0,
+              17
+            ]
+          ],
+          "router_calls": 259,
+          "router_attention_pairs": 12810,
+          "token_reads": 54
+        },
+        {
+          "text": "@and;A;A&B>C;C>D;?D:",
+          "expected": 10,
+          "prediction": 9,
+          "correct": false,
+          "probability": 0.5161851048469543,
+          "nll": 0.7268581390380859,
+          "premise_recall": 0.0,
+          "addresses": [
+            [
+              0,
+              0,
+              15
+            ],
+            [
+              1,
+              0,
+              15
+            ],
+            [
+              2,
+              0,
+              15
+            ]
+          ],
+          "router_calls": 231,
+          "router_attention_pairs": 11410,
+          "token_reads": 48
+        },
+        {
+          "text": "@or;A;A|B>C;C>D;?D:",
+          "expected": 9,
+          "prediction": 9,
+          "correct": true,
+          "probability": 0.5159014463424683,
+          "nll": 0.6626442074775696,
+          "premise_recall": 0.0,
+          "addresses": [
+            [
+              0,
+              0,
+              15
+            ],
+            [
+              1,
+              0,
+              15
+            ],
+            [
+              2,
+              0,
+              15
+            ]
+          ],
+          "router_calls": 231,
+          "router_attention_pairs": 11410,
+          "token_reads": 48
+        },
+        {
+          "text": "@or;E;A|B>C;C>D;?D:",
+          "expected": 10,
+          "prediction": 9,
+          "correct": false,
+          "probability": 0.5156666040420532,
+          "nll": 0.725786030292511,
+          "premise_recall": 0.0,
+          "addresses": [
+            [
+              0,
+              0,
+              15
+            ],
+            [
+              1,
+              0,
+              15
+            ],
+            [
+              2,
+              0,
+              15
+            ]
+          ],
+          "router_calls": 231,
+          "router_attention_pairs": 11410,
+          "token_reads": 48
+        },
+        {
+          "text": "@and;A>B;B>A;?A:",
+          "expected": 10,
+          "prediction": 10,
+          "correct": true,
+          "probability": 0.4419860243797302,
+          "nll": 0.5843911170959473,
+          "premise_recall": 0.0,
+          "addresses": [
+            [
+              0,
+              0,
+              11
+            ],
+            [
+              1,
+              0,
+              11
+            ],
+            [
+              2,
+              0,
+              11
+            ]
+          ],
+          "router_calls": 175,
+          "router_attention_pairs": 8610,
+          "token_reads": 36
+        },
+        {
+          "text": "@or;B;A|B>C;?C:",
+          "expected": 9,
+          "prediction": 10,
+          "correct": false,
+          "probability": 0.3903998136520386,
+          "nll": 0.9415321350097656,
+          "premise_recall": 0.0,
+          "addresses": [
+            [
+              0,
+              0,
+              11
+            ],
+            [
+              1,
+              0,
+              11
+            ],
+            [
+              2,
+              0,
+              11
+            ]
+          ],
+          "router_calls": 175,
+          "router_attention_pairs": 8610,
+          "token_reads": 36
+        },
+        {
+          "text": "@directed;Z>Y;Y>X;?Z>X:",
+          "expected": 9,
+          "prediction": 10,
+          "correct": false,
+          "probability": 0.4685229957103729,
+          "nll": 0.7589083909988403,
+          "premise_recall": 0.0,
+          "addresses": [
+            [
+              0,
+              0,
+              13
+            ],
+            [
+              1,
+              0,
+              13
+            ],
+            [
+              2,
+              0,
+              13
+            ]
+          ],
+          "router_calls": 203,
+          "router_attention_pairs": 10010,
+          "token_reads": 42
+        },
+        {
+          "text": "@directed;Z>Y;Y>X;?X>Z:",
+          "expected": 10,
+          "prediction": 10,
+          "correct": true,
+          "probability": 0.32551029324531555,
+          "nll": 0.3945477604866028,
+          "premise_recall": 0.0,
+          "addresses": [
+            [
+              0,
+              0,
+              13
+            ],
+            [
+              1,
+              0,
+              13
+            ],
+            [
+              2,
+              0,
+              13
+            ]
+          ],
+          "router_calls": 203,
+          "router_attention_pairs": 10010,
+          "token_reads": 42
+        }
+      ]
+    }
+  },
+  "2": {
+    "literal_counterexamples": {
+      "n": 12,
+      "accuracy": 0.5,
+      "binary_accuracy": 0.5,
+      "nll": 0.9150600954890251,
+      "records": [
+        {
+          "text": "@equality;A=B;B=C;?C=A:",
+          "expected": 9,
+          "prediction": 9,
+          "correct": true,
+          "probability": 0.7588095664978027,
+          "nll": 0.2836885452270508,
+          "premise_recall": 0.0,
+          "addresses": [
+            [
+              0,
+              0,
+              13
+            ],
+            [
+              1,
+              0,
+              13
+            ],
+            [
+              2,
+              0,
+              13
+            ]
+          ],
+          "router_calls": 203,
+          "router_attention_pairs": 10010,
+          "token_reads": 42
+        },
+        {
+          "text": "@equality;A=B;D=C;?A=C:",
+          "expected": 10,
+          "prediction": 9,
+          "correct": false,
+          "probability": 0.7001217603683472,
+          "nll": 1.2156599760055542,
+          "premise_recall": 0.0,
+          "addresses": [
+            [
+              0,
+              0,
+              13
+            ],
+            [
+              1,
+              0,
+              13
+            ],
+            [
+              2,
+              0,
+              13
+            ]
+          ],
+          "router_calls": 203,
+          "router_attention_pairs": 10010,
+          "token_reads": 42
+        },
+        {
+          "text": "@directed;A>B;B>C;?A>C:",
+          "expected": 9,
+          "prediction": 9,
+          "correct": true,
+          "probability": 0.7089534401893616,
+          "nll": 0.35496819019317627,
+          "premise_recall": 0.0,
+          "addresses": [
+            [
+              0,
+              0,
+              13
+            ],
+            [
+              1,
+              0,
+              13
+            ],
+            [
+              2,
+              0,
+              13
+            ]
+          ],
+          "router_calls": 203,
+          "router_attention_pairs": 10010,
+          "token_reads": 42
+        },
+        {
+          "text": "@directed;A>B;B>C;?C>A:",
+          "expected": 10,
+          "prediction": 9,
+          "correct": false,
+          "probability": 0.77413010597229,
+          "nll": 1.4952691793441772,
+          "premise_recall": 0.0,
+          "addresses": [
+            [
+              0,
+              0,
+              13
+            ],
+            [
+              1,
+              0,
+              13
+            ],
+            [
+              2,
+              0,
+              13
+            ]
+          ],
+          "router_calls": 203,
+          "router_attention_pairs": 10010,
+          "token_reads": 42
+        },
+        {
+          "text": "@and;A;B;A&B>C;C>D;?D:",
+          "expected": 9,
+          "prediction": 9,
+          "correct": true,
+          "probability": 0.6185551881790161,
+          "nll": 0.48706161975860596,
+          "premise_recall": 0.0,
+          "addresses": [
+            [
+              0,
+              0,
+              17
+            ],
+            [
+              1,
+              0,
+              17
+            ],
+            [
+              2,
+              0,
+              17
+            ]
+          ],
+          "router_calls": 259,
+          "router_attention_pairs": 12810,
+          "token_reads": 54
+        },
+        {
+          "text": "@and;A;A&B>C;C>D;?D:",
+          "expected": 10,
+          "prediction": 9,
+          "correct": false,
+          "probability": 0.8029869794845581,
+          "nll": 1.628775954246521,
+          "premise_recall": 0.0,
+          "addresses": [
+            [
+              0,
+              0,
+              15
+            ],
+            [
+              1,
+              0,
+              15
+            ],
+            [
+              2,
+              0,
+              15
+            ]
+          ],
+          "router_calls": 231,
+          "router_attention_pairs": 11410,
+          "token_reads": 48
+        },
+        {
+          "text": "@or;A;A|B>C;C>D;?D:",
+          "expected": 9,
+          "prediction": 9,
+          "correct": true,
+          "probability": 0.8030992746353149,
+          "nll": 0.22357308864593506,
+          "premise_recall": 0.0,
+          "addresses": [
+            [
+              0,
+              0,
+              15
+            ],
+            [
+              1,
+              0,
+              15
+            ],
+            [
+              2,
+              0,
+              15
+            ]
+          ],
+          "router_calls": 231,
+          "router_attention_pairs": 11410,
+          "token_reads": 48
+        },
+        {
+          "text": "@or;E;A|B>C;C>D;?D:",
+          "expected": 10,
+          "prediction": 9,
+          "correct": false,
+          "probability": 0.8033008575439453,
+          "nll": 1.6303727626800537,
+          "premise_recall": 0.0,
+          "addresses": [
+            [
+              0,
+              0,
+              15
+            ],
+            [
+              1,
+              0,
+              15
+            ],
+            [
+              2,
+              0,
+              15
+            ]
+          ],
+          "router_calls": 231,
+          "router_attention_pairs": 11410,
+          "token_reads": 48
+        },
+        {
+          "text": "@and;A>B;B>A;?A:",
+          "expected": 10,
+          "prediction": 9,
+          "correct": false,
+          "probability": 0.6775944828987122,
+          "nll": 1.1441200971603394,
+          "premise_recall": 0.0,
+          "addresses": [
+            [
+              0,
+              0,
+              11
+            ],
+            [
+              1,
+              0,
+              11
+            ],
+            [
+              2,
+              0,
+              11
+            ]
+          ],
+          "router_calls": 175,
+          "router_attention_pairs": 8610,
+          "token_reads": 36
+        },
+        {
+          "text": "@or;B;A|B>C;?C:",
+          "expected": 9,
+          "prediction": 9,
+          "correct": true,
+          "probability": 0.574051558971405,
+          "nll": 0.5716689229011536,
+          "premise_recall": 0.0,
+          "addresses": [
+            [
+              0,
+              0,
+              11
+            ],
+            [
+              1,
+              0,
+              11
+            ],
+            [
+              2,
+              0,
+              11
+            ]
+          ],
+          "router_calls": 175,
+          "router_attention_pairs": 8610,
+          "token_reads": 36
+        },
+        {
+          "text": "@directed;Z>Y;Y>X;?Z>X:",
+          "expected": 9,
+          "prediction": 9,
+          "correct": true,
+          "probability": 0.7257492542266846,
+          "nll": 0.3261279761791229,
+          "premise_recall": 0.0,
+          "addresses": [
+            [
+              0,
+              0,
+              13
+            ],
+            [
+              1,
+              0,
+              13
+            ],
+            [
+              2,
+              0,
+              13
+            ]
+          ],
+          "router_calls": 203,
+          "router_attention_pairs": 10010,
+          "token_reads": 42
+        },
+        {
+          "text": "@directed;Z>Y;Y>X;?X>Z:",
+          "expected": 10,
+          "prediction": 9,
+          "correct": false,
+          "probability": 0.8002841472625732,
+          "nll": 1.6194348335266113,
+          "premise_recall": 0.0,
+          "addresses": [
+            [
+              0,
+              0,
+              13
+            ],
+            [
+              1,
+              0,
+              13
+            ],
+            [
+              2,
+              0,
+              13
+            ]
+          ],
+          "router_calls": 203,
+          "router_attention_pairs": 10010,
+          "token_reads": 42
+        }
+      ]
+    }
+  }
+}

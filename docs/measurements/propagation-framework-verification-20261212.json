@@ -1,0 +1,38 @@
+[
+  {
+    "seed": 0,
+    "questions": 1280,
+    "archived_trajectory_equivalence": true,
+    "proof_audit": {
+      "steps": 6466,
+      "locally_valid_steps": 6466,
+      "claims": 640,
+      "valid_complete_proofs": 640,
+      "errors": []
+    }
+  },
+  {
+    "seed": 1,
+    "questions": 1280,
+    "archived_trajectory_equivalence": true,
+    "proof_audit": {
+      "steps": 6462,
+      "locally_valid_steps": 6462,
+      "claims": 640,
+      "valid_complete_proofs": 640,
+      "errors": []
+    }
+  },
+  {
+    "seed": 2,
+    "questions": 1280,
+    "archived_trajectory_equivalence": true,
+    "proof_audit": {
+      "steps": 6466,
+      "locally_valid_steps": 6466,
+      "claims": 640,
+      "valid_complete_proofs": 640,
+      "errors": []
+    }
+  }
+]

@@ -1,4 +1,10 @@
-"""GeoLogNet: a sparse graph causal language model.
+"""GeoLogNet: recurrent sparse propagation and causal language modeling.
+
+``RecurrentPropagationFramework`` is the reusable execution foundation: shared
+GLN computation, address-only routing, learned control, persistent workspaces,
+backtracking and bounded runs. ``IterativeProofReasoner`` supplies the structured
+logic adapter, with full-run and stepped/session APIs using that same executor.
+The causal-LM classes below retain their existing checkpoints and call contracts.
 
 Used the way any causal LM from ``transformers`` is used::
 
@@ -31,6 +37,12 @@ from .modeling_geolognet import CausalLMOutput, GeoLogNetForCausalLM, NeuronClus
 from .neural_memory import MemoryRead, NeuralBank, NeuralMemory
 from .discrete_propagation import DiscreteCache, DiscreteTrace, HardState
 from .transformer_router import TransformerRouter
+from .proof_cooperation import (ProofConfig, ProofFact, ProofResult, SparseProofReasoner,
+                                GLNProofKernel, AddressOnlyTransformer)
+from .iterative_propagation import IterativeProofConfig, IterativeProofReasoner
+from .propagation_framework import (ControlDecision, PropagationAction, PropagationAdapter,
+    PropagationBudget, PropagationProposal, PropagationSession, PropagationTrace,
+    PropagationWorkspace, RecurrentPropagationFramework)
 
 __all__ = [
     "SparseGraphConfig",
@@ -44,6 +56,23 @@ __all__ = [
     "DiscreteTrace",
     "HardState",
     "TransformerRouter",
+    "ProofConfig",
+    "ProofFact",
+    "ProofResult",
+    "SparseProofReasoner",
+    "GLNProofKernel",
+    "AddressOnlyTransformer",
+    "IterativeProofConfig",
+    "IterativeProofReasoner",
+    "RecurrentPropagationFramework",
+    "PropagationAction",
+    "PropagationAdapter",
+    "PropagationBudget",
+    "PropagationWorkspace",
+    "PropagationSession",
+    "PropagationTrace",
+    "PropagationProposal",
+    "ControlDecision",
     "ReasoningWorkspace",
     "GenerationConfig",
     "GenerationOutput",

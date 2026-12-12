@@ -1,12 +1,36 @@
 # GeoLogNet
 
-> **当前协作模式：** 新建离散模型默认由[Transformer 全权控制路由](docs/transformer-cooperation-20261209.md)，GLN 执行稀疏神经消息与状态更新。使用 `propagation_architecture="discrete", discrete_router="transformer"`；旧检查点保留原策略。正式通用控制器已接入训练和缓存生成，尚无训练后的能力结论。
+GeoLogNet 的强逻辑路径以 **共享参数的多轮稀疏传播** 为基础：GLN 产生中间状态并决定继续、回退或完成；Transformer 只提供整数地址。轮次随问题变化，计算预算耗尽时返回未完成。
 
-> **离散方案已有可运行参考实现：** 设置 `propagation_architecture="discrete"`。包含硬地址路由、离散控制、多轮神经传播及训练入口；新路径不使用历史 Q/K/V 或注意力加权读出。见[使用与实现报告](docs/discrete-propagation-implementation.md)、[架构方案](docs/sparse-neural-propagation-plan.md)及[训练方案](docs/discrete-routing-training.md)。默认 `legacy` 保留现有模型；固定主干备选已撤回。新架构尚无训练后的能力结论。
+[基础框架与接口](docs/propagation-framework.md) · [多轮传播实验](docs/iterative-propagation-20261212.md) · [GLN/Transformer 职责边界](docs/proof-cooperation-20261212.md)
 
-> **形式化小模型实验：** [等式传递训练与泛化测试](docs/equality-experiment-20261209.md)。已完成两种任务、各 3 个种子的训练；自主判断约 50%，端点补全在未训练变量上约 16.7%。教师路径下的补全高分只作读取/复制诊断，当前未证明自主推理成功。
+`RecurrentPropagationFramework` 是与具体任务无关的执行底座；`IterativeProofReasoner` 是当前的形式化事实适配器。完整运行、单轮运行、暂停续跑和快照分支都经过同一个执行器。扩展事实表示或增加逻辑规则时，不需要重写预算、工作区、回退和去重流程。
 
-> **辅助路由实验：** [2,403 参数 Transformer 路由器](docs/equality-route-helper-20261209.md)已训练并接入旧 GLN。在带精确符号描述的形式化两跳测试中，未训练变量的端点补全提高到 100%；有明确的输入先验、额外训练/索引成本与深度限制，尚非自然语言能力结论。
+```python
+from geolognet import IterativeProofConfig, IterativeProofReasoner, ProofFact
+
+# 随机初始化仅演示接口；推理能力需要训练权重。
+model = IterativeProofReasoner(IterativeProofConfig()).eval()
+session = model.start_reasoning(
+    [ProofFact(0, 1, 1), ProofFact(1, 2, 1)],
+    ProofFact(0, 2, 1),
+)
+model.advance_reasoning(session, rounds=1)
+result = model.run_reasoning(session)  # 从当前轮继续，预算不会重置
+print(result.status, result.trace.rounds)
+```
+
+当前适配器支持结构化等式和有向关系；固定字母 ID、重命名等变特征和显式控制监督都是输入先验。三个训练种子通过了 1,280 道固定形式化题，包含二十跳与分叉死路；这不代表 AND/OR、量词或一般强逻辑已经解决。权重和完整训练输出保存在本地 `outputs/`，源码中提供复现工具。
+
+| 实验记录 | 范围与结果 |
+|---|---|
+| [自适应多轮执行](docs/iterative-propagation-20261212.md) | GLN 学习继续/回退/完成，Transformer 仍只选址 |
+| [结构化神经证明](docs/proof-cooperation-20261212.md) | 单步计算、完整事实节点、证明来源及职责消融 |
+| [四类逻辑压力测试](docs/strong-logic-transformer-20261209.md) | 原 token 模式约 50.46%，保留失败分析 |
+| [旧协作控制器](docs/transformer-cooperation-20261209.md) | token 模型的全动作控制器，保留检查点兼容 |
+| [离散传播方案](docs/sparse-neural-propagation-plan.md) | 初始设计、硬预算与旧路径记录 |
+
+## Compatible causal language model
 
 A sparse graph causal language model in PyTorch. It keeps the usual causal-LM contract —
 `input_ids` in, logits out — but replaces full self-attention with bounded sparse

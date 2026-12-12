@@ -1,0 +1,625 @@
+{
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "parameters": {
+    "gln": 16582,
+    "router": 675
+  },
+  "local_training_examples": {
+    "fixed_gln_unique": 64,
+    "varied_transition": 102400,
+    "varied_judgment": 102400,
+    "router_actions": 102400
+  },
+  "model_variant": "Structured formal GLN kernel plus address-only Transformer; NOT the old token LM weights.",
+  "contract": "Transformer receives only current lookup identity and local incidence descriptors. Only integer address crosses into GLN.",
+  "caveat": "Fixed formal alphabet, rename-equivariant weights and complete fact parsing. not_proved is not a certified negative.",
+  "runs": [
+    {
+      "seed": 0,
+      "source": "outputs\\proof-cooperation-main-0\\report-0.json",
+      "config": {
+        "symbols": 26,
+        "gln_width": 32,
+        "message_rounds": 2,
+        "router_width": 8,
+        "router_heads": 2,
+        "router_layers": 1,
+        "max_reads": 12,
+        "max_route_actions": 96
+      },
+      "stage_results": {
+        "fixed_gln": {
+          "loss": 0.0008306537638418376,
+          "applicability": 1.0,
+          "subject": 1.0,
+          "object": 1.0,
+          "judgment": 1.0
+        },
+        "gln_validation": {
+          "loss": 0.00020393957674968988,
+          "applicability": 1.0,
+          "subject": 1.0,
+          "object": 1.0,
+          "judgment": 1.0
+        }
+      },
+      "history": [
+        {
+          "stage": "varied_gln",
+          "step": 1,
+          "loss": 0.11698054522275925,
+          "applicability": 0.984375,
+          "subject": 1.0,
+          "object": 1.0,
+          "judgment": 1.0
+        },
+        {
+          "stage": "varied_gln",
+          "step": 101,
+          "loss": 0.0007241036510095,
+          "applicability": 1.0,
+          "subject": 1.0,
+          "object": 1.0,
+          "judgment": 1.0
+        },
+        {
+          "stage": "varied_gln",
+          "step": 201,
+          "loss": 0.0005169376381672919,
+          "applicability": 1.0,
+          "subject": 1.0,
+          "object": 1.0,
+          "judgment": 1.0
+        },
+        {
+          "stage": "varied_gln",
+          "step": 301,
+          "loss": 0.000426129117840901,
+          "applicability": 1.0,
+          "subject": 1.0,
+          "object": 1.0,
+          "judgment": 1.0
+        },
+        {
+          "stage": "varied_gln",
+          "step": 401,
+          "loss": 0.00031659993692301214,
+          "applicability": 1.0,
+          "subject": 1.0,
+          "object": 1.0,
+          "judgment": 1.0
+        },
+        {
+          "stage": "varied_gln",
+          "step": 501,
+          "loss": 0.0003034184919670224,
+          "applicability": 1.0,
+          "subject": 1.0,
+          "object": 1.0,
+          "judgment": 1.0
+        },
+        {
+          "stage": "varied_gln",
+          "step": 601,
+          "loss": 0.00024535125703550875,
+          "applicability": 1.0,
+          "subject": 1.0,
+          "object": 1.0,
+          "judgment": 1.0
+        },
+        {
+          "stage": "varied_gln",
+          "step": 701,
+          "loss": 0.00020252331160008907,
+          "applicability": 1.0,
+          "subject": 1.0,
+          "object": 1.0,
+          "judgment": 1.0
+        },
+        {
+          "stage": "varied_gln",
+          "step": 800,
+          "loss": 0.00019034455181099474,
+          "applicability": 1.0,
+          "subject": 1.0,
+          "object": 1.0,
+          "judgment": 1.0
+        },
+        {
+          "stage": "address_router",
+          "step": 1,
+          "loss": 0.9200885891914368,
+          "accuracy": 0.5078125
+        },
+        {
+          "stage": "address_router",
+          "step": 201,
+          "loss": 0.015387563966214657,
+          "accuracy": 1.0
+        },
+        {
+          "stage": "address_router",
+          "step": 401,
+          "loss": 0.004119505174458027,
+          "accuracy": 1.0
+        },
+        {
+          "stage": "address_router",
+          "step": 601,
+          "loss": 0.0018793896306306124,
+          "accuracy": 1.0
+        },
+        {
+          "stage": "address_router",
+          "step": 800,
+          "loss": 0.0010681664571166039,
+          "accuracy": 1.0
+        }
+      ],
+      "gln_training_seconds": 22.493019600005937,
+      "total_training_seconds": 58.84984010000335
+    },
+    {
+      "seed": 1,
+      "source": "outputs\\proof-cooperation-main-1\\report-1.json",
+      "config": {
+        "symbols": 26,
+        "gln_width": 32,
+        "message_rounds": 2,
+        "router_width": 8,
+        "router_heads": 2,
+        "router_layers": 1,
+        "max_reads": 12,
+        "max_route_actions": 96
+      },
+      "stage_results": {
+        "fixed_gln": {
+          "loss": 0.0008188463980332017,
+          "applicability": 1.0,
+          "subject": 1.0,
+          "object": 1.0,
+          "judgment": 1.0
+        },
+        "gln_validation": {
+          "loss": 0.00017925114661920816,
+          "applicability": 1.0,
+          "subject": 1.0,
+          "object": 1.0,
+          "judgment": 1.0
+        }
+      },
+      "history": [
+        {
+          "stage": "varied_gln",
+          "step": 1,
+          "loss": 0.0008586946642026305,
+          "applicability": 1.0,
+          "subject": 1.0,
+          "object": 1.0,
+          "judgment": 1.0
+        },
+        {
+          "stage": "varied_gln",
+          "step": 101,
+          "loss": 0.0009779362007975578,
+          "applicability": 1.0,
+          "subject": 1.0,
+          "object": 1.0,
+          "judgment": 1.0
+        },
+        {
+          "stage": "varied_gln",
+          "step": 201,
+          "loss": 0.0005190054071135819,
+          "applicability": 1.0,
+          "subject": 1.0,
+          "object": 1.0,
+          "judgment": 1.0
+        },
+        {
+          "stage": "varied_gln",
+          "step": 301,
+          "loss": 0.0003953150298912078,
+          "applicability": 1.0,
+          "subject": 1.0,
+          "object": 1.0,
+          "judgment": 1.0
+        },
+        {
+          "stage": "varied_gln",
+          "step": 401,
+          "loss": 0.00032984933932311833,
+          "applicability": 1.0,
+          "subject": 1.0,
+          "object": 1.0,
+          "judgment": 1.0
+        },
+        {
+          "stage": "varied_gln",
+          "step": 501,
+          "loss": 0.00025571149308234453,
+          "applicability": 1.0,
+          "subject": 1.0,
+          "object": 1.0,
+          "judgment": 1.0
+        },
+        {
+          "stage": "varied_gln",
+          "step": 601,
+          "loss": 0.00023560684348922223,
+          "applicability": 1.0,
+          "subject": 1.0,
+          "object": 1.0,
+          "judgment": 1.0
+        },
+        {
+          "stage": "varied_gln",
+          "step": 701,
+          "loss": 0.00018316309433430433,
+          "applicability": 1.0,
+          "subject": 1.0,
+          "object": 1.0,
+          "judgment": 1.0
+        },
+        {
+          "stage": "varied_gln",
+          "step": 800,
+          "loss": 0.0001669136981945485,
+          "applicability": 1.0,
+          "subject": 1.0,
+          "object": 1.0,
+          "judgment": 1.0
+        },
+        {
+          "stage": "address_router",
+          "step": 1,
+          "loss": 1.2007766962051392,
+          "accuracy": 0.2421875
+        },
+        {
+          "stage": "address_router",
+          "step": 201,
+          "loss": 0.031940020620822906,
+          "accuracy": 1.0
+        },
+        {
+          "stage": "address_router",
+          "step": 401,
+          "loss": 0.007194268982857466,
+          "accuracy": 1.0
+        },
+        {
+          "stage": "address_router",
+          "step": 601,
+          "loss": 0.003233852330595255,
+          "accuracy": 1.0
+        },
+        {
+          "stage": "address_router",
+          "step": 800,
+          "loss": 0.0016777936834841967,
+          "accuracy": 1.0
+        }
+      ],
+      "gln_training_seconds": 26.28039490000083,
+      "total_training_seconds": 64.36587439999857
+    },
+    {
+      "seed": 2,
+      "source": "outputs\\proof-cooperation-main-2\\report-2.json",
+      "config": {
+        "symbols": 26,
+        "gln_width": 32,
+        "message_rounds": 2,
+        "router_width": 8,
+        "router_heads": 2,
+        "router_layers": 1,
+        "max_reads": 12,
+        "max_route_actions": 96
+      },
+      "stage_results": {
+        "fixed_gln": {
+          "loss": 0.0006380408303812146,
+          "applicability": 1.0,
+          "subject": 1.0,
+          "object": 1.0,
+          "judgment": 1.0
+        },
+        "gln_validation": {
+          "loss": 0.00017244146147277206,
+          "applicability": 1.0,
+          "subject": 1.0,
+          "object": 1.0,
+          "judgment": 1.0
+        }
+      },
+      "history": [
+        {
+          "stage": "varied_gln",
+          "step": 1,
+          "loss": 0.004671286791563034,
+          "applicability": 1.0,
+          "subject": 1.0,
+          "object": 1.0,
+          "judgment": 1.0
+        },
+        {
+          "stage": "varied_gln",
+          "step": 101,
+          "loss": 0.000697942276019603,
+          "applicability": 1.0,
+          "subject": 1.0,
+          "object": 1.0,
+          "judgment": 1.0
+        },
+        {
+          "stage": "varied_gln",
+          "step": 201,
+          "loss": 0.00037402217276394367,
+          "applicability": 1.0,
+          "subject": 1.0,
+          "object": 1.0,
+          "judgment": 1.0
+        },
+        {
+          "stage": "varied_gln",
+          "step": 301,
+          "loss": 0.0002971078793052584,
+          "applicability": 1.0,
+          "subject": 1.0,
+          "object": 1.0,
+          "judgment": 1.0
+        },
+        {
+          "stage": "varied_gln",
+          "step": 401,
+          "loss": 0.00032326256041415036,
+          "applicability": 1.0,
+          "subject": 1.0,
+          "object": 1.0,
+          "judgment": 1.0
+        },
+        {
+          "stage": "varied_gln",
+          "step": 501,
+          "loss": 0.00023285059432964772,
+          "applicability": 1.0,
+          "subject": 1.0,
+          "object": 1.0,
+          "judgment": 1.0
+        },
+        {
+          "stage": "varied_gln",
+          "step": 601,
+          "loss": 0.00020568289619404823,
+          "applicability": 1.0,
+          "subject": 1.0,
+          "object": 1.0,
+          "judgment": 1.0
+        },
+        {
+          "stage": "varied_gln",
+          "step": 701,
+          "loss": 0.0001746328198350966,
+          "applicability": 1.0,
+          "subject": 1.0,
+          "object": 1.0,
+          "judgment": 1.0
+        },
+        {
+          "stage": "varied_gln",
+          "step": 800,
+          "loss": 0.00017201500304508954,
+          "applicability": 1.0,
+          "subject": 1.0,
+          "object": 1.0,
+          "judgment": 1.0
+        },
+        {
+          "stage": "address_router",
+          "step": 1,
+          "loss": 0.9902116656303406,
+          "accuracy": 0.2578125
+        },
+        {
+          "stage": "address_router",
+          "step": 201,
+          "loss": 0.013101339340209961,
+          "accuracy": 1.0
+        },
+        {
+          "stage": "address_router",
+          "step": 401,
+          "loss": 0.0036925128661096096,
+          "accuracy": 1.0
+        },
+        {
+          "stage": "address_router",
+          "step": 601,
+          "loss": 0.0017792346188798547,
+          "accuracy": 1.0
+        },
+        {
+          "stage": "address_router",
+          "step": 800,
+          "loss": 0.0010516124311834574,
+          "accuracy": 1.0
+        }
+      ],
+      "gln_training_seconds": 26.296920200002205,
+      "total_training_seconds": 64.37386159999733
+    }
+  ],
+  "groups": {
+    "equality/new_combinations": {
+      "n_per_seed": 64,
+      "accuracy": 1.0,
+      "positive_recall": 1.0,
+      "false_proof_rate": 0.0,
+      "strict_success": 1.0,
+      "budget_exhausted_total": 0,
+      "mean_fact_reads": 1.6875,
+      "mean_route_actions": 3.375
+    },
+    "equality/unseen_symbols": {
+      "n_per_seed": 64,
+      "accuracy": 1.0,
+      "positive_recall": 1.0,
+      "false_proof_rate": 0.0,
+      "strict_success": 1.0,
+      "budget_exhausted_total": 0,
+      "mean_fact_reads": 1.796875,
+      "mean_route_actions": 3.515625
+    },
+    "equality/chain_4": {
+      "n_per_seed": 64,
+      "accuracy": 1.0,
+      "positive_recall": 1.0,
+      "false_proof_rate": 0.0,
+      "strict_success": 1.0,
+      "budget_exhausted_total": 0,
+      "mean_fact_reads": 3.015625,
+      "mean_route_actions": 7.78125
+    },
+    "equality/chain_6": {
+      "n_per_seed": 64,
+      "accuracy": 1.0,
+      "positive_recall": 1.0,
+      "false_proof_rate": 0.0,
+      "strict_success": 1.0,
+      "budget_exhausted_total": 0,
+      "mean_fact_reads": 4.59375,
+      "mean_route_actions": 13.609375
+    },
+    "equality/distractors_8": {
+      "n_per_seed": 64,
+      "accuracy": 1.0,
+      "positive_recall": 1.0,
+      "false_proof_rate": 0.0,
+      "strict_success": 1.0,
+      "budget_exhausted_total": 0,
+      "mean_fact_reads": 3.59375,
+      "mean_route_actions": 12.765625
+    },
+    "equality/cycles": {
+      "n_per_seed": 64,
+      "accuracy": 1.0,
+      "positive_recall": 1.0,
+      "false_proof_rate": 0.0,
+      "strict_success": 1.0,
+      "budget_exhausted_total": 0,
+      "mean_fact_reads": 2.2447916666666665,
+      "mean_route_actions": 4.989583333333333
+    },
+    "directed/new_combinations": {
+      "n_per_seed": 64,
+      "accuracy": 1.0,
+      "positive_recall": 1.0,
+      "false_proof_rate": 0.0,
+      "strict_success": 1.0,
+      "budget_exhausted_total": 0,
+      "mean_fact_reads": 2.0,
+      "mean_route_actions": 3.78125
+    },
+    "directed/unseen_symbols": {
+      "n_per_seed": 64,
+      "accuracy": 1.0,
+      "positive_recall": 1.0,
+      "false_proof_rate": 0.0,
+      "strict_success": 1.0,
+      "budget_exhausted_total": 0,
+      "mean_fact_reads": 2.0,
+      "mean_route_actions": 3.890625
+    },
+    "directed/chain_4": {
+      "n_per_seed": 64,
+      "accuracy": 1.0,
+      "positive_recall": 1.0,
+      "false_proof_rate": 0.0,
+      "strict_success": 1.0,
+      "budget_exhausted_total": 0,
+      "mean_fact_reads": 4.0,
+      "mean_route_actions": 10.09375
+    },
+    "directed/chain_6": {
+      "n_per_seed": 64,
+      "accuracy": 1.0,
+      "positive_recall": 1.0,
+      "false_proof_rate": 0.0,
+      "strict_success": 1.0,
+      "budget_exhausted_total": 0,
+      "mean_fact_reads": 6.0,
+      "mean_route_actions": 17.609375
+    },
+    "directed/distractors_8": {
+      "n_per_seed": 64,
+      "accuracy": 1.0,
+      "positive_recall": 1.0,
+      "false_proof_rate": 0.0,
+      "strict_success": 1.0,
+      "budget_exhausted_total": 0,
+      "mean_fact_reads": 2.0,
+      "mean_route_actions": 7.359375
+    },
+    "directed/cycles": {
+      "n_per_seed": 64,
+      "accuracy": 1.0,
+      "positive_recall": 1.0,
+      "false_proof_rate": 0.0,
+      "strict_success": 1.0,
+      "budget_exhausted_total": 0,
+      "mean_fact_reads": 2.75,
+      "mean_route_actions": 6.0
+    },
+    "directed/reverse": {
+      "n_per_seed": 64,
+      "accuracy": 1.0,
+      "positive_recall": 1.0,
+      "false_proof_rate": 0.0,
+      "strict_success": 1.0,
+      "budget_exhausted_total": 0,
+      "mean_fact_reads": 1.5,
+      "mean_route_actions": 3.109375
+    },
+    "directed/incoming_distractor": {
+      "n_per_seed": 64,
+      "accuracy": 1.0,
+      "positive_recall": 1.0,
+      "false_proof_rate": 0.0,
+      "strict_success": 1.0,
+      "budget_exhausted_total": 0,
+      "mean_fact_reads": 2.5260416666666665,
+      "mean_route_actions": 4.708333333333333
+    }
+  },
+  "diagnostics": {
+    "random_routes": {
+      "equality/new_combinations": {
+        "accuracy": 0.5625,
+        "positive_recall": 0.125,
+        "false_proof_rate": 0.0
+      },
+      "directed/new_combinations": {
+        "accuracy": 0.5,
+        "positive_recall": 0.0,
+        "false_proof_rate": 0.0
+      }
+    },
+    "disabled_gln": {
+      "equality/new_combinations": {
+        "accuracy": 0.5,
+        "positive_recall": 0.0,
+        "false_proof_rate": 0.0
+      },
+      "directed/new_combinations": {
+        "accuracy": 0.5,
+        "positive_recall": 0.0,
+        "false_proof_rate": 0.0
+      }
+    }
+  }
+}

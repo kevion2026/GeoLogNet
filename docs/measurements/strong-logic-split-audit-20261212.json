@@ -1,0 +1,335 @@
+{
+  "note": "Partition uses sampled variable tuples; equality/directed include an unused sampled guard. Exact prompt overlap and visible-variable overlaps are audited separately.",
+  "seeds": {
+    "0": {
+      "equality/new_combinations": {
+        "same_prompt": 0,
+        "same_visible_variable_set": 0
+      },
+      "equality/unseen_symbols": {
+        "same_prompt": 0,
+        "same_visible_variable_set": 0
+      },
+      "equality/chain_3": {
+        "same_prompt": 0,
+        "same_visible_variable_set": 0
+      },
+      "equality/chain_4": {
+        "same_prompt": 0,
+        "same_visible_variable_set": 0
+      },
+      "equality/distractors_4": {
+        "same_prompt": 0,
+        "same_visible_variable_set": 0
+      },
+      "equality/cycles": {
+        "same_prompt": 0,
+        "same_visible_variable_set": 0
+      },
+      "directed/new_combinations": {
+        "same_prompt": 0,
+        "same_visible_variable_set": 0
+      },
+      "directed/unseen_symbols": {
+        "same_prompt": 0,
+        "same_visible_variable_set": 0
+      },
+      "directed/chain_3": {
+        "same_prompt": 0,
+        "same_visible_variable_set": 0
+      },
+      "directed/chain_4": {
+        "same_prompt": 0,
+        "same_visible_variable_set": 0
+      },
+      "directed/distractors_4": {
+        "same_prompt": 0,
+        "same_visible_variable_set": 0
+      },
+      "directed/cycles": {
+        "same_prompt": 0,
+        "same_visible_variable_set": 0
+      },
+      "and/new_combinations": {
+        "same_prompt": 0,
+        "same_visible_variable_set": 0
+      },
+      "and/unseen_symbols": {
+        "same_prompt": 0,
+        "same_visible_variable_set": 0
+      },
+      "and/chain_3": {
+        "same_prompt": 0,
+        "same_visible_variable_set": 0
+      },
+      "and/chain_4": {
+        "same_prompt": 0,
+        "same_visible_variable_set": 0
+      },
+      "and/distractors_4": {
+        "same_prompt": 0,
+        "same_visible_variable_set": 0
+      },
+      "and/cycles": {
+        "same_prompt": 0,
+        "same_visible_variable_set": 0
+      },
+      "or/new_combinations": {
+        "same_prompt": 0,
+        "same_visible_variable_set": 0
+      },
+      "or/unseen_symbols": {
+        "same_prompt": 0,
+        "same_visible_variable_set": 0
+      },
+      "or/chain_3": {
+        "same_prompt": 0,
+        "same_visible_variable_set": 0
+      },
+      "or/chain_4": {
+        "same_prompt": 0,
+        "same_visible_variable_set": 0
+      },
+      "or/distractors_4": {
+        "same_prompt": 0,
+        "same_visible_variable_set": 0
+      },
+      "or/cycles": {
+        "same_prompt": 0,
+        "same_visible_variable_set": 0
+      },
+      "directed/reverse": {
+        "same_prompt": 0,
+        "same_visible_variable_set": 0
+      },
+      "and/missing_premise": {
+        "same_prompt": 0,
+        "same_visible_variable_set": 0
+      },
+      "or/missing_premise": {
+        "same_prompt": 0,
+        "same_visible_variable_set": 0
+      }
+    },
+    "1": {
+      "equality/new_combinations": {
+        "same_prompt": 0,
+        "same_visible_variable_set": 0
+      },
+      "equality/unseen_symbols": {
+        "same_prompt": 0,
+        "same_visible_variable_set": 0
+      },
+      "equality/chain_3": {
+        "same_prompt": 0,
+        "same_visible_variable_set": 0
+      },
+      "equality/chain_4": {
+        "same_prompt": 0,
+        "same_visible_variable_set": 0
+      },
+      "equality/distractors_4": {
+        "same_prompt": 0,
+        "same_visible_variable_set": 1
+      },
+      "equality/cycles": {
+        "same_prompt": 0,
+        "same_visible_variable_set": 1
+      },
+      "directed/new_combinations": {
+        "same_prompt": 0,
+        "same_visible_variable_set": 0
+      },
+      "directed/unseen_symbols": {
+        "same_prompt": 0,
+        "same_visible_variable_set": 0
+      },
+      "directed/chain_3": {
+        "same_prompt": 0,
+        "same_visible_variable_set": 0
+      },
+      "directed/chain_4": {
+        "same_prompt": 0,
+        "same_visible_variable_set": 0
+      },
+      "directed/distractors_4": {
+        "same_prompt": 0,
+        "same_visible_variable_set": 0
+      },
+      "directed/cycles": {
+        "same_prompt": 0,
+        "same_visible_variable_set": 0
+      },
+      "and/new_combinations": {
+        "same_prompt": 0,
+        "same_visible_variable_set": 0
+      },
+      "and/unseen_symbols": {
+        "same_prompt": 0,
+        "same_visible_variable_set": 0
+      },
+      "and/chain_3": {
+        "same_prompt": 0,
+        "same_visible_variable_set": 0
+      },
+      "and/chain_4": {
+        "same_prompt": 0,
+        "same_visible_variable_set": 0
+      },
+      "and/distractors_4": {
+        "same_prompt": 0,
+        "same_visible_variable_set": 0
+      },
+      "and/cycles": {
+        "same_prompt": 0,
+        "same_visible_variable_set": 0
+      },
+      "or/new_combinations": {
+        "same_prompt": 0,
+        "same_visible_variable_set": 0
+      },
+      "or/unseen_symbols": {
+        "same_prompt": 0,
+        "same_visible_variable_set": 0
+      },
+      "or/chain_3": {
+        "same_prompt": 0,
+        "same_visible_variable_set": 0
+      },
+      "or/chain_4": {
+        "same_prompt": 0,
+        "same_visible_variable_set": 0
+      },
+      "or/distractors_4": {
+        "same_prompt": 0,
+        "same_visible_variable_set": 0
+      },
+      "or/cycles": {
+        "same_prompt": 0,
+        "same_visible_variable_set": 0
+      },
+      "directed/reverse": {
+        "same_prompt": 0,
+        "same_visible_variable_set": 0
+      },
+      "and/missing_premise": {
+        "same_prompt": 0,
+        "same_visible_variable_set": 0
+      },
+      "or/missing_premise": {
+        "same_prompt": 0,
+        "same_visible_variable_set": 0
+      }
+    },
+    "2": {
+      "equality/new_combinations": {
+        "same_prompt": 0,
+        "same_visible_variable_set": 0
+      },
+      "equality/unseen_symbols": {
+        "same_prompt": 0,
+        "same_visible_variable_set": 0
+      },
+      "equality/chain_3": {
+        "same_prompt": 0,
+        "same_visible_variable_set": 0
+      },
+      "equality/chain_4": {
+        "same_prompt": 0,
+        "same_visible_variable_set": 0
+      },
+      "equality/distractors_4": {
+        "same_prompt": 0,
+        "same_visible_variable_set": 0
+      },
+      "equality/cycles": {
+        "same_prompt": 0,
+        "same_visible_variable_set": 1
+      },
+      "directed/new_combinations": {
+        "same_prompt": 0,
+        "same_visible_variable_set": 0
+      },
+      "directed/unseen_symbols": {
+        "same_prompt": 0,
+        "same_visible_variable_set": 0
+      },
+      "directed/chain_3": {
+        "same_prompt": 0,
+        "same_visible_variable_set": 0
+      },
+      "directed/chain_4": {
+        "same_prompt": 0,
+        "same_visible_variable_set": 0
+      },
+      "directed/distractors_4": {
+        "same_prompt": 0,
+        "same_visible_variable_set": 0
+      },
+      "directed/cycles": {
+        "same_prompt": 0,
+        "same_visible_variable_set": 0
+      },
+      "and/new_combinations": {
+        "same_prompt": 0,
+        "same_visible_variable_set": 0
+      },
+      "and/unseen_symbols": {
+        "same_prompt": 0,
+        "same_visible_variable_set": 0
+      },
+      "and/chain_3": {
+        "same_prompt": 0,
+        "same_visible_variable_set": 0
+      },
+      "and/chain_4": {
+        "same_prompt": 0,
+        "same_visible_variable_set": 0
+      },
+      "and/distractors_4": {
+        "same_prompt": 0,
+        "same_visible_variable_set": 0
+      },
+      "and/cycles": {
+        "same_prompt": 0,
+        "same_visible_variable_set": 0
+      },
+      "or/new_combinations": {
+        "same_prompt": 0,
+        "same_visible_variable_set": 0
+      },
+      "or/unseen_symbols": {
+        "same_prompt": 0,
+        "same_visible_variable_set": 0
+      },
+      "or/chain_3": {
+        "same_prompt": 0,
+        "same_visible_variable_set": 0
+      },
+      "or/chain_4": {
+        "same_prompt": 0,
+        "same_visible_variable_set": 0
+      },
+      "or/distractors_4": {
+        "same_prompt": 0,
+        "same_visible_variable_set": 0
+      },
+      "or/cycles": {
+        "same_prompt": 0,
+        "same_visible_variable_set": 0
+      },
+      "directed/reverse": {
+        "same_prompt": 0,
+        "same_visible_variable_set": 1
+      },
+      "and/missing_premise": {
+        "same_prompt": 0,
+        "same_visible_variable_set": 0
+      },
+      "or/missing_premise": {
+        "same_prompt": 0,
+        "same_visible_variable_set": 0
+      }
+    }
+  }
+}
