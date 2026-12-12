@@ -1,6 +1,6 @@
 # 多轮稀疏传播基础框架
 
-状态：标准库执行底座，2026-12-12。代码 `geolognet/propagation_framework.py`；当前强逻辑适配器 `geolognet/iterative_propagation.py`。不再把多轮传播只放在等式实验脚本里；`IterativeProofReasoner.reason()`、逐轮执行和续跑共用这个框架。
+`RecurrentPropagationFramework` 提供任务无关的多轮执行机制，代码位于 `geolognet/propagation_framework.py`。当前形式化推理适配器位于 `geolognet/iterative_propagation.py`，完整推理、逐轮执行和暂停续跑共用这一框架。
 
 核心分工：**GLN 计算状态与控制操作，Transformer 只找整数地址，执行器管理状态和资源。** 多次传播共享同一组神经参数，不按推理深度堆叠独立模型。框架本身不依赖 PyTorch，也不认识字母、等式、token 或真假答案。
 
@@ -20,12 +20,12 @@ flowchart TD
     C -->|继续但预算不足| U[未完成]
 ```
 
-循环、回退、去重和预算在一个执行器中实现；领域适配器不能为完整前向、逐轮执行再分别写一套循环。GLN 选了错误操作时，框架返回可见的 `control_error` 或保留错误输出，不偷偷调用手写求解策略修复。
+循环、回退、去重和预算在一个执行器中实现；领域适配器不能为完整前向、逐轮执行再分别写一套循环。GLN 选了错误操作时，框架返回可见的 `control_error` 或保留错误输出，不执行额外的手写求解回退。
 
 ## 公共组件
 
 | 接口 | 用途 |
-|---|---|
+| --- | --- |
 | `RecurrentPropagationFramework` | `start/step/advance/run` 公共执行入口 |
 | `PropagationBudget` | 整次执行的读取、路由动作、轮数和栈深度上限 |
 | `PropagationAction` | `CONTINUE/FINISH/BACKTRACK/STOP` 四个稳定动作 |
@@ -59,7 +59,7 @@ assert result == same_result
 ```
 
 - `start_reasoning` 创建查询与不可变事实索引，不进行目标判断或推导。
-- `advance_reasoning(session, rounds=k)` 最多再执行 k 轮。用完这次调用的 k 轮后仍可以是 `running`，不会伪装成“未证明”。
+- `advance_reasoning(session, rounds=k)` 最多再执行 k 轮。用完这次调用的 k 轮后仍可以是 `running`，不映射为终止状态。
 - `run_reasoning` 从当前位置执行到模型终止或整次预算耗尽。
 - `reasoning_result` 只接受已结束会话；中途读取最终结论会报错。
 - `reason(facts, query)` 是上述入口的便利封装，仍走同一个执行器。
@@ -81,7 +81,7 @@ assert result == same_result
 ## 领域扩展协议
 
 | 适配方法 | 责任 |
-|---|---|
+| --- | --- |
 | `control(session)` | 由 GLN 返回控制操作，不能放到地址 Transformer |
 | `retrieve(session)` | 预算内返回一个整数地址或无地址 |
 | `validate_address(session, address)` | 验证可见范围及当前工作区候选成员资格 |
@@ -90,7 +90,7 @@ assert result == same_result
 | `commit(session, address, state)` | 追加带因果来源的新节点，返回整数 ID |
 | `state_key(state)` | 为完整语义状态提供可哈希 ID，用于重复工作检测 |
 
-未来增加 AND、绑定、作用域或多前提证明时，应扩展状态、提议、来源和 `state_key`，并训练相应 GLN 操作，复用底层执行循环。不能沿用二元关系的简单状态键后误合并不同上下文，也不能因为框架允许任意状态就宣称领域推理已经学会。
+未来增加 AND、绑定、作用域或多前提证明时，应扩展状态、提议、来源和 `state_key`，并训练相应 GLN 操作，复用底层执行循环。不能沿用二元关系的简单状态键后误合并不同上下文，新增领域能力需要独立的训练与验证。
 
 当前的 `ProofPropagationAdapter` 是首个实际适配器；`IterativeProofConfig` 是其领域/模型配置，基础循环使用独立的 `PropagationBudget`。旧 `SparseProofReasoner` 单工作区模型与 token 因果 LM 继续保留为兼容/对照，旧检查点不被静默改写。
 

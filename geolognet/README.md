@@ -1,6 +1,8 @@
-# GeoLogNet
+# GeoLogNet 因果语言模型 API
 
-A sparse graph causal language model, packaged the way a Transformers model is.
+本文描述兼容的因果语言模型接口。当前循环稀疏推理框架与结构化证明入口见[项目首页](../README.md)和[文档目录](../docs/README.md)。
+
+A sparse graph causal language model with a Transformers-style interface.
 
 GeoLogNet is **not** a Transformer. It keeps the causal-LM contract — `input_ids` in,
 logits out — but replaces full self-attention with bounded sparse propagation, runs
@@ -33,7 +35,7 @@ Only `torch` is required. `safetensors` is optional and used when present.
 ## What makes it different from a Transformer
 
 | | Transformer | GeoLogNet |
-|---|---|---|
+| --- | --- | --- |
 | Long range | full self-attention, O(n²) | sparse propagation over a bounded candidate pool, O(n) |
 | Prompt handling | re-attended at every token | reasoned once, then a context vector seeds the token loop |
 | Long context | the KV cache | recent window + committed leaf blocks + merged parents, read by retrieval |
@@ -60,7 +62,7 @@ legacy = SparseGraphConfig(expert_update="legacy")
 ```
 
 | layout | structure | params (default geometry) | on-disk FP32 |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `independent` | one up/down pair per expert | 105,074,824 | 400.8 MiB |
 | `shared` | one dense shared pair | 14,159,944 | 54.0 MiB |
 | `lowrank` | shared pair + per-expert low-rank adapter | 17,387,656 | 66.3 MiB |
@@ -68,7 +70,7 @@ legacy = SparseGraphConfig(expert_update="legacy")
 Measured on 4 CPU threads at `prompt=1024, decode=32`:
 
 | layout | decode P50 | decode P95 | peak |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `independent` | 3.58 ms | 5.87 ms | 0.721 GiB |
 | `lowrank` | 3.41 ms | 5.14 ms | 0.736 GiB |
 | `shared` | 2.76 ms | 4.73 ms | 0.737 GiB |
@@ -77,7 +79,7 @@ Measured on 4 CPU threads at `prompt=1024, decode=32`:
 difference between `lowrank` and `independent` was not statistically significant
 (600 steps: −0.0285 bpb, 95% CI [−0.0748, +0.0179]; 1500 steps reversed the sign at
 +0.0223, CI [−0.0633, +0.1079]). Choose `lowrank` for the 83% parameter saving, not for
-better language modelling. It is also the honest reading of the data.
+better language modelling. The measurements support this resource trade-off.
 
 ## Sparse propagation chunking
 
@@ -86,7 +88,7 @@ that tensor is 3.00 GiB in FP32 and grows linearly with input length, so it domi
 prefilling memory.
 
 | input length | chunk=0 | chunk=64 | reduction |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | 512 | 1.597 GiB | 0.722 GiB | 54.8% |
 | 1024 | 2.718 GiB | 0.768 GiB | 71.7% |
 | 2048 | 4.878 GiB | 0.901 GiB | 81.5% |
@@ -159,7 +161,7 @@ alone, so an experiment can vary the idea while holding the wording fixed.
 `decode_step()`. Measured on 4 CPU threads at `hidden_size=128, pool_size=128`:
 
 | budget | incremental ms/token | re-encode ms/token | speedup |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | 16 | 4.47 | 10.66 | 2.39× |
 | 32 | 4.17 | 15.02 | 3.60× |
 | 64 | 3.85 | 20.76 | 5.39× |
@@ -294,7 +296,7 @@ that **the idea code measurably moves the logits**, idea selection and exclusion
 appending, bounded candidate selection, generation reproducibility and cutoff reporting,
 save/load equality, and memory eviction keeping every reported position addressable.
 
-## Honest limits
+## Evaluation scope and limitations
 
 * This is the architecture, not a trained model. It produces coherent Chinese only after
   training on a text corpus; an untrained instance emits noise.
@@ -316,7 +318,7 @@ save/load equality, and memory eviction keeping every reported position addressa
   GeoLogNet looks better by 0.30 bpb, but it also costs 3.6× more per training step
   (158 ms vs 44 ms), so that comparison hands it 3.6× the compute. At equal wall clock the
   difference is not significant at either scale tested (0.3M and 1.4–5M parameters), and the
-  Transformer sits on the quality-versus-cost Pareto front. The honest reading is "no
+  Transformer sits on the quality-versus-cost Pareto front. The supported conclusion is "no
   measured difference at this scale", not "better architecture".
 * **Quality evidence is narrow.** The comparison covers one Chinese corpus, 22K training
   tokens, two parameter scales, three seeds and byte-level modelling. There is no evidence
