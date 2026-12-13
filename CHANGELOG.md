@@ -185,12 +185,18 @@ README 徽标、`CONTRIBUTING.md` 与两份报告的计数已按实跑数字同�
   `incoming_sum_rms` plus `state_carried_forward_max_abs` were added, with the docstring pseudocode and the table header
   kept in step. Re-running on the released weights reproduces
   `docs/measurements/route-rewrite-released-20261213.json` digit for digit.
-- **0.2.0 标签的测试徽标偏低 3 项（记录，不修改历史）**：把该标签所在提交单独检出一个干净工作树实跑得
-  `Ran 409, OK (skipped=1)`，而它自带的徽标写的是 `unittest-406 passed`。差因未逐条归因，只确认这条计数不可信。
-  本提交及之后的计数一律取当次实跑值（本轮为 424），`v0.2.0` 保留在它原本的提交上，不重写已提交的历史。
-  **The 0.2.0 badge undercounts by three**: a clean checkout of the tagged commit runs `Ran 409, OK (skipped=1)` while its
-  badge says `unittest-406 passed`. The cause is not attributed line by line; only the figure is untrustworthy. Counts from
-  this commit on are the measured run (424 here), and `v0.2.0` stays on its original commit rather than rewriting history.
+- **`v0.2.0` 标签不含拓扑探针的修正（并更正本文件上一条记录）**：本条第一次写下时称"标签提交实跑 409、徽标 406
+  偏低"，那是 `12904ca` 的数字；`v0.2.0` 实际剥离到 `e2a379c`，其干净检出实跑 **Ran 406, OK (skipped=1)**，与它自带的
+  `unittest-406` 徽标逐位相符，徽标没有错。错的是发布范围：`12904ca` 修掉了拓扑探针的张量配对错误并撤回"学习枢纽"
+  读法，而它不在标签之内，所以 **v0.2.0 的标签页展示的仍是那组已撤回的拓扑数字**，只有 `main` 携带更正。是否把标签
+  前移或另起一个版本由维护者决定；本次推送不改写已公开的标签。
+  **The `v0.2.0` tag does not contain the topology-probe correction, and an earlier note in this file was wrong about the
+  counts**: as first written this entry claimed the tagged commit ran 409 against a 406 badge. That measurement belongs to
+  `12904ca`; the tag peels to `e2a379c`, whose clean checkout runs **Ran 406, OK (skipped=1)** and matches its own
+  `unittest-406` badge digit for digit, so the badge was never wrong. What is wrong is the release scope: `12904ca` fixes the
+  tensor-pairing bug in the topology probe and retracts the learned-hub reading, and it is not reachable from the tag, so
+  **the v0.2.0 tag page still shows the retracted topology figures** while only `main` carries the correction. Whether to
+  advance the tag or cut a new version is the maintainer's call; this push does not rewrite a published tag.
 - **权重新鲜度测试不再依赖删除行为**：`test_newer_weights_file_wins_when_both_formats_are_present` 原先假设
   `save_pretrained` 的旧格式文件删除会静默失败，在本机删除成功时直接 `FileNotFoundError`。改为显式复制一份
   safetensors 制造共存，被测对象回到加载规则本身。
