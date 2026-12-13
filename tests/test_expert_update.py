@@ -93,7 +93,7 @@ class ExpertUpdateTest(unittest.TestCase):
             for update in ("legacy", "gated_rms"):
                 with self.subTest(layout=layout, update=update):
                     model = build(expert_layout=layout, expert_update=update)
-                    with tempfile.TemporaryDirectory() as folder:
+                    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
                         model.save_pretrained(folder)
                         loaded = GeoLogNetForCausalLM.from_pretrained(folder, strict=True)
                     with torch.inference_mode():
@@ -102,7 +102,7 @@ class ExpertUpdateTest(unittest.TestCase):
     def test_old_checkpoint_without_new_fields_keeps_legacy_function(self):
         model = build(expert_update="legacy")
         ids = torch.tensor([[5, 7, 9, 11, 13, 15]])
-        with tempfile.TemporaryDirectory() as folder:
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
             model.save_pretrained(folder)
             path = Path(folder) / "config.json"
             values = json.loads(path.read_text(encoding="utf-8"))

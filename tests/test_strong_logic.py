@@ -108,7 +108,7 @@ class StrongLogicDataTests(unittest.TestCase):
             return argparse.Namespace(output=output, steps=2, batch_size=1, seeds=[0],
                 width=8, router_width=8, blocks=1, lr=.001, action_weight=.3,
                 policy_weight=0., validate_every=2, test_examples=2, checkpoint_every=1, resume=resume)
-        with tempfile.TemporaryDirectory() as directory, contextlib.redirect_stdout(io.StringIO()), \
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as directory, contextlib.redirect_stdout(io.StringIO()), \
                 patch('tools.experiment_strong_logic.evaluate', side_effect=cheap_evaluation):
             full = Path(directory)/'full'
             paused = Path(directory)/'paused'

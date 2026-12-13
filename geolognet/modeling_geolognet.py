@@ -1737,11 +1737,29 @@ class GeoLogNetForCausalLM(nn.Module):
         except ImportError:
             torch.save(state, directory / "pytorch_model.bin")
             alternate = directory / "model.safetensors"
-        # If optional dependencies changed since the previous save, a stale alternate
-        # file must not win from_pretrained's format priority and silently restore old weights.
-        if alternate.is_file():
-            alternate.unlink()
+        # If optional dependencies changed since the previous save, a stale alternate file must not
+        # win from_pretrained's priority and silently restore old weights. Removing it is the tidy
+        # answer, but a filesystem may refuse to honour a delete: Windows reports success while the
+        # removal merely stays pending on a handle held by an antivirus or indexer scan, and some
+        # filtered volumes never remove the entry at all. Correctness therefore cannot rest on the
+        # unlink working, so the loader also prefers the newer of the two files (see from_pretrained)
+        # and this cleanup is best effort.
+        self._drop_stale(alternate)
         return directory
+
+    @staticmethod
+    def _drop_stale(path):
+        """Try to delete a weights file left by a save made under different optional dependencies.
+
+        Failures are swallowed on purpose: the loader's freshness rule already prevents a surviving
+        stale file from being read, and refusing to save would punish users whose filesystem is the
+        reason the file is still there.
+        """
+        try:
+            if path.is_file():
+                path.unlink()
+        except OSError:
+            pass
 
     def tie_weights(self):
         """Re-point the output head at the embedding after loading."""
@@ -1757,11 +1775,22 @@ class GeoLogNetForCausalLM(nn.Module):
         config = SparseGraphConfig.from_pretrained(directory)
         model = cls(config)
         weights = directory / "model.safetensors"
-        if weights.is_file():
+        binary = directory / "pytorch_model.bin"
+        # safetensors is the preferred format, but only when it is the file that was written last.
+        # A save that ran without safetensors installed leaves the older file behind if its removal
+        # does not take effect, and trusting the format over the timestamp would then reload weights
+        # that a later training run had already replaced.
+        if weights.is_file() and binary.is_file() and binary.stat().st_mtime > weights.stat().st_mtime:
+            weights = None
+        if weights is not None and weights.is_file():
             from safetensors.torch import load_file
             state = load_file(str(weights))
         elif (directory / "pytorch_model.bin").is_file():
-            state = torch.load(directory / "pytorch_model.bin", map_location="cpu")
+            # weights_only: a checkpoint is data, not code. Loading a plain torch.save payload
+            # unpickles arbitrary objects, so an untrusted .bin file would execute on load. Every
+            # other from_pretrained in this package already restricts itself to tensors.
+            state = torch.load(directory / "pytorch_model.bin", map_location="cpu",
+                weights_only=True)
         else:
             raise FileNotFoundError(f"no weights found in {directory}")
         missing, unexpected = model.load_state_dict(state, strict=False)

@@ -36,7 +36,7 @@ class HelperTests(unittest.TestCase):
         self.assertLessEqual(len(result.decisions), 4)
         self.assertLessEqual(result.descriptors_read, 8)
         self.assertEqual(result.index_nodes_built, 39)
-        with tempfile.TemporaryDirectory() as directory:
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as directory:
             from pathlib import Path
             self.helper.save(Path(directory))
             loaded = RouteHelper.load(directory)

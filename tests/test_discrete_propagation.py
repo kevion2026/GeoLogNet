@@ -241,7 +241,7 @@ class DiscreteTests(unittest.TestCase):
             self.model.discrete.address_code.weight.add_(0.1)
         with self.assertRaisesRegex(ValueError, 'stale'):
             self.model.decode_step(self.ids[:, 3:4], first.cache)
-        with tempfile.TemporaryDirectory() as folder:
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
             self.model.save_pretrained(folder)
             loaded = GeoLogNetForCausalLM.from_pretrained(folder, strict=True)
             torch.testing.assert_close(self.model(self.ids).logits, loaded(self.ids).logits)

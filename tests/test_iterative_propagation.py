@@ -147,7 +147,7 @@ class IterativePropagationTests(unittest.TestCase):
             torch.testing.assert_close(p,dict(migrated.gln.named_parameters())[name])
         for name,p in base.router.named_parameters():
             torch.testing.assert_close(p,dict(migrated.router.named_parameters())[name])
-        with tempfile.TemporaryDirectory() as directory:
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as directory:
             migrated.save_pretrained(directory)
             loaded=IterativeProofReasoner.from_pretrained(directory)
             for name,p in migrated.named_parameters():

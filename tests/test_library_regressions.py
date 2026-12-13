@@ -1,5 +1,6 @@
 """Boundary cases found during the local library audit (no research checkpoints)."""
 
+import os
 import tempfile
 from pathlib import Path
 import unittest
@@ -145,7 +146,7 @@ class TrainingAndContractTest(unittest.TestCase):
         model.set_input_embeddings(replacement)
         self.assertIs(model.lm_head.weight, replacement.weight)
         ids = torch.tensor([[5, 7, 9]])
-        with tempfile.TemporaryDirectory() as folder:
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
             model.save_pretrained(folder)
             loaded = GeoLogNetForCausalLM.from_pretrained(folder, strict=True)
         with torch.inference_mode():
@@ -155,15 +156,45 @@ class TrainingAndContractTest(unittest.TestCase):
 
     def test_saving_without_optional_dependency_replaces_stale_weights(self):
         model = build()
-        with tempfile.TemporaryDirectory() as folder:
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
             # Simulate the alternate file from a previous safetensors-enabled save.
             stale = Path(folder) / "model.safetensors"
             stale.write_bytes(b"old checkpoint must not win on load")
             with patch.dict("sys.modules", {"safetensors.torch": None}):
                 model.save_pretrained(folder)
-            self.assertFalse(stale.exists())
             loaded = GeoLogNetForCausalLM.from_pretrained(folder, strict=True)
+        # A filesystem may keep the stale entry after a successful-looking unlink (Windows defers the
+        # delete while a scanner holds the file), so the guarantee under test is the loaded weights,
+        # not the directory listing.
         torch.testing.assert_close(model.embedding.weight, loaded.embedding.weight)
+
+    def test_newer_weights_file_wins_when_both_formats_are_present(self):
+        # Model B is the abandoned checkpoint, saved in safetensors; model A is the one retrained and
+        # written as a .bin while the optional dependency is unavailable.
+        old, fresh = build(), build()
+        with torch.no_grad():
+            old.embedding.weight.fill_(0.75)
+            fresh.embedding.weight.fill_(0.25)
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
+            old.save_pretrained(folder)
+            stale = Path(folder) / "model.safetensors"
+            if not stale.is_file():
+                self.skipTest("safetensors is unavailable, so there is no alternate format to age")
+            with patch.dict("sys.modules", {"safetensors.torch": None}):
+                fresh.save_pretrained(folder)
+            binary = Path(folder) / "pytorch_model.bin"
+            self.assertTrue(binary.is_file())
+            # Pin the timestamps explicitly: a save order alone is not enough on a filesystem whose
+            # unlink silently does nothing, and the point of the rule is freshness, not format.
+            mtime = binary.stat().st_mtime
+            os.utime(stale, (mtime - 3600, mtime - 3600))
+            loaded = GeoLogNetForCausalLM.from_pretrained(folder, strict=True)
+            self.assertAlmostEqual(float(loaded.embedding.weight.mean()), 0.25, places=5)
+            # Inverting which file is newer must invert which weights come back.
+            mtime = binary.stat().st_mtime
+            os.utime(stale, (mtime + 3600, mtime + 3600))
+            loaded = GeoLogNetForCausalLM.from_pretrained(folder, strict=True)
+            self.assertAlmostEqual(float(loaded.embedding.weight.mean()), 0.75, places=5)
 
     def test_half_precision_forward_backward_and_cache_are_finite(self):
         ids = torch.tensor([[5, 7, 9, 11, 13, 15]])

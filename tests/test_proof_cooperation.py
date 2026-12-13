@@ -162,7 +162,7 @@ class ProofCooperationTests(unittest.TestCase):
         self.assertTrue(all(p.grad is None for p in self.model.gln.parameters()))
         self.assertTrue(any(p.grad is not None for p in self.model.router.parameters()))
         self.model.eval()
-        with tempfile.TemporaryDirectory() as directory:
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as directory:
             self.model.save_pretrained(directory)
             loaded=SparseProofReasoner.from_pretrained(directory)
             before=self.model.reason([ProofFact(0,1)],ProofFact(0,1))

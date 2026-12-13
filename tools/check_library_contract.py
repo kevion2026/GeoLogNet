@@ -67,7 +67,7 @@ def check_readme_snippets():
     if stats.get("leaves", 0) < 1:
         problems.append("memory recorded no leaves")
 
-    with tempfile.TemporaryDirectory() as folder:
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
         model.save_pretrained(folder)
         reloaded = GeoLogNetForCausalLM.from_pretrained(folder)
         with torch.inference_mode():
@@ -99,10 +99,55 @@ def check_signatures():
     return problems
 
 
+def check_readme_reasoning():
+    """Run the structured-reasoning examples the top-level README shows, as written.
+
+    These snippets are the part of the documentation most likely to drift, because the configuration
+    carries many switches and the released algebra checkpoints must keep loading. The check verifies
+    the surface each example prints — status, trace counters, knowledge — rather than any particular
+    outcome, since an untrained model has no defined answer to give.
+    """
+    from geolognet import (AND_RULE, ATOM, IterativeProofConfig, IterativeProofReasoner,
+        LogicNode, MixedLogicConfig, MixedProofReasoner, ProofFact)
+
+    problems = []
+    model = IterativeProofReasoner(IterativeProofConfig()).eval()
+    session = model.start_reasoning([ProofFact(0, 1, 1), ProofFact(1, 2, 1)], ProofFact(0, 2, 1))
+    model.advance_reasoning(session, rounds=1)
+    session.fork()
+    result = model.run_reasoning(session)
+    if not isinstance(result.status, str) or not result.status:
+        problems.append(f'iterative quickstart status is not a documented string: {result.status!r}')
+    if not isinstance(result.trace.rounds, int) or result.trace.rounds < 0:
+        problems.append('iterative quickstart trace has no readable rounds counter')
+
+    mixed = MixedProofReasoner(MixedLogicConfig()).eval()
+    nodes = (LogicNode(ATOM, (), 0), LogicNode(ATOM, (), 1), LogicNode(AND_RULE, (0, 1), 2))
+    outcome = mixed.run_reasoning(mixed.start_reasoning(nodes, 2))
+    if not isinstance(outcome.status, str) or not outcome.status:
+        problems.append(f'mixed quickstart status is not a documented string: {outcome.status!r}')
+    try:
+        sorted(outcome.knowledge.known)
+    except TypeError:
+        problems.append('mixed quickstart knowledge.known is not sortable, so the README example fails')
+    if not isinstance(outcome.trace.reads, int):
+        problems.append('mixed quickstart trace.reads is not an integer counter')
+
+    shipped = Path('checkpoints/algebra-gln-neuron-routing')
+    if shipped.is_dir():
+        loaded = MixedProofReasoner.from_pretrained(shipped).eval()
+        if loaded.config.route_rounds < 1:
+            problems.append('released routing checkpoint does not carry route_rounds > 0')
+        if not bool(loaded.symbol_values.any()):
+            problems.append('released checkpoint lost its magnitude table on load')
+    return problems
+
+
 def main():
     report = {
         "exports": check_exports(),
         "readme": check_readme_snippets(),
+        "reasoning": check_readme_reasoning(),
         "signatures": check_signatures(),
     }
     failed = {key: value for key, value in report.items() if value}

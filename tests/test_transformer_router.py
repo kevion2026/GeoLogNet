@@ -128,7 +128,7 @@ class CooperationTests(unittest.TestCase):
     def test_save_reload_version_and_generation(self):
         from geolognet import GenerationConfig, generate
         self.model.eval()
-        with tempfile.TemporaryDirectory() as path:
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as path:
             self.model.save_pretrained(path)
             loaded = GeoLogNetForCausalLM.from_pretrained(path, strict=True)
             self.assertEqual(loaded.config.discrete_router, 'transformer')

@@ -82,7 +82,7 @@ class CausalityProbeTest(unittest.TestCase):
             tool.probe(model, length=8)
 
     def test_cli_reports_a_failure_exit_code_for_the_negative_control(self):
-        with tempfile.TemporaryDirectory() as folder:
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
             path = Path(folder) / "nested" / "probe.json"
             stdout = io.StringIO()
             with patch.object(tool, "GeoLogNetForCausalLM", return_value=ProbeModel(late_leak=True)), \
@@ -97,7 +97,7 @@ class CausalityProbeTest(unittest.TestCase):
 
     def test_cli_rejects_incomplete_coverage_even_if_the_recorded_leak_is_zero(self):
         report = {"leak": 0., "changes": [], "coverage_complete": False}
-        with tempfile.TemporaryDirectory() as folder:
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
             path = Path(folder) / "probe.json"
             with patch.object(tool, "GeoLogNetForCausalLM", return_value=ProbeModel()), \
                  patch.object(tool, "probe", return_value=report), \

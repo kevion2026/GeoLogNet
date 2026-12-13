@@ -40,7 +40,7 @@ def build(**changes):
 class ConfigTest(unittest.TestCase):
     def test_config_round_trips_through_json(self):
         config = small()
-        with tempfile.TemporaryDirectory() as folder:
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
             config.save_pretrained(folder)
             loaded = SparseGraphConfig.from_pretrained(folder)
         self.assertEqual(config.to_dict(), loaded.to_dict())
@@ -178,7 +178,7 @@ class DocumentedLimitsTest(unittest.TestCase):
     def test_a_config_carrying_removed_fields_still_loads(self):
         import json
         config = small()
-        with tempfile.TemporaryDirectory() as folder:
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
             config.save_pretrained(folder)
             path = Path(folder) / "config.json"
             values = json.loads(path.read_text(encoding="utf-8"))
@@ -593,14 +593,14 @@ class PersistenceTest(unittest.TestCase):
         model = build()
         ids = torch.randint(2, 256, (1, 18))
         before = model(ids).logits
-        with tempfile.TemporaryDirectory() as folder:
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
             model.save_pretrained(folder)
             reloaded = GeoLogNetForCausalLM.from_pretrained(folder, strict=True)
         self.assertTrue(torch.allclose(before, reloaded(ids).logits, atol=1e-6))
 
     def test_tied_weights_survive_the_round_trip(self):
         model = build()
-        with tempfile.TemporaryDirectory() as folder:
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
             model.save_pretrained(folder)
             reloaded = GeoLogNetForCausalLM.from_pretrained(folder)
         self.assertIs(reloaded.lm_head.weight, reloaded.embedding.weight)
@@ -880,7 +880,7 @@ class BackwardCompatibilityTest(unittest.TestCase):
     def test_config_without_the_new_fields_loads_as_independent(self):
         import json
         config = small()
-        with tempfile.TemporaryDirectory() as folder:
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
             config.save_pretrained(folder)
             path = Path(folder) / "config.json"
             values = json.loads(path.read_text(encoding="utf-8"))
@@ -897,7 +897,7 @@ class BackwardCompatibilityTest(unittest.TestCase):
         torch.manual_seed(0)
         model = build().eval()
         ids = torch.randint(2, 255, (1, 12))
-        with tempfile.TemporaryDirectory() as folder:
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
             model.save_pretrained(folder)
             path = Path(folder) / "config.json"
             values = json.loads(path.read_text(encoding="utf-8"))
@@ -955,7 +955,7 @@ class ExperimentToolingTest(unittest.TestCase):
         model = TransformerForCausalLM(TransformerConfig(
             vocab_size=128, hidden_size=32, layers=2, heads=2, max_position_embeddings=64))
         ids = torch.randint(2, 127, (1, 12))
-        with tempfile.TemporaryDirectory() as folder:
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
             model.save_pretrained(folder)
             reloaded = TransformerForCausalLM.from_pretrained(folder)
         with torch.inference_mode():
@@ -1089,7 +1089,7 @@ class TrainingSignalTest(unittest.TestCase):
     def test_logit_scale_is_a_learnable_parameter_that_is_saved(self):
         model = build()
         self.assertTrue(any(name == "logit_scale" for name, _ in model.named_parameters()))
-        with tempfile.TemporaryDirectory() as folder:
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
             model.save_pretrained(folder)
             reloaded = GeoLogNetForCausalLM.from_pretrained(folder, strict=True)
         self.assertAlmostEqual(float(model.logit_scale), float(reloaded.logit_scale), places=4)

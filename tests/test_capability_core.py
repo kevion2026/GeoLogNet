@@ -245,7 +245,7 @@ class CoreIntegrationTest(unittest.TestCase):
         ids = torch.tensor([[5, 7, 9]])
         for enabled in (False, True):
             model = build(capability_core=enabled)
-            with tempfile.TemporaryDirectory() as folder:
+            with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
                 model.save_pretrained(folder)
                 if not enabled:
                     path = Path(folder) / "config.json"

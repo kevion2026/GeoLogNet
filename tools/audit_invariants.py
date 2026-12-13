@@ -334,7 +334,7 @@ def persistence_sweep():
         torch.manual_seed(0)
         model = GeoLogNetForCausalLM(SparseGraphConfig(**dict(base, expert_layout=layout))).eval()
         ids = torch.randint(2, 63, (1, 12))
-        with tempfile.TemporaryDirectory() as folder:
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
             model.save_pretrained(folder)
             reloaded = GeoLogNetForCausalLM.from_pretrained(folder, strict=True)
         with torch.inference_mode():
