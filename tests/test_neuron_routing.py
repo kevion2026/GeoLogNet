@@ -556,5 +556,81 @@ class RouteWriteRuleTests(unittest.TestCase):
             self.assertTrue(torch.equal(restored.gln(coords, metadata).consequent_logits, before))
 
 
+class SelectionAblationArmTests(unittest.TestCase):
+    """The `shuffle` arm must mispair, not echo.
+
+    Its topology columns are only meaningful if a row never receives its own set. Advancing a walk
+    counter by `rows` did exactly that whenever the measured batch was the same size as the captured
+    reference -- the case `run()` uses for `probe` -- so `shuffle` reported the learned graph, and the
+    published ablation table carried those columns as if they described the mispaired arm.
+    """
+
+    def setUp(self):
+        from tools.ablate_route_selection import set_selection
+        self.set_selection = set_selection
+        self.config = MixedLogicConfig(symbols=6, gln_width=8, message_rounds=1, value_channels=0,
+            route_rounds=2, route_fanout=2)
+        self.model = MixedProofReasoner(self.config).eval()
+
+    def captured_sets(self, count=4):
+        rounds = []
+        for _ in range(self.config.route_rounds):
+            field = torch.zeros(count, self.config.symbols, self.config.symbols, dtype=torch.bool)
+            for row in range(count):
+                field[row, row, (row + 1) % self.config.symbols] = True
+            rounds.append(field)
+        return rounds
+
+    def test_full_batch_call_never_returns_a_rows_own_set(self):
+        sets = self.captured_sets()
+        self.set_selection(self.model, 'shuffle', [], 0, sets)
+        kernel = self.model.gln
+        for step, field in enumerate(sets):
+            keep = kernel.selection(torch.zeros(field.shape), step)
+            self.assertEqual(keep.dtype, torch.bool)
+            self.assertEqual(tuple(keep.shape), tuple(field.shape))
+            self.assertFalse(bool(torch.equal(keep, field)),
+                f'round {step}: the shuffle arm returned the learned sets')
+            own = (keep & field).flatten(1).any(1)
+            self.assertFalse(bool(own.any()),
+                f'round {step}: {int(own.sum())} rows kept their own destination set')
+
+    def test_repeated_measurement_loops_stay_mispaired(self):
+        sets = self.captured_sets()
+        self.set_selection(self.model, 'shuffle', [], 0, sets)
+        kernel = self.model.gln
+        for _ in range(6):
+            for step, field in enumerate(sets):
+                self.assertFalse(bool(torch.equal(kernel.selection(torch.zeros(field.shape), step),
+                    field)), f'loop returned the identity at round {step}')
+
+    def test_single_row_scoring_is_mispaired_too(self):
+        sets = self.captured_sets()
+        self.set_selection(self.model, 'shuffle', [], 0, sets)
+        kernel = self.model.gln
+        seen = []
+        for _ in range(3):
+            keep = kernel.selection(torch.zeros(1, self.config.symbols, self.config.symbols), 0)
+            seen.append(tuple(keep[0].any(1).nonzero().flatten().tolist()))
+        self.assertEqual(len(set(seen)), 3, f'the per-row walk stayed on one reference row: {seen}')
+
+    def test_reference_of_one_row_cannot_mispair(self):
+        field = torch.zeros(1, self.config.symbols, self.config.symbols, dtype=torch.bool)
+        with self.assertRaises(ValueError):
+            self.set_selection(self.model, 'shuffle', [], 0, [field])
+
+    def test_reset_reproduces_the_same_walk(self):
+        sets = self.captured_sets()
+        self.set_selection(self.model, 'shuffle', [], 0, sets)
+        kernel = self.model.gln
+        first = [kernel.selection(torch.zeros(field.shape), step).clone()
+                 for step, field in enumerate(sets)]
+        kernel.selection.reset()
+        again = [kernel.selection(torch.zeros(field.shape), step)
+                 for step, field in enumerate(sets)]
+        self.assertTrue(all(torch.equal(before, after)
+            for before, after in zip(first, again)), 'the mispairing walk is not reproducible')
+
+
 if __name__ == '__main__':
     unittest.main()

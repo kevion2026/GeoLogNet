@@ -267,14 +267,18 @@ incoming_j = Σ_i sigmoid(logits[i,j]) · keep[i,j] · send_i
 
 **6. 测试与检查**
 
-- `tests/test_neuron_routing.py` 现有 **31 项**（13 项初版 + 路由开关与对照臂的 12 项 + 选边干预不变量 1 项 + 写回
-  开关 `RouteWriteRuleTests` 5 项）。
+- `tests/test_neuron_routing.py` 现有 **36 项**（13 项初版 + 路由开关与对照臂的 12 项 + 选边干预不变量 1 项 + 写回
+  开关 `RouteWriteRuleTests` 5 项 + 消融臂正确性 `SelectionAblationArmTests` 5 项）。
+- `tools/ablate_route_selection.py` 的 `shuffle` 臂修掉一个静默恒等 bug：行分配计数器按批大小推进，而探测批恰好
+  就是那 70 条合法训练转移，于是整批调用把每行自己的边集还给了它——已发布表中 `shuffle` 行的两列拓扑指标其实是
+  `learned` 的数。修正后 `train 0.986 → 1.000`、`moved 0 → 1`，其余各臂逐位不变；计数器同时改为每次测量前复位，
+  两次连跑产出字节相同的 JSON。报告 §7.7 已加更正块，测试锁定该臂不再返回恒等分配。
 - 全库临时目录统一 `ignore_cleanup_errors=True`（含 `tools/audit_invariants.py`、`tools/check_library_contract.py`），
   并给 `GeoLogNetForCausalLM.from_pretrained` 的 `.bin` 分支补上 `weights_only=True`（包内其它加载路径已有）。
 - `tests/test_library_regressions.py::test_newer_weights_file_wins_when_both_formats_are_present` 曾在本机
   **依赖文件系统删除是否真的生效**：`save_pretrained` 若能删掉旧格式，测试就在 `os.utime` 处报
   `FileNotFoundError`。现在改为显式复制一份 safetensors 制造"两种格式共存"，被测的是加载规则而不是删除行为。
-- 结果：`python -m unittest discover -s tests -t .` → **Ran 424, OK (skipped=1)**，0 error 0 failure；
+- 结果：`python -m unittest discover -s tests -t .` → **Ran 429, OK (skipped=1)**，0 error 0 failure；
   `tools/check_static` → clean；`tools/check_library_contract` → consistent
   （新增 `reasoning` 区域，实际执行 README 中的推理代码片段与已发布检查点加载）。
 

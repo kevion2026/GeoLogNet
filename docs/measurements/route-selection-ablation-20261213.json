@@ -96,7 +96,7 @@
       "moved": 0
     },
     "shuffle": {
-      "train_acc": 0.986,
+      "train_acc": 1.0,
       "exponent_acc": 0.912,
       "op_acc": 0.333,
       "chain8": 0.792,
@@ -104,8 +104,8 @@
       "destination_jaccard": 0.482,
       "effective_receivers": 7.03,
       "receivers": 14,
-      "answer_accuracy": 0.912,
-      "moved": 0
+      "answer_accuracy": 0.882,
+      "moved": 1
     },
     "random": {
       "train_acc": 0.971,

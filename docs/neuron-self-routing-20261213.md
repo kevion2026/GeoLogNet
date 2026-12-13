@@ -720,9 +720,30 @@ path instead of measuring it.
 | `learned/r0` (no routing block) | 0.824 | 0.333 | 0.971 | 0.667 | 0.912 | — | — | 3 |
 | `none` (every edge deleted) | 0.912 | 0.333 | 1.000 | 0.792 | 1.000 | 1.000 | 1.00 | **0** |
 | `pinned` (one fixed set, same fan-out) | 0.912 | 0.333 | 1.000 | 0.792 | 1.000 | 1.000 | 4.37 | 0 |
-| `shuffle` (each input gets another input's set) | 0.912 | 0.333 | 0.986 | 0.792 | 1.000 | 0.482 | 7.03 | 0 |
+| `shuffle` (each input gets another input's set) | 0.912 | 0.333 | 1.000 | 0.792 | 1.000 | 0.482 | 7.03 | 1 |
 | `random` (untrained set) | 0.824 | 0.167 | 0.971 | 0.667 | 0.941 | 1.000 | 23.66 | 4 |
 | `dense` (every pair kept) | 0.824 | 0.500 | 0.929 | 0.708 | 0.941 | 1.000 | 26.00 | 6 |
+
+> ⚠️ **Correction to the `shuffle` row (same day as §7.8).** The arm was not shuffling. Its row assignment
+> walked a counter advanced by the batch size, and the probe batch is the 70 legal training transitions —
+> exactly the length of the captured reference — so a full-batch call landed on a multiple of that length and
+> handed every row its own edge set: the arm executed the learned graph, verified row by row (70/70 samples
+> returned their own sets in all three rounds). The published row read `train 0.986 / moved 0`; measured with
+> the arm repaired it reads `train 1.000 / moved 1`, and its two topology columns had been the learned arm's
+> numbers. The tool also shared one counter across its four measurement loops, so the same weights could
+> report different cells depending on how many passes ran first; each loop now rewinds, and two consecutive
+> runs of the tool produce a byte-identical JSON. `tools/ablate_route_selection.py` carries the fix and
+> `tests/test_neuron_routing.py::SelectionAblationArmTests` (5 tests) locks it: a full-batch call must not
+> return any row's own set, per-row scoring must keep moving off it, the walk must reproduce after `reset`,
+> and a one-row reference must raise instead of echoing.
+>
+> Two properties of the corrected row matter more than the digits. First, it still matches `learned` on
+> `destination_jaccard` / `effective_receivers` / `receivers` **by construction**: those are batch-level
+> permutation statistics — a column sum, an average over sample pairs, a share of a batch sum — so re-assigning
+> whole sets across rows leaves them invariant. The topology columns are not evidence about pairing and never
+> were; only `moved` and the accuracy columns measure that. Second, the one moved answer is wrong → wrong: held
+> stays 0.912, so (i) survives intact — deleting every edge still moves nothing at all, and genuine mispairing
+> moves one answer out of 34, against 4 for an untrained set and 6 for a dense one.
 
 Five things follow, and the second is the headline of this report.
 
@@ -940,8 +961,9 @@ Accuracy is necessary but not sufficient for a routing claim: an implementation 
 | a frozen checkpoint round-trips with its pinned mask | topology living only in memory, so a reloaded model routes differently |
 
 The three `ReleasedTopologyClaims` assertions run against the shipped weights, so §7 is re-verified on every CI
-run rather than at the time of writing. Full suite: **424 tests, 0 failures, 0 errors** (1 skip; 31 of them
-in `tests/test_neuron_routing.py`), plus `tools/check_static` → clean on the
+run rather than at the time of writing. Full suite: **429 tests, 0 failures, 0 errors** (1 skip; 36 of them
+in `tests/test_neuron_routing.py`, of which 5 are `SelectionAblationArmTests` — see the correction under §7.7,
+which the arm bug made necessary), plus `tools/check_static` → clean on the
 changed files and `tools/check_library_contract` → consistent. The contract checker *executes* the code
 snippets in the README and loads the released checkpoints, which is what caught a documentation error in
 this project's own figures (a probe configuration of 30/25 written where the released model is 26/24).

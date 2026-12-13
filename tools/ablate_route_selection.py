@@ -52,15 +52,27 @@ def set_selection(model: MixedProofReasoner, mode: str, reference: list, seed: i
         return
     if mode == 'shuffle':
         # Scoring runs one transition at a time, so "another input's set" cannot be a roll over the
-        # batch dimension; it has to walk the captured rows in the same order every time.
-        state = {'i': 0}
+        # batch dimension; it has to walk the captured rows in the same order every time. The walk must
+        # also never hand a row its *own* set: advancing the counter by `rows` made a full-batch call --
+        # `rows == len(sets)`, which is exactly how `probe` is invoked here -- land on a multiple of the
+        # reference length and return the identity, so `shuffle`'s topology columns reported the learned
+        # arm. The shift is now always in `1..count-1`, so every row is genuinely mispaired.
+        #   * order-independent. One arm runs four measurement loops (`predictions`, `score`, `chain`,
+        #     `probe`), so one counter shared by them made every published figure depend on how many
+        #     passes happened to run first. `reset` puts each loop back to shift 1.
+        count = max(field.shape[0] for field in learned_sets) if learned_sets else 0
+        if count < 2:
+            raise ValueError('the shuffle arm needs at least two captured rows to mispair against')
+        state = {'shift': 0}
 
-        def mispaired(logits, step=0, sets=learned_sets, state=state):
-            rows, index = logits.shape[0], state['i']
-            state['i'] += rows
+        def mispaired(logits, step=0, sets=learned_sets, state=state, count=count):
             field = sets[step]
-            return torch.stack([field[(index + k) % field.shape[0]] for k in range(rows)]).contiguous()
+            state['shift'] = state['shift'] % max(field.shape[0] - 1, 1) + 1
+            shift = state['shift']
+            return torch.stack([field[(row + shift) % field.shape[0]]
+                                for row in range(logits.shape[0])]).contiguous()
 
+        mispaired.reset = lambda: state.update(shift=0)
         kernel.selection = mispaired
         return
     if mode in ('pinned', 'random'):
@@ -120,14 +132,27 @@ def run(checkpoint: Path, exponents: int, seed: int, held_exponents: int, held_o
     for mode in MODES:
         for rounds in ((published, ) if mode != 'learned' else (published, 2, 1, 0)):
             label = mode if rounds == published else f'{mode}/r{rounds}'
+
+            def rewind(model=model):
+                """Each measurement loop starts the `shuffle` walk from the same place, so a published
+                column never depends on how many loops ran before it."""
+                reset = getattr(model.gln.selection, 'reset', None)
+                if reset is not None:
+                    reset()
+
             model.gln.config.route_rounds = rounds
             set_selection(model, mode, reference, seed, learned_sets)
+            rewind()
             picks = predictions(model, folds['exponent'])
+            rewind()
             numbers = {f'{fold}_acc': score(model, fold_rows, algebra)['conclusion']
                 for fold, fold_rows in folds.items()}
+            rewind()
             numbers['chain8'] = chain(model, algebra, [8], trials, random.Random(seed),
                 exponents, ops)[8]['chain']
+            rewind()
             numbers['applicable'] = legality(model, folds['exponent'])
+            rewind()
             graph = probe(model, coords, metas)[-1] if rounds else None
             for key, field in (('destination_jaccard', 'destination_jaccard'),
                 ('effective_receivers', 'effective_receivers'), ('receivers', 'receivers_batch')):

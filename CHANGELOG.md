@@ -141,20 +141,41 @@ corrections to experiment reports are not versions; they are recorded as ⚠️ 
   **`compare_algebra_routing` gains `--incoming-norms` / `--rewrites` / `--save-arms`**: arm labels carry only the
   non-default segment, and `--save-arms` keeps every cell's checkpoint so a control arm can be probed and ablated after
   the fact instead of only being read out at the end of its own run.
-- **`tests/test_neuron_routing.py` 扩到 31 项**：新增 `RouteWriteRuleTests`（默认值同时关掉两条规则、非法开关组合
-  被拒、归一化只压上下文不动边集、`bounded` 写回限幅且无流量时恒等、`bounded` 检查点往返）。这里**没有**灵敏度阈值
-  断言：随机初始化下把上下文放大 100 倍后 `gru/none` 的对数仍移动 0.61（`outputs/scan-write-transmission-20261213.py`），
-  说明塌缩是训练造成的而非幅值强加的，因此任何取自过载扫描的阈值都不成立。全套因此为 **424 项、0 failure、0 error（1 跳过）**，
-README 徽标、`CONTRIBUTING.md` 与两份报告的计数已按实跑数字同步。
-  **`tests/test_neuron_routing.py` grows to 31 tests**: `RouteWriteRuleTests` covers the defaults keeping both rules off,
+- **`tests/test_neuron_routing.py` 扩到 36 项**：新增 `RouteWriteRuleTests`（默认值同时关掉两条规则、非法开关组合
+  被拒、归一化只压上下文不动边集、`bounded` 写回限幅且无流量时恒等、`bounded` 检查点往返），以及
+  `SelectionAblationArmTests`（`shuffle` 臂整批调用不得返回恒等分配、逐行打分必须持续换集合、`reset` 后游走可复现、
+  参照只有一行时报错）。这里**没有**灵敏度阈值断言：随机初始化下把上下文放大 100 倍后 `gru/none` 的对数仍移动 0.61
+  （`outputs/scan-write-transmission-20261213.py`），说明塌缩是训练造成的而非幅值强加的，因此任何取自过载扫描的阈值
+  都不成立。全套因此为 **429 项、0 failure、0 error（1 跳过）**，README 徽标、`CONTRIBUTING.md` 与两份报告的计数已按
+  实跑数字同步。
+  **`tests/test_neuron_routing.py` grows to 36 tests**: `RouteWriteRuleTests` covers the defaults keeping both rules off,
   invalid switch combinations rejected, a norm bounding the overloaded context without touching the graph, the bounded
-  write capping the move and acting as the identity without traffic, and a bounded checkpoint round-tripping. There is
+  write capping the move and acting as the identity without traffic, and a bounded checkpoint round-tripping;
+  `SelectionAblationArmTests` covers the inference-time ablation arm returning genuine mispairings (never identity on a
+  full-batch call, still moving under per-row scoring, reproducible after `reset`, raising on a one-row reference). There is
   deliberately **no** sensitivity-threshold assertion: at random init a 100x overloaded context still moves the `gru/none`
   logits by 0.61, so the collapse is something training does rather than something magnitude forces, and no threshold
-  derived from that overload would hold. The suite is now **424 tests, 0 failures, 0 errors (1 skip)**, and the README badge,
+  derived from that overload would hold. The suite is now **429 tests, 0 failures, 0 errors (1 skip)**, and the README badge,
   `CONTRIBUTING.md` and both reports' counts carry that measured figure.
 
 ### Fixed / 修复
+
+- **推理期消融的 `shuffle` 臂静默退化为恒等（随 §7.7 一起发布过）**：`set_selection` 的行分配把计数器按 `rows` 推进，
+  而 `run()` 的探测批恰好是那 70 条合法训练转移——与捕获参照同长，于是 `(index + rows) % 70 == index`，整批调用把
+  每行自己的边集还给了它（逐行实测 70/70、三轮全中）。后果是已发布的 `shuffle` 行里 `destination_jaccard /
+  effective_receivers / receivers` **字面上就是 `learned` 的数**，准确率列测的也是恒等分配。修正后
+  `train_acc 0.986 → 1.000`、`moved 0 → 1`，其余各臂逐位不变；计数器另改为每次测量循环前复位，两次连跑产出字节
+  相同的 JSON。**科学结论不变**：那三列是批级置换统计，对整行重排从定义上不可见，因此它们从来不能用作"配对是否
+  承重"的证据，能用的只有 `moved` 与准确率列；删光所有边仍然 0 行答案变化，§7.7(i) 成立。
+  **The `shuffle` arm of the inference-time ablation silently measured the identity (published in §7.7)**: the row
+  assignment advanced a counter by `rows`, and the measured batch was the 70 legal training transitions — the same length
+  as the captured reference — so `(index + rows) % 70 == index` and every row got its own set back, verified row by row.
+  The published arm's `destination_jaccard / effective_receivers / receivers` were therefore literally the `learned`
+  numbers, and its accuracy columns described an identity assignment. Corrected, `train_acc 0.986 → 1.000` and
+  `moved 0 → 1`; every other arm is unchanged, and the walk now rewinds before each measurement loop so two consecutive
+  runs emit a byte-identical JSON. **The finding stands**: those three columns are batch-level permutation statistics and
+  cannot see a re-assignment across rows by construction, so only `moved` and the accuracy columns measure pairing — and
+  deleting every edge still moves zero answers, exactly as §7.7(i) states.
 
 - **对比网格在单种子时不再把差值判成"超出噪声"**：每格只有 1 个种子时极差按定义为 0，于是任何差都会被印成
   `above noise`。`summarise` 现在带上 `seeds`，判定行在任一组不足 2 个种子时输出 `not decidable from one seed`。
