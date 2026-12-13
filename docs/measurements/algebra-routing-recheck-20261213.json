@@ -1,0 +1,550 @@
+{
+ "report": "neuron-self-routing-20261213.md",
+ "section": "6.1",
+ "generated": "2026-12-13",
+ "purpose": "re-measurement of the published paired grid under the committed code",
+ "config": {
+  "exponents": 16,
+  "steps": 6000,
+  "lr": 0.003,
+  "held_exponents": 3,
+  "held_op": "times3",
+  "chain_length": 8,
+  "trials": 20,
+  "gln_width": 48,
+  "message_rounds": 3,
+  "route_fanout": 4,
+  "route_rounds_compared": [
+   0,
+   3
+  ]
+ },
+ "cells": [
+  {
+   "source": "old-driver-20261213.py (stdout)",
+   "seed": 0,
+   "steps": 6000,
+   "route_rounds": 0,
+   "params": 40617,
+   "exponent_acc": 0.824,
+   "held_n": 34,
+   "train_acc": 1.0,
+   "op_acc": 0.167,
+   "chain": 0.65
+  },
+  {
+   "seed": 0,
+   "steps": 6000,
+   "route_rounds": 3,
+   "params": 65594,
+   "trained_pairs": 88,
+   "train_acc": 1.0,
+   "exponent_acc": 0.912,
+   "op_acc": 0.5,
+   "train_legal": 1.0,
+   "exponent_legal": 1.0,
+   "op_legal": 1.0,
+   "held_n": 34,
+   "chain": 0.8,
+   "source": "old-driver-20261213.py (route=3 only), route3-seed0-20261213.json"
+  },
+  {
+   "source": "old-driver-20261213.py (stdout)",
+   "seed": 1,
+   "steps": 6000,
+   "route_rounds": 0,
+   "params": 40617,
+   "exponent_acc": 0.912,
+   "held_n": 34,
+   "train_acc": 1.0,
+   "op_acc": 0.167,
+   "chain": 0.6
+  },
+  {
+   "seed": 1,
+   "steps": 6000,
+   "route_rounds": 3,
+   "params": 65594,
+   "trained_pairs": 88,
+   "train_acc": 1.0,
+   "exponent_acc": 0.912,
+   "op_acc": 0.333,
+   "train_legal": 1.0,
+   "exponent_legal": 0.971,
+   "op_legal": 1.0,
+   "held_n": 34,
+   "chain": 0.5,
+   "source": "old-driver-20261213.py (full run), old-driver-seed1-20261213.json"
+  },
+  {
+   "source": "old-driver-20261213.py (stdout)",
+   "seed": 2,
+   "steps": 6000,
+   "route_rounds": 0,
+   "params": 40617,
+   "exponent_acc": 0.912,
+   "held_n": 34,
+   "train_acc": 1.0,
+   "op_acc": 0.167,
+   "chain": 0.6
+  },
+  {
+   "seed": 2,
+   "steps": 6000,
+   "route_rounds": 3,
+   "params": 65594,
+   "trained_pairs": 88,
+   "train_acc": 1.0,
+   "exponent_acc": 0.853,
+   "op_acc": 0.167,
+   "train_legal": 1.0,
+   "exponent_legal": 0.971,
+   "op_legal": 1.0,
+   "held_n": 34,
+   "chain": 0.6,
+   "source": "old-driver-20261213.py (route=3 only), route3-seed2-20261213.json"
+  }
+ ],
+ "per_seed": [
+  {
+   "seed": 0,
+   "dense_held": 0.824,
+   "dense_chain": 0.65,
+   "dense_op": 0.167,
+   "routing_held": 0.912,
+   "routing_chain": 0.8,
+   "routing_op": 0.5,
+   "published_dense_held": 0.824,
+   "published_dense_chain": 0.6,
+   "published_dense_op": 0.167,
+   "published_routing_held": 0.912,
+   "published_routing_chain": 0.8,
+   "published_routing_op": 0.333
+  },
+  {
+   "seed": 1,
+   "dense_held": 0.912,
+   "dense_chain": 0.6,
+   "dense_op": 0.167,
+   "routing_held": 0.912,
+   "routing_chain": 0.5,
+   "routing_op": 0.333,
+   "published_dense_held": 0.882,
+   "published_dense_chain": 0.5,
+   "published_dense_op": 0.5,
+   "published_routing_held": 0.882,
+   "published_routing_chain": 0.75,
+   "published_routing_op": 0.5
+  },
+  {
+   "seed": 2,
+   "dense_held": 0.912,
+   "dense_chain": 0.6,
+   "dense_op": 0.167,
+   "routing_held": 0.853,
+   "routing_chain": 0.6,
+   "routing_op": 0.167,
+   "published_dense_held": 0.912,
+   "published_dense_chain": 0.6,
+   "published_dense_op": 0.5,
+   "published_routing_held": 0.882,
+   "published_routing_chain": 0.6,
+   "published_routing_op": 0.167
+  }
+ ],
+ "summary": {
+  "dense_held_mean": 0.883,
+  "dense_chain_mean": 0.617,
+  "routing_held_mean": 0.892,
+  "routing_chain_mean": 0.633,
+  "delta_held": 0.009,
+  "delta_chain": 0.016,
+  "dense_held_range": 0.088,
+  "dense_chain_range": 0.05,
+  "routing_held_range": 0.059,
+  "routing_chain_range": 0.3
+ },
+ "thread_control": {
+  "purpose": "separate code drift from a thread-dependent reduction order for the cell that moved most",
+  "config": {
+   "tool": "tools/compare_algebra_routing.py",
+   "seed": 1,
+   "steps": 6000,
+   "route_rounds": [
+    0,
+    3
+   ],
+   "variants": [
+    "learned"
+   ],
+   "inbound_caps": [
+    0
+   ]
+  },
+  "at_8_threads": [
+   {
+    "route_rounds": 0,
+    "held": 0.912,
+    "op": 0.167,
+    "chain": 0.6,
+    "train": 1.0
+   },
+   {
+    "route_rounds": 3,
+    "held": 0.912,
+    "op": 0.333,
+    "chain": 0.5,
+    "train": 1.0
+   }
+  ],
+  "at_1_thread": [
+   {
+    "route_rounds": 0,
+    "held": 0.912,
+    "op": 0.167,
+    "chain": 0.6
+   },
+   {
+    "route_rounds": 3,
+    "held": 0.912,
+    "op": 0.333,
+    "chain": 0.5
+   }
+  ],
+  "published": [
+   {
+    "route_rounds": 0,
+    "held": 0.882,
+    "op": 0.5,
+    "chain": 0.5
+   },
+   {
+    "route_rounds": 3,
+    "held": 0.882,
+    "op": 0.5,
+    "chain": 0.75
+   }
+  ],
+  "verdict": "8 threads reproduces the 1-thread re-measurement digit for digit and not the published cell, so the displacement is code drift, not reduction order."
+ },
+ "reproduction": {
+  "figures": 18,
+  "matched": 8,
+  "held_matched": 3,
+  "chain_matched": 3,
+  "op_matched": 2,
+  "displaced": [
+   {
+    "seed": 0,
+    "arm": "dense",
+    "metric": "chain",
+    "published": 0.6,
+    "re_measured": 0.65,
+    "source": "old-driver-20261213.py (stdout)",
+    "matches": false
+   },
+   {
+    "seed": 0,
+    "arm": "routing",
+    "metric": "op",
+    "published": 0.333,
+    "re_measured": 0.5,
+    "source": "old-driver-20261213.py (route=3 only), route3-seed0-20261213.json",
+    "matches": false
+   },
+   {
+    "seed": 1,
+    "arm": "dense",
+    "metric": "held",
+    "published": 0.882,
+    "re_measured": 0.912,
+    "source": "old-driver-20261213.py (stdout)",
+    "matches": false
+   },
+   {
+    "seed": 1,
+    "arm": "dense",
+    "metric": "chain",
+    "published": 0.5,
+    "re_measured": 0.6,
+    "source": "old-driver-20261213.py (stdout)",
+    "matches": false
+   },
+   {
+    "seed": 1,
+    "arm": "dense",
+    "metric": "op",
+    "published": 0.5,
+    "re_measured": 0.167,
+    "source": "old-driver-20261213.py (stdout)",
+    "matches": false
+   },
+   {
+    "seed": 1,
+    "arm": "routing",
+    "metric": "held",
+    "published": 0.882,
+    "re_measured": 0.912,
+    "source": "old-driver-20261213.py (full run), old-driver-seed1-20261213.json",
+    "matches": false
+   },
+   {
+    "seed": 1,
+    "arm": "routing",
+    "metric": "chain",
+    "published": 0.75,
+    "re_measured": 0.5,
+    "source": "old-driver-20261213.py (full run), old-driver-seed1-20261213.json",
+    "matches": false
+   },
+   {
+    "seed": 1,
+    "arm": "routing",
+    "metric": "op",
+    "published": 0.5,
+    "re_measured": 0.333,
+    "source": "old-driver-20261213.py (full run), old-driver-seed1-20261213.json",
+    "matches": false
+   },
+   {
+    "seed": 2,
+    "arm": "dense",
+    "metric": "op",
+    "published": 0.5,
+    "re_measured": 0.167,
+    "source": "old-driver-20261213.py (stdout)",
+    "matches": false
+   },
+   {
+    "seed": 2,
+    "arm": "routing",
+    "metric": "held",
+    "published": 0.882,
+    "re_measured": 0.853,
+    "source": "old-driver-20261213.py (route=3 only), route3-seed2-20261213.json",
+    "matches": false
+   }
+  ],
+  "cells": [
+   {
+    "seed": 0,
+    "arm": "dense",
+    "metric": "held",
+    "published": 0.824,
+    "re_measured": 0.824,
+    "source": "old-driver-20261213.py (stdout)",
+    "matches": true
+   },
+   {
+    "seed": 0,
+    "arm": "dense",
+    "metric": "chain",
+    "published": 0.6,
+    "re_measured": 0.65,
+    "source": "old-driver-20261213.py (stdout)",
+    "matches": false
+   },
+   {
+    "seed": 0,
+    "arm": "dense",
+    "metric": "op",
+    "published": 0.167,
+    "re_measured": 0.167,
+    "source": "old-driver-20261213.py (stdout)",
+    "matches": true
+   },
+   {
+    "seed": 0,
+    "arm": "routing",
+    "metric": "held",
+    "published": 0.912,
+    "re_measured": 0.912,
+    "source": "old-driver-20261213.py (route=3 only), route3-seed0-20261213.json",
+    "matches": true
+   },
+   {
+    "seed": 0,
+    "arm": "routing",
+    "metric": "chain",
+    "published": 0.8,
+    "re_measured": 0.8,
+    "source": "old-driver-20261213.py (route=3 only), route3-seed0-20261213.json",
+    "matches": true
+   },
+   {
+    "seed": 0,
+    "arm": "routing",
+    "metric": "op",
+    "published": 0.333,
+    "re_measured": 0.5,
+    "source": "old-driver-20261213.py (route=3 only), route3-seed0-20261213.json",
+    "matches": false
+   },
+   {
+    "seed": 1,
+    "arm": "dense",
+    "metric": "held",
+    "published": 0.882,
+    "re_measured": 0.912,
+    "source": "old-driver-20261213.py (stdout)",
+    "matches": false
+   },
+   {
+    "seed": 1,
+    "arm": "dense",
+    "metric": "chain",
+    "published": 0.5,
+    "re_measured": 0.6,
+    "source": "old-driver-20261213.py (stdout)",
+    "matches": false
+   },
+   {
+    "seed": 1,
+    "arm": "dense",
+    "metric": "op",
+    "published": 0.5,
+    "re_measured": 0.167,
+    "source": "old-driver-20261213.py (stdout)",
+    "matches": false
+   },
+   {
+    "seed": 1,
+    "arm": "routing",
+    "metric": "held",
+    "published": 0.882,
+    "re_measured": 0.912,
+    "source": "old-driver-20261213.py (full run), old-driver-seed1-20261213.json",
+    "matches": false
+   },
+   {
+    "seed": 1,
+    "arm": "routing",
+    "metric": "chain",
+    "published": 0.75,
+    "re_measured": 0.5,
+    "source": "old-driver-20261213.py (full run), old-driver-seed1-20261213.json",
+    "matches": false
+   },
+   {
+    "seed": 1,
+    "arm": "routing",
+    "metric": "op",
+    "published": 0.5,
+    "re_measured": 0.333,
+    "source": "old-driver-20261213.py (full run), old-driver-seed1-20261213.json",
+    "matches": false
+   },
+   {
+    "seed": 2,
+    "arm": "dense",
+    "metric": "held",
+    "published": 0.912,
+    "re_measured": 0.912,
+    "source": "old-driver-20261213.py (stdout)",
+    "matches": true
+   },
+   {
+    "seed": 2,
+    "arm": "dense",
+    "metric": "chain",
+    "published": 0.6,
+    "re_measured": 0.6,
+    "source": "old-driver-20261213.py (stdout)",
+    "matches": true
+   },
+   {
+    "seed": 2,
+    "arm": "dense",
+    "metric": "op",
+    "published": 0.5,
+    "re_measured": 0.167,
+    "source": "old-driver-20261213.py (stdout)",
+    "matches": false
+   },
+   {
+    "seed": 2,
+    "arm": "routing",
+    "metric": "held",
+    "published": 0.882,
+    "re_measured": 0.853,
+    "source": "old-driver-20261213.py (route=3 only), route3-seed2-20261213.json",
+    "matches": false
+   },
+   {
+    "seed": 2,
+    "arm": "routing",
+    "metric": "chain",
+    "published": 0.6,
+    "re_measured": 0.6,
+    "source": "old-driver-20261213.py (route=3 only), route3-seed2-20261213.json",
+    "matches": true
+   },
+   {
+    "seed": 2,
+    "arm": "routing",
+    "metric": "op",
+    "published": 0.167,
+    "re_measured": 0.167,
+    "source": "old-driver-20261213.py (route=3 only), route3-seed2-20261213.json",
+    "matches": true
+   }
+  ]
+ },
+ "published_summary": {
+  "dense_held_mean": 0.873,
+  "dense_chain_mean": 0.567,
+  "routing_held_mean": 0.892,
+  "routing_chain_mean": 0.717,
+  "delta_held": 0.019,
+  "delta_chain": 0.15
+ },
+ "notes": [
+  "Dense cells for seeds 0 and 2 are parsed from driver stdout: the process writes its JSON only after both arms finish, and the harness stopped it at its wall-clock limit.",
+  "Routing cells are the published driver's own output at every seed — seed 1 from its completed JSON, seeds 0 and 2 from outputs/route3-only-20261213.py (one arm per process, each cell reseeding first, so the RNG stream matches the driver's). All three equal the §7.6 grid learned/cap0 cell digit for digit (see grid_agreement), which is why the grid can be cited in place of the driver. Driver-sourced: seed 0, seed 1, seed 2.",
+  "Thread count is excluded as the cause of the displacement: seed 1 re-run at OMP_NUM_THREADS=8 through tools/compare_algebra_routing.py returns 0.912 / 0.167 / 0.600 (dense) and 0.912 / 0.333 / 0.500 (routing), identical to the same cells at one thread and not to the published 0.882 / 0.500 / 0.500 and 0.882 / 0.500 / 0.750. See thread_control."
+ ],
+ "grid_agreement": [
+  {
+   "seed": 0,
+   "driver": [
+    0.912,
+    0.8,
+    0.5
+   ],
+   "grid": [
+    0.912,
+    0.8,
+    0.5
+   ],
+   "identical": true
+  },
+  {
+   "seed": 1,
+   "driver": [
+    0.912,
+    0.5,
+    0.333
+   ],
+   "grid": [
+    0.912,
+    0.5,
+    0.333
+   ],
+   "identical": true
+  },
+  {
+   "seed": 2,
+   "driver": [
+    0.853,
+    0.6,
+    0.167
+   ],
+   "grid": [
+    0.853,
+    0.6,
+    0.167
+   ],
+   "identical": true
+  }
+ ]
+}

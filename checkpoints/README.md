@@ -26,13 +26,33 @@ Both are **arms of one recipe**, identical except for `route_rounds`: 26 symbols
 `route_fanout=4`, `value_channels=24`, `consequent_input=False`, `commit_predicted=True`, AdamW at 3e-3, 6,000 steps,
 seed 0, 16 training exponents plus 3 held-out exponents plus the held-out operation `times3`.
 
-上表中的数字是**单种子**结果。架构结论来自三种子的配对网格（6000 步）：留出准确率均值 0.873 → 0.892（种子极差
-0.088 → 0.030），8 跳链均值 0.567 → **0.717**。单看某一个种子不足以判定增益，参见
+上表中的数字是**单种子**结果。架构层面的比较来自三种子的配对网格（6000 步，当前代码复跑值）：留出准确率均值
+0.883 → 0.892，8 跳链均值 0.617 → **0.633**——两项差值都落在种子极差之内，因此这两个权重支持的结论是
+**"+61.5% 参数不掉点"**，而不是"路由带来增益"。单看某一个种子不足以判定任何一种结论，参见
 [../docs/algebra-gln-numeric-20261213.md](../docs/algebra-gln-numeric-20261213.md)。
 
-The table above is a **single seed**. The architectural claim comes from the three-seed matched grid at 6,000 steps:
-held-out mean 0.873 → 0.892 (seed range 0.088 → 0.030) and 8-hop chain mean 0.567 → **0.717**. One seed on its own is
-not evidence of a gain.
+The table above is a **single seed**. The architectural comparison is the three-seed matched grid at 6,000 steps,
+re-measured under the current code: held-out mean 0.883 → 0.892 and 8-hop chain mean 0.617 → **0.633**. Both
+differences sit inside the seed range, so what these weights support is "**no regression at +61.5% parameters**",
+not "routing buys accuracy". One seed on its own is not evidence of either.
+
+> **⚠️ 2026-12-13 撤回**：本节此前引用三种子均值 0.873 → 0.892、chain8 0.567 → **0.717**，并据此暗示路由带来
+> +0.150 的串联增益。用发布版驱动逐格重跑后，18 个 held / chain8 / `op_acc` 单元格数字只有 8 个逐位复现，
+> chain8 的配对差实际是 **+0.016**，该增益**撤回**。线程数已排除（位移最大的 seed 1 在 8 线程下两臂仍回到
+> 0.912 / 0.167 / 0.600 与 0.912 / 0.333 / 0.500，与单线程逐位相同），所以发布值属于一个已不存在的代码状态。
+> 可复现数字见
+> [../docs/neuron-self-routing-20261213.md](../docs/neuron-self-routing-20261213.md) §6.1a，以及 §7.6 的
+> `learned` 臂：留出 0.912 / 0.912 / 0.853（均值 0.892），chain8 0.800 / 0.500 / 0.600（均值 **0.633**）。
+
+> **⚠️ Retracted (2026-12-13)**: this section used to quote three-seed means of 0.873 → 0.892 held and
+> 0.567 → **0.717** chain8, implying a +0.150 chaining gain from routing. Re-running the published driver cell by
+> cell reproduces only 8 of its 18 held / chain8 / `op_acc` figures, and the paired chain8 difference is
+> **+0.016** — the gain is **retracted**. Thread count is excluded (seed 1, whose cells moved most, returns
+> 0.912 / 0.167 / 0.600 and 0.912 / 0.333 / 0.500 at 8 threads, digit-identical to one thread), so the published
+> cells belonged to a code state that no longer exists.
+> Reproducible figures: §6.1a of [../docs/neuron-self-routing-20261213.md](../docs/neuron-self-routing-20261213.md),
+> and the `learned` arm of §7.6 — held 0.912 / 0.912 / 0.853 (mean 0.892), chain8 0.800 / 0.500 / 0.600
+> (mean **0.633**).
 
 ## 这些模型会、不会做什么 / What these models do and do not do
 
@@ -82,40 +102,68 @@ print(model.config.route_rounds, tuple(model.symbol_values.shape))  # 3  (26, 24
 ## 实测路由拓扑 / The measured routing topology
 
 **中文** 在这份权重上逐轮捕获被选中的边（88 条真实训练转移、`symbols=26`、`route_fanout=4`；
-`python -m tools.probe_route_topology`）：
+`python -m tools.probe_route_topology --perturb`，边集合由核自身的 `selection()` 还原）：
 
-| 轮次 | 每个样本到达的目标数 | 全批有入边的神经元 | top-6 占全部入边 | 自环 | 打分离散度 | 入选边界间隔 |
-|---|---|---|---|---|---|---|
-| 0 | 7.28 / 26 | 8 / 26 | 0.927 | 4.0% | 1.135 | 0.212 |
-| 1 | 7.25 / 26 | 8 / 26 | 0.953 | 4.0% | 1.409 | 0.318 |
-| 2 | 7.30 / 26 | 8 / 26 | 0.927 | 4.2% | 1.432 | 0.253 |
+| 轮次 | 每个样本到达的目标数 | 全批有入边的神经元 | top-6 占全部入边 | 自环 | 目的地 Jaccard | 有效接收者 | 打分离散度 | 入选边界间隔 |
+|---|---|---|---|---|---|---|---|---|
+| 0 | 4.12 / 26 | 6 / 26 | 1.000 | 3.8% | 0.656 | 5.43 | 3.281 | 0.091 |
+| 1 | 4.44 / 26 | 9 / 26 | 0.887 | 3.7% | 0.536 | 7.10 | 3.643 | 0.487 |
+| 2 | 5.19 / 26 | 18 / 26 | 0.876 | 4.1% | 0.427 | 8.19 | 3.684 | 0.085 |
 
-**English** Edges selected by this weight, captured round by round (88 real training transitions; `symbols=26`, `route_fanout=4`; `python -m tools.probe_route_topology`):
+**English** Edges selected by this weight, captured round by round (88 real training transitions; `symbols=26`, `route_fanout=4`; `python -m tools.probe_route_topology --perturb`, the edge set recovered through the kernel's own `selection()`):
 
-| Round | Destinations reached per sample | Neurons with any incoming edge | Top-6 share of incoming edges | Self-loops | Score dispersion | Selection margin |
-|---|---|---|---|---|---|---|
-| 0 | 7.28 / 26 | 8 / 26 | 0.927 | 4.0% | 1.135 | 0.212 |
-| 1 | 7.25 / 26 | 8 / 26 | 0.953 | 4.0% | 1.409 | 0.318 |
-| 2 | 7.30 / 26 | 8 / 26 | 0.927 | 4.2% | 1.432 | 0.253 |
+| Round | Destinations reached per sample | Neurons with any incoming edge | Top-6 share of incoming edges | Self-loops | Destination Jaccard | Effective receivers | Score dispersion | Selection margin |
+|---|---|---|---|---|---|---|---|---|
+| 0 | 4.12 / 26 | 6 / 26 | 1.000 | 3.8% | 0.656 | 5.43 | 3.281 | 0.091 |
+| 1 | 4.44 / 26 | 9 / 26 | 0.887 | 3.7% | 0.536 | 7.10 | 3.643 | 0.487 |
+| 2 | 5.19 / 26 | 18 / 26 | 0.876 | 4.1% | 0.427 | 8.19 | 3.684 | 0.085 |
 
-**中文** 关键对照：把同一配置的核换成**未训练**权重、喂同样的 88 条转移，接收者只剩 5 个、top-6 占
-1.000、打分离散度仅 0.10、边界间隔 0.02；再喂**随机状态**（打乱输入相关性）仍是 6–7 个接收者、
-top-6 占 0.996–1.000。也就是说**流量塌到少数枢纽发生在训练之前**：打分场接近平坦时 `topk` 退化为
-"按序号取前几个"。训练把离散度抬高约 11 倍、接收者从 5 提到 8，但没有让路由变成内容寻址的图。
-因此这份权重的正确描述是：在一条**大致固定的稀疏骨干**上做三轮带权重汇聚。引用这份权重时请连同本节
-与[技术报告 §7](../docs/neuron-self-routing-20261213.md) 一起说明。
+**中文** 关键对照：把同一配置的核换成**未训练**权重、喂同样的 88 条转移，目的地 Jaccard 恰好 **1.000**、
+全批只有 4 个接收者、打分离散度 0.002–0.006、边界间隔 ≤0.010——一个**完全固定**的稀疏骨干。但把同一个
+未训练核改喂**不相关的随机状态**，26 个槽位全部成为接收者、top-6 占 0.318、Jaccard 0.100。所以塌缩来自
+**任务状态的几何 + 平坦打分场上 `topk` 的序号破平**，不是机制偏爱枢纽。训练把离散度抬高两个数量级、
+Jaccard 从 1.000 降到 0.43–0.66、有效接收者从 4.00 升到 5.43–8.19，第 2 轮全批并集到 18/26；抹掉幅值块
+后 88/88 条转移的目的地集合都变化（Jaccard 0.000）。结论：这份权重是**一条窄的、部分随输入变化的稀疏
+骨干上的三轮带门控汇聚**——既不是固定骨干，也还不是内容寻址图。**2026-12-13 追加干预实验后，后半句要再收紧
+一步**：`tools/ablate_route_selection.py` 在不改权重的前提下删掉全部选边，34 条留出答案**一条不变**；把每个输入
+换成别的输入的集合，同样一条不变；整段跳过路由块才掉 0.088 留出 / 0.125 chain8。也就是说这份权重的增益来自路由
+块新增的每槽循环重写，"选了哪些边"目前测不出因果作用。引用这份权重时请连同本节与
+[技术报告 §7.6–§7.7](../docs/neuron-self-routing-20261213.md) 一起说明。
 
 **English** The decisive control: with the *untrained* kernel of this same configuration, fed the same 88
-transitions, only 5 neurons receive traffic, the top six hold 1.000 of incoming edges, score dispersion is
-0.10 and the boundary margin 0.02; fed **random** states it concentrates just as hard (6–7 receivers,
-top-6 share 0.996–1.000). The hub therefore exists **before training** — with a nearly flat score field,
-`topk` degenerates into taking the lowest indices. Training raises dispersion about 11× and receivers from
-5 to 8, but does not turn routing into a content-addressed graph. The correct description of these weights
-is *three rounds of weighted aggregation over a largely fixed sparse backbone*. Please report this, together
-with [the technical report §7](../docs/neuron-self-routing-20261213.md), alongside any use of them.
+transitions, the destination Jaccard is exactly **1.000**, only 4 neurons receive traffic anywhere in the
+batch, dispersion is 0.002–0.006 and the boundary margin ≤0.010 — a **fully fixed** sparse backbone. Feed
+that same untrained kernel **uncorrelated random states** instead and all 26 slots become receivers, the
+top-six share falls to 0.318 and Jaccard to 0.100. So the collapse comes from **the geometry of the task
+states plus `topk`'s index tie-breaking on a near-flat score field**, not from the mechanism preferring
+hubs. Training lifts dispersion by two orders of magnitude, drops Jaccard from 1.000 to 0.43–0.66, raises
+effective receivers from 4.00 to 5.43–8.19, and moves the destination set of 88/88 transitions when the
+magnitude block is erased (Jaccard 0.000). These weights are therefore *three rounds of gated aggregation
+over a narrow, partly input-dependent sparse backbone* — neither a fixed backbone nor yet a
+content-addressed graph. **A follow-up intervention, dated 2026-12-13, tightens the second half**: with
+`tools/ablate_route_selection.py` the weights are untouched and only the executed edge set is replaced —
+deleting every edge leaves all 34 held-out predictions identical, handing each input another input's set
+does the same, and only skipping the routing block costs 0.088 held and 0.125 chain8. Whatever these
+weights gained, it came from the per-slot rewrite the block adds, not from which edges it selected. Please
+report this, together with [the technical report §7.6–§7.7](../docs/neuron-self-routing-20261213.md),
+alongside any use of them.
 
-> **⚠️ 早先版本本节写的是"未训练核 26 个神经元全部参与、top-6 占 30%，故集中是训练结果"，已撤回**：那条对照用了不同的字母表规模（`symbols=30`）与不同的分母（逐样本而非全批），无法用已提交的探针复现。补齐同配置对照后结论相反。
+> **⚠️ 本节上一版的表格数字（7.28 / 8 / 0.927 / 离散度 1.135）同样作废**，原因不是结论而是探针：hook 按调用
+> 顺序触发，`forward` 每轮先 `route_send` 再 `route_score`，旧工具把 `[B,S,8]` 的 send 张量当成打分场统计，
+> 分母仍印 26——"8 / 26 个接收者"其实是 8 个通道。修正后接收者为 6、top-6 占比为 1.000，"随机输入同样塌到
+> 6–7 个"那句也随之作废。抓到它的是"已提交 JSON 必须等于现场重测"这条回归断言。
+
+> **⚠️ An earlier version of this table (7.28 / 8 / 0.927 / dispersion 1.135) is void for a different
+> reason: the probe, not the conclusion.** Forward hooks fire in call order and `forward` calls
+> `route_send` before `route_score`, so the old tool summarised the `[B,S,8]` send activations as if they
+> were the score field while printing `symbols=26` as the denominator — "8 / 26 receivers" was 8 channels.
+> Corrected, round 0 has 6 receivers and a 1.000 top-six share, and the claim that random states concentrate
+> the same way does not survive. The regression assertion comparing the committed JSON against a fresh probe
+> is what caught it.
+
+> **⚠️ 更早版本本节写的是"未训练核 26 个神经元全部参与、top-6 占 30%，故集中是训练结果"，已撤回**：那条对照用了不同的字母表规模（`symbols=30`）与不同的分母（逐样本而非全批），无法用已提交的探针复现。补齐同配置对照后结论相反。
 > **⚠️ An earlier version of this section claimed the concentration was learned, citing an untrained reference of 26/26 neurons and a 30% top-six share. Withdrawn:** that reference used a different alphabet size (`symbols=30`) and a different denominator (per-sample, not per-batch), and does not reproduce under the committed probe. With a matched control the conclusion reverses.
+
 
 
 ## 重新生成 / Regenerating

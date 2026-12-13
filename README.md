@@ -3,7 +3,7 @@
 ![License](https://img.shields.io/badge/license-MIT-blue.svg)
 ![Python](https://img.shields.io/badge/python-3.9%2B-informational)
 ![PyTorch](https://img.shields.io/badge/pytorch-2.0%2B-ee4c2c)
-![Tests](https://img.shields.io/badge/unittest-406%20passed-brightgreen)
+![Tests](https://img.shields.io/badge/unittest-424%20passed-brightgreen)
 ![CI](https://github.com/kevion2026/GeoLogNet/actions/workflows/tests.yml/badge.svg)
 
 **共享参数的循环稀疏神经推理框架 / A recurrent, sparse neural reasoning framework with shared parameters.**
@@ -161,37 +161,67 @@ print(result.status, sorted(result.knowledge.known), result.trace.reads)
 
 **English** With the default `route_rounds=0` these modules are never created: the old path stays bit-identical and existing checkpoints need no retraining.
 
-**中文** 在发布的训练模型上实测路由拓扑（`symbols=26`、`route_fanout=4`、88 条真实训练转移、逐轮捕获；`tools/probe_route_topology.py`）：
+**中文** 在发布的训练模型上实测路由拓扑（`symbols=26`、`route_fanout=4`、88 条真实训练转移、逐轮捕获。探针钩住 `route_score` 后调用 kernel 自己的 `selection()`，所以报告的就是被执行的那张图，而不是另算一遍的近似）：
 
-| 轮次 | 每个样本到达的目标数 | 全批有入边的神经元 | top-6 占全部入边 | 自环 | 打分离散度 | 入选边界间隔 |
-|---|---|---|---|---|---|---|
-| 0 | 7.28 / 26 | 8 / 26 | 0.927 | 4.0% | 1.135 | 0.212 |
-| 1 | 7.25 / 26 | 8 / 26 | 0.953 | 4.0% | 1.409 | 0.318 |
-| 2 | 7.30 / 26 | 8 / 26 | 0.927 | 4.2% | 1.432 | 0.253 |
-| *未训练（同样输入）* | 5.00 / 26 | 5 / 26 | 1.000 | 3.8% | 0.101 | 0.025 |
-| *未训练（随机输入）* | 4.81–6.28 / 26 | 6–7 / 26 | 0.996–1.000 | 3.8–4.0% | 0.103–0.109 | 0.024–0.042 |
+| 轮次 | 每个样本到达的目标数 | 全批有入边的神经元 | top-6 占全部入边 | 自环 | 目的地集合 Jaccard | 有效接收者 | 打分离散度 | 入选边界间隔 |
+|---|---|---|---|---|---|---|---|---|
+| 0 | 4.12 | 6 / 26 | 1.000 | 3.8% | 0.656 | 5.43 | 3.281 | 0.091 |
+| 1 | 4.44 | 9 / 26 | 0.887 | 3.7% | 0.536 | 7.10 | 3.643 | 0.487 |
+| 2 | 5.19 | 18 / 26 | 0.876 | 4.1% | 0.427 | 8.19 | 3.684 | 0.085 |
+| *未训练（同样输入）* | 4.00 | 4 / 26 | 1.000 | 3.8% | 1.000 | 4.00 | 0.002–0.006 | 0.001–0.010 |
+| *未训练（随机输入）* | 4.00–4.25 | 26 / 26 | 0.318–0.319 | 3.8% | 0.094–0.100 | 25.1 | 0.004–0.006 | 0.0003–0.008 |
 
-两点结论。其一，扇出预算没有被自环吃掉（自环约 4%，机制确实把消息发给别的神经元）。其二，**流量高度集中在少数枢纽（8/26 个接收者，top-6 占 93%）——但这个集中不是训练学来的**：同一配置未训练的核收到同样输入时只喂给 5 个神经元（top-6 占 1.000），喂随机状态时同样塌成 6–7 个。未训练时打分场几乎是平的（离散度 0.10、入选边界间隔 0.02），`topk` 因此退化成"按序号取前几个"；训练把离散度抬高约 11 倍、接收者从 5 个提升到 8 个，但没有逃出小集合。所以链式增益应归因为**在一条大致固定的稀疏骨干上做带权重的分阶段汇聚**，而不是内容寻址的两两通信。
+*目的地集合 Jaccard* 是同一批输入两两之间目的地集合的平均重叠度，1.0 表示换什么输入都路由到同一组槽；*有效接收者* 是接收者熵的指数，用来区分"8 个枢纽吃下全部流量"和"20 个槽位差不多忙"。
 
-> **⚠️ 本节早先版本的结论已撤回。** 原文称"未训练时 26 个神经元全部参与、top-6 只占 30%，因此集中是训练的结果"。那条对照是在**不同字母表规模**（`symbols=30`）上、用**不同的分母**（逐样本而非全批）测的，用现在这个已提交的探针无法复现。补齐同配置对照后结论相反：未训练核比训练后的核更集中。方法与数据见[技术报告 §7](docs/neuron-self-routing-20261213.md)。
+四点结论。其一，扇出预算没有被自环吃掉（约 4%）。注意"每样本到达目标数"统计的是一整条转移的 \(26\times4=104\) 条出边落在几个不同槽位上——单个源的 \(k\) 条边由 `topk` 保证互不重复，本身不含信息——发布臂这个数只有 4.12，说明**同一条转移里的 26 个源高度一致地指向同一小撮槽位**，这比"8/26 个接收者"更直白地表达了塌缩。其二，**流量集中确实早于训练**：未训练的核收到任务自己的转移时，88 条输入全部路由到同样的 4 个槽（Jaccard 恰好 1.000），打分场几乎全平（离散度 0.002），`topk` 退化成按序号取前几个。其三，新加的扰动对照把原因缩小了一步——同一个未训练核收到**随机状态**时反而铺满 26 个槽（top-6 只占 0.32），所以坍缩不是"机制偏好枢纽"，而是真实转移的状态在打分场里几乎共线（数值通道占了 28 维里的 24 维）。其四，训练后的图确实带输入依赖（Jaccard 0.43–0.66，抹掉数值通道后 88 条转移的目的地集合全部改变），但接收者并集仍只有 6–18 个槽，第一轮 100% 的流量落在 6 个枢纽上。所以链式增益目前能证明的是**在一条稀疏骨干上做带权重的分阶段汇聚**；骨干的选择有多动态，要靠下面两个对照臂判定。
 
-给每个目标加容量或多样性约束、以及"固定拓扑/随机子集"两个对照臂，都是自然的下一步，本项目尚未做。
+> **⚠️ 这一节的表格在 2026-12-13 重测过，旧数字作废。** 旧探针把每轮捕获到的第一个张量当成打分场，而 hook 的实际触发顺序是 `route_send` 在前、`route_score` 在后，于是那张表描述的是 8 维的 `route_send` 输出（分母却按 `symbols=26` 印出来，"8 / 26 个接收者"其实是 8 个通道全被触到），不是路由图本身。修正后接收者从 8 变成 6、top-6 占比从 0.927 变成 1.000，随机输入臂的结论也被推翻（原文说随机状态同样塌成 6–7 个）。这次能被抓到是因为 §10 里那条"已发表表格必须与现场探针一致"的回归断言本来就存在——它一直是对的，是探针错了。
 
-**English** Routing topology measured on the released trained model (`symbols=26`, `route_fanout=4`, 88 real training transitions, captured per round; `tools/probe_route_topology.py`):
+> **⚠️ 更早一版结论同样已撤回。** 原文称"未训练时 26 个神经元全部参与、top-6 只占 30%，因此集中是训练的结果"。那条对照是在**不同字母表规模**（`symbols=30`）上、用**不同的分母**（逐样本而非全批）测的。补齐同配置对照后结论相反：未训练核比训练后的核更集中。
 
-| Round | Destinations reached per sample | Neurons with any incoming edge (batch) | Share of incoming edges taken by top 6 | Self-loops | Score dispersion | Selection margin |
-|---|---|---|---|---|---|---|
-| 0 | 7.28 / 26 | 8 / 26 | 0.927 | 4.0% | 1.135 | 0.212 |
-| 1 | 7.25 / 26 | 8 / 26 | 0.953 | 4.0% | 1.409 | 0.318 |
-| 2 | 7.30 / 26 | 8 / 26 | 0.927 | 4.2% | 1.432 | 0.253 |
-| *untrained, same inputs* | 5.00 / 26 | 5 / 26 | 1.000 | 3.8% | 0.101 | 0.025 |
-| *untrained, random inputs* | 4.81–6.28 / 26 | 6–7 / 26 | 0.996–1.000 | 3.8–4.0% | 0.103–0.109 | 0.024–0.042 |
+**中文** 动态性现在是可证伪的开关，不再只是口头主张。`MixedLogicConfig.route_topology` 取 `learned`（已发表行为）/ `frozen`（把未训练权重第一轮选出的目的地集合钉死，只留门控权重继续学习）/ `random`（钉死一组由均匀置换抽出的固定子集）；`MixedLogicConfig.route_inbound_cap` 给每个目标加接收上限，0 表示不限制。两个开关的默认值都让已发表路径逐位不变、且不新增 checkpoint 键；固定集的拓扑图作为 buffer 随权重一起序列化。用法：
 
-Two conclusions. First, the fan-out budget is not wasted on self-loops (about 4%), so the mechanism really does pass messages between distinct neurons. Second, **traffic is highly concentrated on a few hubs (8 of 26 receivers, top six holding 93%) — but that concentration is not learned**: an untrained kernel of the same configuration fed the same transitions routes into just 5 neurons (top-6 share 1.000), and so does one fed random states. Before training the score field is nearly flat (dispersion 0.10, boundary margin 0.02), so `topk` degenerates into "take the lowest indices"; training raises dispersion roughly 11× and lifts receivers from 5 to 8, but never escapes the small set. The chain gain is therefore attributable to **weighted staged aggregation over a largely fixed sparse backbone**, not to content-addressed pairwise communication.
+```python
+from geolognet import MixedLogicConfig
 
-> **⚠️ The earlier version of this section is withdrawn.** It stated that an untrained kernel of the same configuration used all 26 neurons with its top six taking 30%, and concluded that concentration was trained behaviour. That control was measured on a different alphabet size (`symbols=30`) and with a different denominator (per-sample rather than per-batch), and it does not reproduce under the committed probe. With the matched control the conclusion reverses: the untrained kernel is *more* concentrated than the trained one. Method and data: [technical report §7](docs/neuron-self-routing-20261213.md).
+config = MixedLogicConfig(symbols=26, gln_width=48, message_rounds=3, value_channels=24,
+    route_rounds=3, route_fanout=4,
+    route_topology='frozen',    # 'learned' | 'frozen' | 'random'
+    route_inbound_cap=0)        # 0 = 不限制接收侧入边，即已发表行为
+```
 
-Per-destination capacity or diversity terms, and the frozen-topology / random-subset control arms, are the obvious next steps and are not done here.
+对照臂（learned / frozen / random / 入度上限=2 × 三种子 × 6000 步）12 格全部跑完，判定规则与结果见 [技术报告 §7.6](docs/neuron-self-routing-20261213.md)，结论是否定性的：frozen 在种子极差内追平 learned（留出 0.883 对 0.892，chain8 0.600 对 0.633），random 崩溃到 0.108，入度上限=2 在 seed 0 把目的地 Jaccard 从 0.470 压到 0.169、有效接收者从 7.4 抬到 23.6，留出与 chain8 却逐位不变；seed 2 恰好相反（0.272 → 0.508，更难随输入变化）同样逐位不变；seed 1 掉 0.294 留出。三种子均值 chain8 0.600 对 0.633：上限既换不来链式增益，也不是免费的。更强的干预在 §7.7：`tools/ablate_route_selection.py` 在推理期替换实际执行的边集（删光、钉死、错配、随机、全连），删光所有边后 34 条留出答案一条不变，而整段去掉路由块会掉 0.088 留出 / 0.125 chain8——本机制目前靠的是每槽循环重写，不是选边。所以表述按预定规则改为"可学习门控加权子集汇聚 + 一个尚未被证明有因果作用的动态选择"：动态性仍是核心定位，但下一步目标从"让目的地随输入变化"改成"让选中的流量影响状态"，验收标准是改动后"删光边"必须显著差于"照常选边"。驱动是 `tools/compare_algebra_routing.py --route-rounds 3 --variants learned,frozen,random --inbound-caps 0,2`，它会把每格的精度和三份路由图（训练后、同种子未训练、抹掉幅值块）一起写进同一份 JSON。
+
+**English** Routing topology measured on the released trained model (`symbols=26`, `route_fanout=4`, 88 real training transitions, captured per round). The tool hooks `route_score` and then calls the kernel's own `selection()`, so what is reported is the graph that ran, not a re-derivation that can drift:
+
+| Round | Destinations reached per sample | Neurons with any incoming edge (batch) | Share of incoming edges taken by top 6 | Self-loops | Destination-set Jaccard | Effective receivers | Score dispersion | Selection margin |
+|---|---|---|---|---|---|---|---|---|
+| 0 | 4.12 | 6 / 26 | 1.000 | 3.8% | 0.656 | 5.43 | 3.281 | 0.091 |
+| 1 | 4.44 | 9 / 26 | 0.887 | 3.7% | 0.536 | 7.10 | 3.643 | 0.487 |
+| 2 | 5.19 | 18 / 26 | 0.876 | 4.1% | 0.427 | 8.19 | 3.684 | 0.085 |
+| *untrained, same inputs* | 4.00 | 4 / 26 | 1.000 | 3.8% | 1.000 | 4.00 | 0.002–0.006 | 0.001–0.010 |
+| *untrained, random inputs* | 4.00–4.25 | 26 / 26 | 0.318–0.319 | 3.8% | 0.094–0.100 | 25.1 | 0.004–0.006 | 0.0003–0.008 |
+
+*Destination-set Jaccard* is the mean overlap between two inputs' destination sets within the batch: 1.0 means the set does not depend on the input at all. *Effective receivers* is the exponential of receiver entropy, which separates "8 hubs take everything" from "20 slots are roughly equally busy".
+
+Four things follow. First, the fan-out budget is not wasted on self-loops (≈4%). Read the "destinations reached per sample" column for what it measures: the \(26\times4=104\) edges one transition issues, counted against the distinct slots they hit — a single source's \(k\) edges are distinct by construction, since `topk` returns unique indices, so that half carries no information. The released arm reaches only 4.12 slots, which says the 26 sources *inside one transition* point at the same handful of destinations with near-perfect agreement; that is the collapse stated more bluntly than "6 of 26 receivers". Second, **the concentration does predate training**: fed the task's own transitions, an untrained kernel routes all 88 inputs to the same 4 slots (Jaccard exactly 1.000) with a nearly flat score field (dispersion 0.002), so `topk` degenerates into "take the lowest indices". Third, the new perturbation control narrows the cause — the same untrained kernel fed *random* states spreads over all 26 slots (top-6 share 0.32), so the collapse is not a mechanism that prefers hubs; it is that real transition states are nearly collinear in the score field (the magnitude block is 24 of 28 input channels). Fourth, the trained graph genuinely does depend on the input (Jaccard 0.43–0.66, and erasing the magnitude block moves the destination set of all 88 transitions), yet its receiver union stays at 6–18 slots and round 0 puts 100% of traffic into 6 hubs. What the chain gain currently proves is therefore weighted staged aggregation over a sparse backbone; how dynamic that backbone's selection is gets decided by the two control arms below.
+
+> **⚠️ This table was re-measured on 2026-12-13 and the old figures are void.** The previous probe took the first tensor captured in each round to be the score field, but forward hooks fire in call order — `route_send` before `route_score` — so that table described the 8-dimensional `route_send` output while printing `symbols=26` as the denominator ("8 / 26 receivers" was really "all 8 channels touched"). Corrected, receivers go 8 → 6, top-6 share 0.927 → 1.000, and the random-input conclusion flips (the old text claimed random states collapse to 6–7 receivers too). The regression that caught it is the §10 assertion that the published table must match a live probe: the assertion was right, the probe was wrong.
+
+> **⚠️ The version before that is also withdrawn.** It claimed an untrained kernel used all 26 neurons with its top six taking 30%, concluding that concentration was trained behaviour. That control used a different alphabet size (`symbols=30`) and a different denominator (per-sample rather than per-batch), and does not reproduce under the committed probe.
+
+**English** Dynamism is now a falsifiable switch rather than an assertion. `MixedLogicConfig.route_topology` is `learned` (the published mechanism), `frozen` (the destination set the untrained score field chose is pinned, only the gate weights keep training) or `random` (a fixed subset drawn from a uniform permutation); `MixedLogicConfig.route_inbound_cap` limits how many sources may feed one destination, with 0 meaning uncapped. Both defaults leave the published path bit-identical and add no checkpoint keys; a fixed topology's graph is stored as a buffer next to the weights.
+
+```python
+from geolognet import MixedLogicConfig
+
+config = MixedLogicConfig(symbols=26, gln_width=48, message_rounds=3, value_channels=24,
+    route_rounds=3, route_fanout=4,
+    route_topology='frozen',    # 'learned' | 'frozen' | 'random'
+    route_inbound_cap=0)        # 0 = no destination-side limit, the published behaviour
+```
+
+The control grid (learned / frozen / random / inbound-cap 2, three seeds, 6000 steps) is complete (12 of 12 cells), and the outcome is negative for the claim: frozen ties learned inside the seed spread (held 0.883 vs 0.892, chain8 0.600 vs 0.633), random collapses to 0.108, and the inbound cap halves destination Jaccard at seed 0 (0.470 to 0.169) and triples effective receivers (7.4 to 23.6) with held-out and chain8 identical to the learned cell digit-for-digit, does the opposite at seed 2 (0.272 to 0.508) with the same identical scores, and costs 0.294 held-out at seed 1 — so capping buys no chain gain and is not free either (mean chain8 0.600 vs 0.633). The sharper intervention is in §7.7: `tools/ablate_route_selection.py` replaces the executed edge set at inference — deleted, pinned, mispaired, random, fully connected — and deleting every edge leaves all 34 held-out answers unchanged, while removing the routing block entirely costs 0.088 held and 0.125 chain8. So the mechanism currently earns its gain from the per-slot recurrent rewrite it adds, not from which edges it selects. The decision rule was stated in advance, and it does not fire cleanly: random's collapse shows the *set* matters, the frozen tie and the deletion arms show the input-dependence does not. The honest description is therefore "learnable gated weighted-subset aggregation over a trained destination set, with a dynamic selection that has no demonstrated causal value yet" — the mechanism stays the project's core positioning, and the work now aimed at it is to make the selected traffic reach the state, with §7.7's acceptance test as the gate: after the change, "no edges" must be measurably worse than "the learned edges". Driver: `tools/compare_algebra_routing.py --route-rounds 3 --variants learned,frozen,random --inbound-caps 0,2`, which writes accuracy plus three graphs per cell — trained, same-seed untrained, and magnitude-erased — into the same JSON.
 
 **中文** 代价：推理时（batch=1）开销在噪声范围内；训练时的成对打分使成本随 `batch × symbols² × route_rounds` 增长。CPU、`symbols=30`、`width=48`、batch=172 上一次前向+反向：
 
@@ -205,23 +235,40 @@ Per-destination capacity or diversity terms, and the frozen-topology / random-su
 |---|---|---|---|
 | ms / step | 18.3 | 115.0 | 252.5 |
 
-**中文** 效果（代数任务，6000 步收敛、三种子，两侧 `train_acc` 均为 1.000）：
+**中文** 效果（代数任务，6000 步收敛、三种子，两侧 `train_acc` 均为 1.000；下表是 2026-12-13 用当前代码逐格复跑后的**可复现值**）：
 
-| 配置 | 留出指数准确率（均值 / 极差） | 8 跳链成功率 |
+| 配置 | 留出指数准确率（均值 / 极差） | 8 跳链成功率（均值 / 极差） |
 |---|---|---|
-| `route_rounds=0`（稠密求和 + 辅助路由器） | 0.873 / 0.088 | 0.567 |
-| `route_rounds=3`（神经元自路由） | **0.892** / **0.030** | **0.717** |
+| `route_rounds=0`（稠密求和 + 辅助路由器） | 0.883 / 0.088 | 0.617 / 0.050 |
+| `route_rounds=3`（神经元自路由） | 0.892 / 0.059 | 0.633 / 0.300 |
+| 差值 | +0.009 | +0.016 |
 
-单步准确率视为持平（+0.019 落在种子噪声内），但**最差种子从 0.824 抬到 0.882、极差从 0.088 收到 0.030**；多步串联 **+0.150**，且两组区间基本不重叠——这是本项目第一个能超出种子噪声的架构效应。完整数字见 [docs/algebra-gln-numeric-20261213.md](docs/algebra-gln-numeric-20261213.md)。
+两个差值都小于对应臂的种子极差，所以**本项目不宣称神经元自路由带来准确率提升**：它的主张是执行性质（每一步真正参与计算的连接由网络按输入自己选出，见 §7 的拓扑与干预测量）以及"+61.5% 参数不掉点"。完整数字见 [docs/neuron-self-routing-20261213.md](docs/neuron-self-routing-20261213.md) §6.1a 与 [docs/algebra-gln-numeric-20261213.md](docs/algebra-gln-numeric-20261213.md)。
 
-**English** Effect (algebra task, 6000 steps to convergence, three seeds, `train_acc` = 1.000 on both arms):
+**English** Effect (algebra task, 6000 steps to convergence, three seeds, `train_acc` = 1.000 on both arms;
+the numbers below are the **re-measured, reproducible** ones as of 2026-12-13):
 
-| Configuration | Held-out exponent accuracy (mean / range) | 8-hop chain success |
+| Configuration | Held-out exponent accuracy (mean / range) | 8-hop chain success (mean / range) |
 |---|---|---|
-| `route_rounds=0` (dense sum-pooling + auxiliary router) | 0.873 / 0.088 | 0.567 |
-| `route_rounds=3` (neuron self-routing) | **0.892** / **0.030** | **0.717** |
+| `route_rounds=0` (dense sum-pooling + auxiliary router) | 0.883 / 0.088 | 0.617 / 0.050 |
+| `route_rounds=3` (neuron self-routing) | 0.892 / 0.059 | 0.633 / 0.300 |
+| difference | +0.009 | +0.016 |
 
-Single-step accuracy is a wash (+0.019 is inside the seed spread), but the **worst seed rises from 0.824 to 0.882 and the range narrows from 0.088 to 0.030**; multi-step chaining gains **+0.150** with barely overlapping intervals — the first architectural effect in this project that exceeds seed noise. Full figures: [docs/algebra-gln-numeric-20261213.md](docs/algebra-gln-numeric-20261213.md).
+Both differences are smaller than the seed range of either arm, so **this project claims no accuracy gain from
+neuron self-routing**. What it claims is an execution property — the connections that actually participate in
+each step are chosen by the network per input (§7's topology and intervention measurements) — plus
+"no regression at +61.5% parameters". Full figures: [docs/neuron-self-routing-20261213.md](docs/neuron-self-routing-20261213.md) §6.1a and [docs/algebra-gln-numeric-20261213.md](docs/algebra-gln-numeric-20261213.md).
+
+> **⚠️ 撤回说明（2026-12-13）** 本表此前写的是 0.873 / 0.567 → 0.892 / **0.717**，并把 chain8 的 **+0.150** 称作"本项目第一个能超出种子噪声的架构效应"。用发布版驱动逐格重跑后，18 个 held-out / chain8 / `op_acc` 数字只有 8 个逐位复现，没有任何一格三项全中；+0.150 变成 **+0.016**，就此**撤回**。线程数已被排除：位移最大的 seed 1 在 8 线程下两个臂分别回到 0.912 / 0.167 / 0.600 与 0.912 / 0.333 / 0.500，与单线程逐位相同、与发布值 0.882 / 0.500 / 0.500 与 0.882 / 0.500 / 0.750 不同，所以发布单元格属于一个已不存在的代码状态。详见技术报告 §6.1a 与 `docs/measurements/algebra-routing-recheck-20261213.json`。
+>
+> **⚠️ Retraction (2026-12-13)** This table previously read 0.873 / 0.567 → 0.892 / **0.717**, and called the
+> **+0.150** on chain8 "the first architectural effect in this project that exceeds seed noise". Re-running the
+> published driver cell by cell under the current code reproduces only 8 of the 18 held-out / chain8 / `op_acc`
+> figures, and no cell on all three metrics; +0.150 becomes **+0.016** and is **retracted**. Thread count is
+> excluded as the cause: seed 1, whose cells moved most, returns 0.912 / 0.167 / 0.600 and 0.912 / 0.333 / 0.500
+> at 8 threads — identical to one thread, not to the published 0.882 / 0.500 / 0.500 and 0.882 / 0.500 / 0.750 —
+> so the published cells belonged to a code state that no longer exists. See §6.1a of the technical report and
+> `docs/measurements/algebra-routing-recheck-20261213.json`.
 
 ---
 
@@ -281,9 +328,9 @@ python -m tools.train_algebra_release
 
 **English** A methodological lesson that also constrains how this repository reports its own results: generalisation numbers are extremely sensitive to training steps (the same configuration gives 0.089 at 5000 steps and 0.933 at 6000). **A single seed at a single step count is never treated as a conclusion**; comparing architecture changes requires fixed steps, fixed data splits, and several seeds. Every comparison in this README obeys that rule.
 
-**中文** 尚未覆盖的范围：等式/有向模型不含多前提证明、量词、否定或自然语言推理；混合逻辑实验只验证了多规则路由与神经满足度判断能够协作。`not_proved` 表示当前搜索未成功，**不是**逻辑否定证书；`budget_exhausted` 表示执行未完成。循环控制、回退与状态去重的贡献需要结合消融判断，不能仅由长链正确率推断。神经元自路由目前只在头级别（直接调用 `model.gln`）验证，尚未接入 `tools/infer_mixed_logic.py` 的文本入口。上一节的枢纽集中也未处理：没有对每个目标设容量或多样性约束，而且"冻结拓扑"与"随机子集"两个对照臂尚未跑——由于集中现象在初始化就存在，这两个实验是判断**可学习的选择本身**是否有效的关键，目前不能宣称增益来自学习到的路由图。
+**中文** 尚未覆盖的范围：等式/有向模型不含多前提证明、量词、否定或自然语言推理；混合逻辑实验只验证了多规则路由与神经满足度判断能够协作。`not_proved` 表示当前搜索未成功，**不是**逻辑否定证书；`budget_exhausted` 表示执行未完成。循环控制、回退与状态去重的贡献需要结合消融判断，不能仅由长链正确率推断。神经元自路由目前只在头级别（直接调用 `model.gln`）验证，尚未接入 `tools/infer_mixed_logic.py` 的文本入口。**对照实验已经出结果，而且是否定性的**：冻结拓扑臂在三种子下与学习臂打平（留出 0.883 对 0.892，chain8 0.600 对 0.633，均落在种子极差内），随机固定集合臂崩溃到 0.108，入度上限=2 按种子逐格对照：seed 0 明显张开（Jaccard 0.470 → 0.169、有效接收者 7.4 → 23.6）而留出与 chain8 逐位不变，seed 2 恰好相反（0.272 → 0.508，更难随输入变化）也同样逐位不变，seed 1 接收者增至三倍却掉 0.294 留出——链式增益一点没拿到，代价却真实存在；更直接的干预是 `tools/ablate_route_selection.py`——在推理期删掉全部选边，34 条留出答案**一条都不变**，而整段跳过路由块会掉 0.088 留出 / 0.125 chain8。也就是说，路由这块的价值来自它给每个槽位增加的循环重写，而不是来自"选哪些边"。因此当前的动态选择还没有被测出的因果作用：机制仍是项目的核心定位，但下一步的目标已从"让目的地随输入变化"（这一点已经成立，训练后 Jaccard 0.27–0.47，同配置未训练 0.77–1.00）改为"让选中的流量真正影响状态"，验收标准写在报告 §7.7：改动之后"删光边"必须比"照常选边"更差。
 
-**English** Out of scope so far: the equality/directed model covers no multi-premise proofs, quantifiers, negation, or natural-language inference, and the mixed-logic experiments only show that multi-rule routing and a neural satisfaction judgement can cooperate. `not_proved` means the current search failed; it is **not** a certificate of negation. `budget_exhausted` means the run did not finish. The contribution of loop control, backtracking, and state deduplication must be judged with ablations rather than inferred from long-chain accuracy alone. Neuron self-routing is validated at head level (calling `model.gln` directly) and is not yet wired into the text entry point `tools/infer_mixed_logic.py`. The hub concentration above is also unaddressed: no per-destination capacity or diversity term is applied, and the frozen-topology and random-subset control arms have not been run. Because the concentration is already present at initialisation, those two experiments are what would establish whether the *learnable* selection contributes anything; until then the gain cannot be credited to a learned routing graph.
+**English** Out of scope so far: the equality/directed model covers no multi-premise proofs, quantifiers, negation, or natural-language inference, and the mixed-logic experiments only show that multi-rule routing and a neural satisfaction judgement can cooperate. `not_proved` means the current search failed; it is **not** a certificate of negation. `budget_exhausted` means the run did not finish. The contribution of loop control, backtracking, and state deduplication must be judged with ablations rather than inferred from long-chain accuracy alone. Neuron self-routing is validated at head level (calling `model.gln` directly) and is not yet wired into the text entry point `tools/infer_mixed_logic.py`. **The control experiments have landed, and they are negative**: the frozen-topology arm ties the learned arm across three seeds (held 0.883 vs 0.892, chain8 0.600 vs 0.633, both inside the seed range), the random-fixed-set arm collapses to 0.108, and an inbound cap that disperses the graph at one seed (destination Jaccard 0.470 down to 0.169, effective receivers 7.4 up to 23.6) and concentrates it at another (0.272 up to 0.508) reproduces the learned cell digit-for-digit in both, while the third seed loses 0.294 held-out. Capping therefore buys no chain gain and is not free. The sharper intervention is `tools/ablate_route_selection.py`: deleting every selected edge at inference leaves all 34 held-out answers unchanged, while skipping the routing block entirely costs 0.088 held and 0.125 chain8. The block therefore earns its place through the per-slot recurrent rewrite it adds, not through which edges it picks. The dynamic selection has no measured causal contribution yet: the mechanism stays the project's core positioning, but the target moves from making destinations vary (already true — Jaccard 0.27–0.47 trained against 0.77–1.00 for the same untrained configuration) to making the selected traffic actually reach the state, with the acceptance test written down in report §7.7 — after a change, "no edges" must be worse than "the learned edges".
 
 ---
 
@@ -324,9 +371,9 @@ python -m tools.check_static
 python -m tools.check_library_contract
 ```
 
-**中文** 当前状态：406 个测试全部通过（1 个跳过）。`tests/test_neuron_routing.py` 锁定了自路由的关键不变量：默认关闭时不产生路由模块、每个源的出边数恰好等于 `route_fanout`、目标不重复且不以自环为主、梯度确实到达路由参数、`route_fanout > symbols` 报错、数值表随检查点往返且缺表时报错而不是静默用全零。
+**中文** 当前状态：424 个测试全部通过（1 个跳过）。`tests/test_neuron_routing.py`（31 项）锁定了自路由的关键不变量：默认关闭时不产生路由模块、每个源的出边数恰好等于 `route_fanout`、目标不重复且不以自环为主、梯度确实到达路由参数、`route_fanout > symbols` 报错、数值表随检查点往返且缺表时报错而不是静默用全零；另有固定集合对照臂（`frozen`/`random` 的目的地集合与输入无关、探针读数 Jaccard 恰为 1.0、入度上限只剪边不造边、边数达上限时逐位复现不设限输出）以及把 §7 已发表拓扑表钉在提交权重上的三条断言。`RouteWriteRuleTests` 再加 5 项，锁定写回开关：默认值同时关掉两条规则、非法开关组合被拒、归一化只压上下文而不改边集、`bounded` 写回限幅且无流量时是恒等、`bounded` 检查点可往返。
 
-**English** Current state: 406 tests pass (1 skipped). `tests/test_neuron_routing.py` pins the invariants that matter for self-routing: no routing modules exist when the feature is off, every source gets exactly `route_fanout` destinations, targets are distinct and not self-centred, gradients really reach the routing parameters, `route_fanout > symbols` raises, and the magnitude table survives a checkpoint round-trip — with a loud error when it is missing rather than a silent all-zero table.
+**English** Current state: 424 tests pass (1 skipped). `tests/test_neuron_routing.py` (31 tests) pins the invariants that matter for self-routing: no routing modules exist when the feature is off, every source gets exactly `route_fanout` destinations, targets are distinct and not self-centred, gradients really reach the routing parameters, `route_fanout > symbols` raises, and the magnitude table survives a checkpoint round-trip — with a loud error when it is missing rather than a silent all-zero table. The control arms are pinned too: `frozen`/`random` give score-independent destination sets, the probe reads them as Jaccard exactly 1.0, the inbound cap only prunes offered edges, and a cap that cannot bind reproduces the uncapped output bit-for-bit. Three further assertions pin the published §7 topology table to the weights that are actually committed. `RouteWriteRuleTests` adds five more, locking the write-rule switches: the defaults turn both rules off, invalid switch combinations are rejected, a norm bounds the context without editing the edge set, the `bounded` write is capped and acts as the identity without traffic, and a `bounded` checkpoint round-trips.
 
 ---
 

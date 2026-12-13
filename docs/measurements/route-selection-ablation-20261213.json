@@ -1,0 +1,123 @@
+{
+  "checkpoint": "checkpoints\\algebra-gln-neuron-routing",
+  "config": {
+    "route_rounds": 3,
+    "route_fanout": 4,
+    "route_topology": "learned",
+    "route_inbound_cap": 0,
+    "symbols": 26
+  },
+  "exponents": 16,
+  "seed": 0,
+  "held_n": 34,
+  "arms": {
+    "learned": {
+      "train_acc": 1.0,
+      "exponent_acc": 0.912,
+      "op_acc": 0.333,
+      "chain8": 0.792,
+      "applicable": 1.0,
+      "destination_jaccard": 0.482,
+      "effective_receivers": 7.03,
+      "receivers": 14,
+      "answer_accuracy": 0.912,
+      "moved": null
+    },
+    "learned/r2": {
+      "train_acc": 1.0,
+      "exponent_acc": 0.912,
+      "op_acc": 0.333,
+      "chain8": 0.792,
+      "applicable": 1.0,
+      "destination_jaccard": 0.564,
+      "effective_receivers": 6.92,
+      "receivers": 9,
+      "answer_accuracy": 0.912,
+      "moved": 0
+    },
+    "learned/r1": {
+      "train_acc": 1.0,
+      "exponent_acc": 0.912,
+      "op_acc": 0.333,
+      "chain8": 0.792,
+      "applicable": 0.941,
+      "destination_jaccard": 0.642,
+      "effective_receivers": 5.41,
+      "receivers": 6,
+      "answer_accuracy": 0.912,
+      "moved": 0
+    },
+    "learned/r0": {
+      "train_acc": 0.971,
+      "exponent_acc": 0.824,
+      "op_acc": 0.333,
+      "chain8": 0.667,
+      "applicable": 0.912,
+      "destination_jaccard": null,
+      "effective_receivers": null,
+      "receivers": null,
+      "answer_accuracy": 0.824,
+      "moved": 3
+    },
+    "none": {
+      "train_acc": 1.0,
+      "exponent_acc": 0.912,
+      "op_acc": 0.333,
+      "chain8": 0.792,
+      "applicable": 1.0,
+      "destination_jaccard": 1.0,
+      "effective_receivers": 1.0,
+      "receivers": 0,
+      "answer_accuracy": 0.912,
+      "moved": 0
+    },
+    "dense": {
+      "train_acc": 0.929,
+      "exponent_acc": 0.824,
+      "op_acc": 0.5,
+      "chain8": 0.708,
+      "applicable": 0.941,
+      "destination_jaccard": 1.0,
+      "effective_receivers": 26.0,
+      "receivers": 26,
+      "answer_accuracy": 0.824,
+      "moved": 6
+    },
+    "pinned": {
+      "train_acc": 1.0,
+      "exponent_acc": 0.912,
+      "op_acc": 0.333,
+      "chain8": 0.792,
+      "applicable": 1.0,
+      "destination_jaccard": 1.0,
+      "effective_receivers": 4.37,
+      "receivers": 5,
+      "answer_accuracy": 0.912,
+      "moved": 0
+    },
+    "shuffle": {
+      "train_acc": 0.986,
+      "exponent_acc": 0.912,
+      "op_acc": 0.333,
+      "chain8": 0.792,
+      "applicable": 1.0,
+      "destination_jaccard": 0.482,
+      "effective_receivers": 7.03,
+      "receivers": 14,
+      "answer_accuracy": 0.912,
+      "moved": 0
+    },
+    "random": {
+      "train_acc": 0.971,
+      "exponent_acc": 0.824,
+      "op_acc": 0.167,
+      "chain8": 0.667,
+      "applicable": 0.941,
+      "destination_jaccard": 1.0,
+      "effective_receivers": 23.66,
+      "receivers": 26,
+      "answer_accuracy": 0.824,
+      "moved": 4
+    }
+  }
+}

@@ -49,6 +49,14 @@ CONTROL_NAMES = ('continue', 'proved', 'backtrack', 'not_proved')
 # backtrack exists); carrying the stack fraction as well was tried, and it cost control errors on
 # problems with dead premises without removing the budget failures it was meant to prevent.
 CONTROL_EXHAUSTION = ('ratio', 'remaining')
+# Who picks the routing destinations: the pair score each forward, the score frozen at its untrained
+# values, or a subset drawn once from a uniform permutation. See ``MixedLogicConfig.route_topology``.
+ROUTE_TOPOLOGIES = ('learned', 'frozen', 'random')
+# How the destination-side aggregate is scaled before the context MLP. See ``route_incoming_norm``.
+ROUTE_INCOMING_NORMS = ('none', 'mean', 'rms')
+# How the routed context writes back into a slot's state. See ``route_rewrite``.
+ROUTE_REWRITES = ('gru', 'bounded')
+ROUTE_EPS = 1e-6
 # Descriptor columns, per symbol. Column 1 counts a symbol appearing as a rule CONSEQUENT.
 # Without that column a subtree holding `A&B>C` and one holding `C>A&B` look identical, so
 # the router cannot separate "a rule that yields what I need" from "a rule that consumes it"
@@ -89,24 +97,68 @@ class MixedLogicConfig:
     route_rounds: int = 0           # 0 = fixed sum-pooling only, the original behaviour
     route_width: int = 8            # width of the state a neuron offers for forwarding
     route_fanout: int = 4           # destinations each source neuron may forward to
+    # Which decides the destination *set*. `learned` is the published mechanism: top-k over the pair
+    # score, so the set changes with the input. The other two hold the set fixed and keep only the
+    # gate weights trainable, which is what separates "routing selects" from "routing averages":
+    # `frozen` pins the set the untrained kernel picked on its first batch, `random` pins a set drawn
+    # from a uniform permutation. If a fixed set scores as well as a learned one, dynamism is not
+    # what the routing rounds contribute.
+    route_topology: str = 'learned'
+    route_topology_seed: int = 0    # dedicated draw for `random`, so the subset is reproducible
+    # Destination-side competition: cap how many sources may feed one slot. With no cap, a hub can
+    # absorb the whole fan-out budget and most slots never receive anything, so their `route_recv`
+    # gets no gradient at all. 0 = uncapped, the published behaviour.
+    route_inbound_cap: int = 0
+    # Scale of the aggregate the context MLP reads. The published kernel sums the gated sends with no
+    # normalisation, and measures say that is where the traffic dies: on the released routing
+    # checkpoint `route_ctx` outputs RMS 30.7-40.8 against a slot state of RMS 0.71-0.78
+    # (tools/probe_route_rewrite.py), so the context arrives ~45x larger than the state it is meant
+    # to inform and the GRUCell's gates saturate on it. `mean` divides each destination's sum by its
+    # gate mass; `rms` rescales the whole aggregate to unit RMS per transition, keeping the relative
+    # shape of the traffic. `none` is the released behaviour.
+    route_incoming_norm: str = 'none'
+    # How the context writes back into a slot. `gru` concatenates [state || context] into a GRUCell,
+    # which cannot tell a saturated input from a large one: only 1.2% of the difference between
+    # routing normally and deleting every edge survives into the state, so the released checkpoint
+    # answers the same 34 held-out questions either way. `bounded` writes
+    # ``state + sigmoid(accept(state)) * tanh(context)`` instead: the slot decides how much it accepts,
+    # `tanh` bounds what arrives, and no common-mode magnitude can push the state past either.
+    route_rewrite: str = 'gru'
     consequent_input: bool = True   # False hides the conclusion channel, killing the copy path
     commit_predicted: bool = False  # True commits GLN's own conclusion instead of the node's
 
     def __post_init__(self):
         if self.control_exhaustion not in CONTROL_EXHAUSTION:
             raise ValueError(f'control_exhaustion must be one of {CONTROL_EXHAUSTION}')
+        if self.route_topology not in ROUTE_TOPOLOGIES:
+            raise ValueError(f'route_topology must be one of {ROUTE_TOPOLOGIES}')
+        if self.route_incoming_norm not in ROUTE_INCOMING_NORMS:
+            raise ValueError(f'route_incoming_norm must be one of {ROUTE_INCOMING_NORMS}')
+        if self.route_rewrite not in ROUTE_REWRITES:
+            raise ValueError(f'route_rewrite must be one of {ROUTE_REWRITES}')
         for name, value in asdict(self).items():
-            if name in ('control_exhaustion', 'symbol_identity', 'value_channels',
-                        'route_rounds', 'consequent_input', 'commit_predicted'):
+            if name in ('control_exhaustion', 'route_topology', 'symbol_identity',
+                        'value_channels', 'route_rounds', 'route_inbound_cap',
+                        'route_topology_seed', 'consequent_input', 'commit_predicted',
+                        'route_incoming_norm', 'route_rewrite'):
                 continue
             if type(value) is not int or value < 1:
                 raise ValueError(f'{name} must be a positive integer')
-        for name in ('symbol_identity', 'value_channels', 'route_rounds'):
+        for name in ('symbol_identity', 'value_channels', 'route_rounds', 'route_inbound_cap',
+                     'route_topology_seed'):
             width = getattr(self, name)
             if type(width) is not int or width < 0:
                 raise ValueError(f'{name} must be a non-negative integer')
         if self.route_rounds and self.route_fanout > self.symbols:
             raise ValueError('route_fanout cannot exceed the number of symbol slots')
+        if self.route_inbound_cap > self.symbols:
+            raise ValueError('route_inbound_cap cannot exceed the number of symbol slots')
+        if self.route_topology != 'learned' and not self.route_rounds:
+            raise ValueError('route_topology only applies to a routing kernel; set route_rounds > 0')
+        if not self.route_rounds and (self.route_incoming_norm != 'none'
+                                      or self.route_rewrite != 'gru'):
+            raise ValueError('route_incoming_norm and route_rewrite only apply to a routing '
+                             'kernel; set route_rounds > 0')
         if self.commit_predicted and self.consequent_input:
             raise ValueError('commit_predicted requires consequent_input=False, otherwise the '
                              'network is asked to commit a value it was handed')
@@ -204,7 +256,35 @@ class MixedGLNKernel(nn.Module):
                             if routing else None)
         self.route_ctx = (nn.Sequential(nn.Linear(rw + TRANSITION_METADATA, w), nn.SiLU(),
                              nn.Linear(w, w)) if routing else None)
-        self.route_update = nn.GRUCell(2 * w, w) if routing else None
+        # The two write rules use disjoint parameters: the published GRUCell reads
+        # [state || context], the bounded rule reads the state alone to decide how much context to
+        # accept. Allocating both and ignoring one would inflate the released arm's parameter count,
+        # and the default must keep the published state_dict key-for-key.
+        self.route_update = (nn.GRUCell(2 * w, w) if routing and config.route_rewrite == 'gru'
+                             else None)
+        self.route_accept = (nn.Linear(w, w) if routing and config.route_rewrite == 'bounded'
+                             else None)
+        # Held-constant destination sets for the control arms. uint8 rather than bool so the saved
+        # checkpoint round-trips through every serializer the library accepts. Only the fixed-set
+        # arms get buffers: the published `learned` checkpoint must keep loading with exactly the
+        # keys it was written with. `frozen` cannot be drawn at construction -- the set it pins is
+        # the one the untrained score field selects on real inputs, so its buffer stays zeroed until
+        # the first forward pass fills it.
+        self.register_buffer('route_mask', None)
+        self.register_buffer('route_mask_ready', None)
+        if routing and config.route_topology != 'learned':
+            slots, rounds = config.symbols, config.route_rounds
+            fanout = min(config.route_fanout, slots)
+            mask = torch.zeros(rounds, slots, slots, dtype=torch.uint8)
+            ready = torch.zeros(1, dtype=torch.uint8)
+            if config.route_topology == 'random':
+                draw = torch.Generator().manual_seed(config.route_topology_seed)
+                for step in range(rounds):
+                    for source in range(slots):
+                        mask[step, source, torch.randperm(slots, generator=draw)[:fanout]] = 1
+                ready.fill_(1)
+            self.route_mask = mask
+            self.route_mask_ready = ready
         self.applicable_head = nn.Sequential(nn.Linear(w+TRANSITION_METADATA, w), nn.SiLU(),
                                              nn.Linear(w, 2))
         self.consequent_head = nn.Sequential(nn.Linear(w+TRANSITION_METADATA, w), nn.SiLU(),
@@ -214,6 +294,57 @@ class MixedGLNKernel(nn.Module):
         # Four discrete controls, learned on GLN's own comparison plus execution metadata.
         # Not a Transformer head: halting is reasoning, not retrieval.
         self.propagation_control = nn.Sequential(nn.Linear(8, w), nn.SiLU(), nn.Linear(w, 4))
+
+    def selection(self, logits, step=0):
+        """The hard edge set this kernel would honour for these scores: [batch, source, destination].
+
+        Shared with `tools/probe_route_topology.py` so the reported topology is the one executed, not
+        a re-derivation that can drift from it. Source side: the fixed-set arms use their buffer,
+        `learned` takes each source's top-k. Destination side: `route_inbound_cap` keeps the strongest
+        senders per slot, so a hub cannot absorb the whole fan-out budget.
+        """
+        fanout = min(self.config.route_fanout, logits.shape[-1])
+        pinned = self.route_mask is not None
+        ready = pinned and int(self.route_mask_ready.item()) == 1
+        if pinned and not ready:
+            # Freezing pass: record what the current, still-untrained score field selects, averaged
+            # over the batch so one input cannot decide the topology, and route this pass normally.
+            with torch.no_grad():
+                picks = self.route_mask[step]
+                picks.zero_()
+                picks.scatter_(-1, logits.mean(0).topk(fanout, -1).indices, True)
+        if ready:
+            keep = self.route_mask[step].to(logits.device).bool()[None].expand_as(logits)
+        else:
+            keep = torch.zeros_like(logits, dtype=torch.bool)
+            keep.scatter_(-1, logits.topk(fanout, -1).indices, True)
+        cap = self.config.route_inbound_cap
+        if cap:
+            ranked = logits.masked_fill(~keep, float('-inf'))
+            chosen = torch.zeros_like(keep)
+            chosen.scatter_(-1, ranked.transpose(-1, -2).topk(min(cap, keep.shape[-2]), -1).indices,
+                            True)
+            keep = keep & chosen.transpose(-1, -2)      # drop picks that were never offered
+        return keep
+
+    def write_back(self, hidden, routed):
+        """Apply the routed context to every slot under the configured write rule.
+
+        `gru` is the released rule: a GRUCell reading [state || context]. On the published weights the
+        context arrives ~45x larger than the state it informs, 43-52% of its update gates sit outside
+        (0.02, 0.98), and only 1.2% of the difference between routing normally and deleting every edge
+        reaches the state (`tools/probe_route_rewrite.py`), so the rewrite runs off its own bias and
+        the selection cannot be seen from the answers.
+
+        `bounded` writes ``state + sigmoid(accept(state)) * tanh(context)``: the slot decides how much
+        it accepts, `tanh` bounds what arrives, so the term is neither swamped by common-mode magnitude
+        nor saturable past its own sign. Deleting the traffic then removes the term instead of leaving
+        an equally saturated one behind.
+        """
+        if self.route_update is not None:
+            return self.route_update(torch.cat((hidden, routed), -1).flatten(0, 1),
+                                     hidden.flatten(0, 1)).reshape_as(hidden)
+        return hidden + torch.sigmoid(self.route_accept(hidden)) * torch.tanh(routed)
 
     def forward(self, coordinates, metadata):
         if coordinates.ndim != 3 or coordinates.shape[1:] != (self.config.symbols, self.coordinate_width):
@@ -232,21 +363,28 @@ class MixedGLNKernel(nn.Module):
             hidden = self.update(inputs.flatten(0, 1), hidden.flatten(0, 1)).reshape_as(messages)
         if self.route_score is not None:
             slots = self.config.symbols
-            fanout = min(self.config.route_fanout, slots)
-            for _ in range(self.config.route_rounds):
+            freezing = (self.route_mask is not None
+                        and int(self.route_mask_ready.item()) == 0)
+            for step in range(self.config.route_rounds):
                 send = self.route_send(hidden)          # what each neuron offers
                 recv = self.route_recv(hidden)          # what each neuron accepts
                 pair = torch.cat((send[:, :, None, :].expand(-1, -1, slots, -1),
                                  recv[:, None, :, :].expand(-1, slots, -1, -1)), -1)
                 logits = self.route_score(pair).squeeze(-1)      # [batch, source, destination]
-                keep = torch.zeros_like(logits, dtype=torch.bool)
-                keep.scatter_(-1, logits.topk(fanout, -1).indices, True)   # hard top-k, unnormalised
+                keep = self.selection(logits, step)              # hard set, never renormalised
                 gates = torch.sigmoid(logits) * keep
                 incoming = (gates.unsqueeze(-1) * send[:, :, None, :]).sum(1)   # per destination
+                norm = self.config.route_incoming_norm
+                if norm == 'mean':
+                    incoming = incoming / gates.sum(1).clamp_min(ROUTE_EPS).unsqueeze(-1)
+                elif norm == 'rms':
+                    incoming = incoming / incoming.pow(2).mean(-1, keepdim=True).sqrt().clamp_min(
+                        ROUTE_EPS)
                 routed = self.route_ctx(torch.cat((incoming, metadata[:, None]
                     .expand(-1, slots, -1)), -1))
-                hidden = self.route_update(torch.cat((hidden, routed), -1).flatten(0, 1),
-                    hidden.flatten(0, 1)).reshape_as(hidden)
+                hidden = self.write_back(hidden, routed)
+            if freezing:
+                self.route_mask_ready.fill_(1)          # topology captured, now held constant
         summary = hidden.sum(1)/scale
         rows = torch.cat((hidden, metadata[:, None].expand(-1, self.config.symbols, -1)), -1)
         return MixedKernelOutput(self.applicable_head(torch.cat((summary, metadata), -1)),

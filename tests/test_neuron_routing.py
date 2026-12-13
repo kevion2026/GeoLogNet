@@ -24,6 +24,7 @@ from geolognet.mixed_logic import (AND_RULE, Knowledge, LogicNode, MixedGLNKerne
     MixedLogicConfig, MixedProofReasoner)
 from tools.probe_route_topology import batch_of as probe_batch, probe as probe_rounds
 from tools.train_algebra_gln import build
+from tools.train_algebra_numeric import coordinates as coordinates_of
 
 
 def coordinates(config, batch=3):
@@ -221,6 +222,338 @@ class ReleasedTopologyClaims(unittest.TestCase):
             for key in ('targets_per_sample', 'receivers_batch', 'top_share', 'self_loop_share'):
                 self.assertAlmostEqual(published_round[key], measured[key], places=2,
                     msg=f'round {measured["round"]} field {key} no longer matches the committed probe')
+
+
+class SelectionSensitivityTests(unittest.TestCase):
+    """Pins §7.7's central measurement: the released selection is not what answers.
+
+    Deleting every edge leaves the per-slot rewrite in place and, on this checkpoint, leaves every
+    held-out answer alone. The assertion is written as equality because that *is* the finding; a change
+    that makes the routing load-bearing should flip it to inequality in the same commit as the report
+    edit, not be quietly deleted.
+    """
+
+    folder = Path(__file__).resolve().parents[1] / 'checkpoints' / 'algebra-gln-neuron-routing'
+
+    def setUp(self):
+        if not (self.folder / 'mixed_logic_model.pt').exists():
+            self.skipTest('released routing checkpoint is not present')
+
+    def picks(self, model, rows):
+        return [int(model.gln(*coordinates_of(model, row, None)).consequent_logits.argmax(-1)[0])
+                for row in rows]
+
+    def test_deleting_every_edge_changes_no_held_answer(self):
+        from tools.ablate_route_selection import set_selection
+        from tools.probe_route_topology import captures, edges
+        from tools.train_algebra_gln import build
+        model = MixedProofReasoner.from_pretrained(self.folder).eval()
+        rows, _ops, _names = build(16, 0, 3, 'times3')
+        held = [row for row in rows if row['held'] == 'exponent' and row['legal']
+            and row['target'] is not None]
+        self.assertEqual(len(held), 34)
+        reference = captures(model, *probe_batch(model, [r for r in rows if r['held'] == 'train']))
+        learned_sets = edges(model, reference)
+        before = self.picks(model, held)
+        set_selection(model, 'none', reference, 0, learned_sets)
+        without = self.picks(model, held)
+        self.assertEqual(before, without,
+            'the released checkpoint is now sensitive to its edge set; §7.7 and §1.2 (C4) must be revised')
+        set_selection(model, 'learned', reference, 0, learned_sets)
+        self.assertEqual(self.picks(model, held), before, 'restoring selection() did not restore behaviour')
+
+
+class RoutingControlArmTests(unittest.TestCase):
+    """The two fixed-set arms and the destination cap, which is what makes the §7 claim testable.
+
+    `learned` must stay byte-for-byte the published mechanism -- no extra checkpoint keys, same
+    outputs -- while `frozen` and `random` hold the destination set constant and leave only the gate
+    weights trainable. If those two arms score like the learned arm, the routing is a sparse backbone
+    with learned weights rather than a policy, and the report has to say so.
+    """
+
+    def config(self, **changes):
+        base = dict(symbols=12, gln_width=16, route_rounds=2, route_fanout=3)
+        base.update(changes)
+        return MixedLogicConfig(**base)
+
+    def pair_scores(self, kernel, coords, metadata):
+        """Per-round [batch, source, destination] scores, captured the way the probe tool does."""
+        found = []
+
+        def hook(_module, _inputs, output):
+            found.append(output.squeeze(-1).detach().clone())
+
+        handle = kernel.route_score.register_forward_hook(hook)
+        with torch.no_grad():
+            kernel(coords, metadata)
+        handle.remove()
+        return found
+
+    def test_published_arm_gains_no_checkpoint_keys(self):
+        kernel = MixedGLNKernel(self.config())
+        self.assertEqual(kernel.config.route_topology, 'learned')
+        self.assertEqual(kernel.config.route_inbound_cap, 0)
+        self.assertNotIn('route_mask', kernel.state_dict())
+        self.assertIsNone(kernel.route_mask)
+
+    def test_invalid_switches_are_rejected(self):
+        with self.assertRaises(ValueError):
+            self.config(route_topology='sinkhorn')
+        with self.assertRaises(ValueError):
+            self.config(route_topology='frozen', route_rounds=0)
+        with self.assertRaises(ValueError):
+            self.config(route_inbound_cap=13)
+        with self.assertRaises(ValueError):
+            self.config(route_inbound_cap=-1)
+
+    def test_random_subset_is_fixed_and_covers_every_slot(self):
+        config = self.config(route_topology='random')
+        kernel = MixedGLNKernel(config).eval()
+        fanout = config.route_fanout
+        self.assertEqual(tuple(kernel.route_mask.shape), (config.route_rounds, 12, 12))
+        self.assertEqual(int(kernel.route_mask[0].sum(1).min()), fanout)
+        self.assertEqual(int(kernel.route_mask[0].sum(1).max()), fanout)
+        self.assertEqual(int((kernel.route_mask[0].sum(0) > 0).sum()), 12,
+            'a uniform draw must not reproduce the hub collapse it is the control for')
+        coords, metadata = coordinates(config, batch=4)
+        with torch.no_grad():
+            first = kernel.selection(torch.randn(4, 12, 12), 0)
+            second = kernel.selection(torch.randn(4, 12, 12), 0)
+        self.assertTrue(torch.equal(first, second), 'the fixed subset followed the scores')
+
+    def test_frozen_topology_pins_the_untrained_selection(self):
+        config = self.config(route_topology='frozen')
+        kernel = MixedGLNKernel(config).eval()
+        coords, metadata = coordinates(config, batch=5)
+        self.assertEqual(int(kernel.route_mask_ready.item()), 0)
+        before = self.pair_scores(kernel, coords, metadata)
+        self.assertEqual(int(kernel.route_mask_ready.item()), 1)
+        fanout = config.route_fanout
+        expected = torch.zeros_like(before[0][0], dtype=torch.bool)
+        expected.scatter_(-1, before[0].mean(0).topk(fanout, -1).indices, True)
+        self.assertTrue(torch.equal(kernel.route_mask[0].bool(), expected),
+            'the pinned set is not the set the untrained score field chose')
+        other = torch.rand_like(coords)
+        after = self.pair_scores(kernel, other, metadata)
+        self.assertTrue(torch.equal(kernel.selection(after[0], 0), kernel.selection(before[0], 0)),
+            'a frozen arm let one input choose a different destination set')
+
+    def test_fixed_sets_still_train_their_gates(self):
+        for variant in ('frozen', 'random'):
+            with self.subTest(variant=variant):
+                config = self.config(route_topology=variant)
+                kernel = MixedGLNKernel(config)
+                coords, metadata = coordinates(config)
+                kernel(coords, metadata).consequent_logits.sum().backward()
+                self.assertGreater(float(kernel.route_score[0].weight.grad.abs().sum()), 0.0,
+                    'a fixed edge set must still learn which edges to open')
+                self.assertGreater(float(kernel.route_send.weight.grad.abs().sum()), 0.0)
+
+    def test_inbound_cap_limits_each_destination(self):
+        coords, metadata = coordinates(self.config(), batch=6)
+        plain = MixedGLNKernel(self.config()).eval()
+        with torch.no_grad():
+            logits = self.pair_scores(plain, coords, metadata)
+            loose = [plain.selection(field, step) for step, field in enumerate(logits)]
+        self.assertGreater(int(loose[0].sum(1).max()), 1, 'nothing to cap: the graph is already flat')
+        for cap in (1, 2):
+            with self.subTest(cap=cap):
+                capped = MixedGLNKernel(self.config(route_inbound_cap=cap)).eval()
+                capped.load_state_dict(plain.state_dict())
+                with torch.no_grad():
+                    kept = [capped.selection(field, step) for step, field in enumerate(logits)]
+                self.assertLessEqual(int(kept[0].sum(1).max()), cap,
+                    f'cap={cap} left a destination fed by more than {cap} sources')
+                self.assertLess(int(kept[0].sum()), int(loose[0].sum()),
+                    'the cap must actually prune, not just relabel the same edges')
+                self.assertTrue((kept[0] & ~loose[0]).sum() == 0,
+                    'the cap may only remove offered edges, never invent one')
+
+    def test_a_cap_that_cannot_bind_changes_nothing(self):
+        plain = MixedGLNKernel(self.config()).eval()
+        loaded = MixedGLNKernel(self.config(route_inbound_cap=12)).eval()
+        loaded.load_state_dict(plain.state_dict())
+        coords, metadata = coordinates(self.config(), batch=4)
+        with torch.no_grad():
+            torch.testing.assert_close(plain(coords, metadata).consequent_logits,
+                loaded(coords, metadata).consequent_logits)
+
+    def test_probe_scores_a_fixed_arm_as_fully_static(self):
+        """The dynamism metric must see what the mechanism guarantees, or it measures nothing.
+
+        A pinned subset gives every input the same destination set by construction, so the batch-wide
+        Jaccard has to be exactly 1.0 -- which is also the value the untrained `learned` arm produces.
+        """
+        for variant in ('frozen', 'random'):
+            with self.subTest(variant=variant):
+                config = self.config(route_topology=variant)
+                model = MixedProofReasoner(config).eval()
+                coords, metadata = coordinates(config, batch=6)
+                rounds = probe_rounds(model, coords, metadata)
+                self.assertEqual(len(rounds), config.route_rounds)
+                for item in rounds:
+                    self.assertEqual(item['destination_jaccard'], 1.0)
+                if variant == 'random':
+                    self.assertEqual(rounds[0]['receivers_batch'], config.symbols,
+                        'a uniform draw reaches every slot somewhere in the batch')
+
+    def test_frozen_checkpoint_round_trips_with_its_topology(self):
+        config = self.config(route_topology='frozen')
+        model = MixedProofReasoner(config).eval()
+        coords, metadata = coordinates(config, batch=4)
+        with torch.no_grad():
+            model.gln(coords, metadata)
+        self.assertEqual(int(model.gln.route_mask_ready.item()), 1)
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
+            model.save_pretrained(folder)
+            restored = MixedProofReasoner.from_pretrained(folder)
+        self.assertTrue(torch.equal(restored.gln.route_mask, model.gln.route_mask))
+        other = torch.rand_like(coords)
+        with torch.no_grad():
+            self.assertTrue(torch.equal(restored.gln(other, metadata).consequent_logits,
+                model.gln(other, metadata).consequent_logits))
+
+
+class RouteWriteRuleTests(unittest.TestCase):
+    """§7.4(v): the two switches that decide whether the selected traffic reaches the state.
+
+    `tools/probe_route_rewrite.py` measures why the released checkpoint's edge set is invisible from
+    its answers: the unnormalised destination sum arrives 43-54x larger than the slot state it writes
+    into, 43-52% of the GRU's update gates sit outside (0.02, 0.98), and 1.2% of the difference between
+    routing normally and deleting every edge survives into the state. `route_incoming_norm` bounds the
+    aggregate, `route_rewrite='bounded'` bounds the write. Both must leave the published arm alone.
+
+    What these tests deliberately do *not* claim: amplifying `route_ctx` on freshly drawn weights does
+    not reproduce the insensitivity (`outputs/scan-write-transmission-20261213.py`: at ctx RMS 15 the
+    untrained GRU arm still moves its logits by 0.61 relative to deleting every edge). The collapse is
+    something training produces, not something the scale forces at initialisation, so no threshold here
+    is derived from the overload. The scale-bound properties are structural and are tested as such.
+    """
+
+    def config(self, **changes):
+        base = dict(symbols=12, gln_width=16, route_rounds=2, route_fanout=3)
+        base.update(changes)
+        return MixedLogicConfig(**base)
+
+    def kernel(self, **changes):
+        """One seed per arm. `route_send/recv/score/ctx` are allocated before the write rule, so an
+        identical draw leaves everything except the rule itself the same across arms."""
+        torch.manual_seed(11)
+        return MixedGLNKernel(self.config(**changes)).eval()
+
+    def overload(self, kernel, factor=50.):
+        """Reproduce the trained condition the probe found: a context far larger than the state."""
+        with torch.no_grad():
+            kernel.route_ctx[2].weight.mul_(factor)
+        return kernel
+
+    def capture(self, kernel, coords, metadata, module, fn=None):
+        found = []
+        handle = module.register_forward_hook(
+            lambda _m, _i, o: found.append(fn(o) if fn else o.detach()))
+        try:
+            with torch.no_grad():
+                kernel(coords, metadata)
+        finally:
+            handle.remove()
+        return found
+
+    def ctx_scale(self, kernel, coords, metadata):
+        return [float(field.pow(2).mean().sqrt())
+                for field in self.capture(kernel, coords, metadata, kernel.route_ctx)]
+
+    def edges(self, kernel, coords, metadata):
+        """The per-round executed sets, recovered through the kernel's own `selection()`."""
+        found = []
+
+        def hook(_module, _inputs, logits):
+            field = logits.squeeze(-1)
+            found.append(kernel.selection(field, len(found)))
+
+        handle = kernel.route_score.register_forward_hook(hook)
+        try:
+            with torch.no_grad():
+                kernel(coords, metadata)
+        finally:
+            handle.remove()
+        return found
+
+    def test_published_defaults_keep_both_rules_off(self):
+        kernel = self.kernel()
+        self.assertEqual((kernel.config.route_incoming_norm, kernel.config.route_rewrite),
+            ('none', 'gru'))
+        self.assertIsNone(kernel.route_accept)
+        self.assertIsInstance(kernel.route_update, torch.nn.GRUCell)
+        self.assertNotIn('route_accept.weight', kernel.state_dict())
+
+    def test_invalid_write_switches_are_rejected(self):
+        for changes in (dict(route_incoming_norm='softmax'), dict(route_incoming_norm=None),
+                        dict(route_rewrite='attention'), dict(route_rewrite=1)):
+            with self.subTest(**changes):
+                with self.assertRaises(ValueError):
+                    self.config(**changes)
+        with self.assertRaises(ValueError):
+            self.config(route_rounds=0, route_incoming_norm='mean')
+        with self.assertRaises(ValueError):
+            self.config(route_rounds=0, route_rewrite='bounded')
+
+    def test_norm_bounds_an_overloaded_context_without_touching_the_graph(self):
+        coords, metadata = coordinates(self.config(), batch=5)
+        loud = self.overload(self.kernel())
+        reference = self.ctx_scale(loud, coords, metadata)
+        self.assertGreater(max(reference), 10.0, 'the overload did not create the condition under test')
+        for norm in ('mean', 'rms'):
+            with self.subTest(norm=norm):
+                arm = self.overload(self.kernel(route_incoming_norm=norm))
+                self.assertLess(max(self.ctx_scale(arm, coords, metadata)), max(reference),
+                    f'{norm} left the context as oversized as the published aggregate')
+                plain = self.kernel()
+                held = self.edges(plain, coords, metadata)
+                moved = self.edges(self.kernel(route_incoming_norm=norm), coords, metadata)
+                self.assertTrue(all(torch.equal(a, b) for a, b in zip(held, moved)),
+                    f'{norm} changed which edges execute; it is a scale knob, not a selector')
+
+    def test_bounded_write_bounds_the_move_and_vanishes_without_traffic(self):
+        width, slots = self.config().gln_width, self.config().symbols
+        bounded = self.kernel(route_rewrite='bounded')
+        gru = self.kernel()
+        self.assertIsNone(bounded.route_update, 'the bounded arm must not carry dead GRU weights')
+        torch.manual_seed(5)
+        hidden = torch.randn(2, slots, width)
+        for scale in (1., 30., 1e4):
+            with torch.no_grad():
+                context = torch.randn(2, slots, width) * scale
+                moved = bounded.write_back(hidden, context) - hidden
+            self.assertLessEqual(float(moved.abs().max()), 1.0 + 1e-6,
+                f'a context of scale {scale} pushed the bounded state further than its own gate')
+        with torch.no_grad():
+            silence = bounded.write_back(hidden, torch.zeros_like(hidden))
+            gru_silence = gru.write_back(hidden, torch.zeros_like(hidden))
+            first = bounded.write_back(hidden, torch.randn(2, slots, width))
+            second = bounded.write_back(hidden, torch.randn(2, slots, width))
+        self.assertTrue(torch.equal(silence, hidden),
+            'with no traffic the bounded write must be an exact no-op, which is what makes deleting '
+            'the edge set cost something')
+        self.assertFalse(torch.equal(gru_silence, hidden),
+            'the released rewrite fires on its own bias even with zero traffic; §7.7 measures this')
+        self.assertFalse(torch.equal(first, second),
+            'two different contexts must not write the same state')
+
+    def test_bounded_checkpoint_round_trips(self):
+        config = self.config(route_rewrite='bounded', route_incoming_norm='rms')
+        model = MixedProofReasoner(config).eval()
+        coords, metadata = coordinates(config, batch=4)
+        with torch.no_grad():
+            before = model.gln(coords, metadata).consequent_logits
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
+            model.save_pretrained(folder)
+            restored = MixedProofReasoner.from_pretrained(folder)
+        self.assertEqual(restored.gln.config.route_rewrite, 'bounded')
+        self.assertEqual(restored.gln.config.route_incoming_norm, 'rms')
+        self.assertIsNone(restored.gln.route_update)
+        with torch.no_grad():
+            self.assertTrue(torch.equal(restored.gln(coords, metadata).consequent_logits, before))
 
 
 if __name__ == '__main__':

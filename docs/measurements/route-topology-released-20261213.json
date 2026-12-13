@@ -6,6 +6,9 @@
     "route_rounds": 3,
     "route_fanout": 4,
     "route_width": 8,
+    "route_topology": "learned",
+    "route_topology_seed": 0,
+    "route_inbound_cap": 0,
     "value_channels": 24
   },
   "transitions": 88,
@@ -14,41 +17,70 @@
     {
       "round": 0,
       "pairs": 9152,
-      "targets_per_sample": 7.28,
+      "targets_per_sample": 4.12,
       "dense_targets": 26,
-      "receivers_batch": 8,
+      "receivers_batch": 6,
       "batch_indegree": 9152,
-      "top_share": 0.927,
+      "top_share": 1.0,
       "top_n": 6,
-      "self_loop_share": 0.04,
-      "logit_std": 1.1353,
-      "boundary_gap": 0.21181
+      "self_loop_share": 0.038,
+      "destination_jaccard": 0.656,
+      "receiver_entropy": 1.693,
+      "effective_receivers": 5.43,
+      "logit_std": 3.2808,
+      "boundary_gap": 0.09075
     },
     {
       "round": 1,
       "pairs": 9152,
-      "targets_per_sample": 7.25,
+      "targets_per_sample": 4.44,
       "dense_targets": 26,
-      "receivers_batch": 8,
+      "receivers_batch": 9,
       "batch_indegree": 9152,
-      "top_share": 0.953,
+      "top_share": 0.887,
       "top_n": 6,
-      "self_loop_share": 0.04,
-      "logit_std": 1.4087,
-      "boundary_gap": 0.31795
+      "self_loop_share": 0.037,
+      "destination_jaccard": 0.536,
+      "receiver_entropy": 1.96,
+      "effective_receivers": 7.1,
+      "logit_std": 3.6425,
+      "boundary_gap": 0.4872
     },
     {
       "round": 2,
       "pairs": 9152,
-      "targets_per_sample": 7.3,
+      "targets_per_sample": 5.19,
       "dense_targets": 26,
-      "receivers_batch": 8,
+      "receivers_batch": 18,
       "batch_indegree": 9152,
-      "top_share": 0.927,
+      "top_share": 0.876,
       "top_n": 6,
-      "self_loop_share": 0.042,
-      "logit_std": 1.432,
-      "boundary_gap": 0.25262
+      "self_loop_share": 0.041,
+      "destination_jaccard": 0.427,
+      "receiver_entropy": 2.103,
+      "effective_receivers": 8.19,
+      "logit_std": 3.6836,
+      "boundary_gap": 0.08471
+    }
+  ],
+  "perturbation": [
+    {
+      "round": 0,
+      "jaccard": 0.0,
+      "changed_samples": 88,
+      "samples": 88
+    },
+    {
+      "round": 1,
+      "jaccard": 0.0,
+      "changed_samples": 88,
+      "samples": 88
+    },
+    {
+      "round": 2,
+      "jaccard": 0.002,
+      "changed_samples": 88,
+      "samples": 88
     }
   ]
 }

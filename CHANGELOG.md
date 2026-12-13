@@ -16,7 +16,195 @@ corrections to experiment reports are not versions; they are recorded as ⚠️ 
 
 ---
 
+## [Unreleased]
+
+路由动态性的对照与度量 / Controls and metrics for routing dynamism.
+
+### Changed / 结论修订
+
+- **§6.1 的表头效应撤回复核完成：18 个单元格数字里 8 个逐位复现，chain8 的 +0.150 变成 +0.016。** 用该表自己
+  的驱动逐格重跑（一格一进程、`OMP_NUM_THREADS=1`）得到稠密臂逐种子 0.824 / 0.912 / 0.912（均值 0.883，
+  chain8 0.617）、路由臂 0.912 / 0.912 / 0.853（均值 0.892，chain8 0.633）；留出与 chain8 各只有 3/6 格复现，
+  `op_acc` 只有 2/6，没有任何一格三项全中。六个单元格现在全部出自发布驱动本身（seed 0/2 的路由臂走
+  `outputs/route3-only-20261213.py`，复用同一个 `run_cell` 与同一条 RNG 流），且三种子都与 §7.6 网格的
+  `learned/cap0` 格逐位相同——两套工具测的是同一个量。线程数不是原因：位移最大的 seed 1 在 8 线程下两臂仍回到
+  0.912 / 0.167 / 0.600 与 0.912 / 0.333 / 0.500，与单线程逐位相同而与发布值 0.882 / 0.500 / 0.500、
+  0.882 / 0.500 / 0.750 不同，因此发布单元格属于一个已不存在的代码状态。README、`checkpoints/README.md`、
+  §6.1/§6.1a/§6.2/§6.4、§1.2 C2 与摘要均已按可复现值改写，测量件
+  `docs/measurements/algebra-routing-recheck-20261213.json`（含 `reproduction` 逐项对照、`thread_control`、
+  `grid_agreement` 与每格来源）。seed 0 的路由臂（发布权重依赖的那一行）复跑仍为 0.912 / 0.800，§6.3 保住。
+  **The §6.1 headline is retracted after a full re-measurement: 8 of 18 cell figures reproduce, and the +0.150
+  chain8 gap is +0.016.** Re-running that table's own driver cell by cell (one process per cell,
+  `OMP_NUM_THREADS=1`) gives dense 0.824 / 0.912 / 0.912 (mean 0.883, chain8 0.617) and routing 0.912 / 0.912 /
+  0.853 (mean 0.892, chain8 0.633); three of six cells reproduce on held-out and three on chain8, two of six on
+  `op_acc`, and no cell reproduces all three. Thread count is not the cause: seed 1, whose cells moved most,
+  re-run at 8 threads returns 0.912 / 0.167 / 0.600 and 0.912 / 0.333 / 0.500 — identical to one thread, not to
+  the published 0.882 / 0.500 / 0.500 and 0.882 / 0.500 / 0.750 — so the published cells belonged to a code state
+  that no longer exists. The README, `checkpoints/README.md`, §6.1/§6.1a/§6.2/§6.4, §1.2 C2 and the abstract now
+  carry the reproducible values, with `algebra-routing-recheck-20261213.json` recording the per-figure
+  comparison, the thread control, and each cell's provenance.
+
+- **§6.1 的 seed 1 单元格在当前代码下不复现（首次发现，已被上一条取代）。** 用该表自己的驱动重跑 seed 1 得到稠密臂
+  0.912 / chain8 0.600、路由臂 0.912 / chain8 **0.500**，而表中记录的是 0.882 / 0.500 与 0.882 / **0.750**；
+  seed 0 两个臂仍逐位复现（§6.3）。路由侧 0.500 与 §7.6 网格中同种子的 `learned` 格完全一致，说明是代码变更后
+  的漂移而非网格工具差异。这是第一次发现该问题，完整复跑与撤回见上一条。
+  **The seed-1 cell of §6.1 does not reproduce under the current code and the three-seed means are being
+  recomputed.** Re-running that table's own driver for seed 1 returns dense 0.912 / chain8 0.600 and routing
+  0.912 / chain8 **0.500** against the recorded 0.882 / 0.500 and 0.882 / **0.750**, while seed 0 still reproduces
+  bit-for-bit in both arms (§6.3). The routing value equals the §7.6 `learned` cell at the same seed, so the drift
+  comes from code changes rather than from the grid tooling. This was the first observation of the problem; the
+  entry above is the completed re-measurement.
+
+- **§7.6 对照网格出结果，结论是否定性的；新增 §7.7 推理期干预。** 冻结拓扑臂三种子追平学习臂（留出 0.883 对
+  0.892、chain8 0.600 对 0.633，均在种子极差内），随机固定集合臂崩到 0.108；入度上限=2 三种子（12/12 格已入库）
+  在 seed 0 把目的地 Jaccard 从 0.470 压到 0.169、有效接收者从 7.4 抬到 23.6 而留出/chain8 逐位不变，seed 2 反而
+  收紧到 0.508 同样逐位不变，seed 1 掉 0.294 留出——不涨链、也不免费。新工具 `tools/ablate_route_selection.py` 在权重
+  不变的前提下替换实际执行的边集：删光所有边后 **34 条留出答案一条不变**（`moved = 0`），而整段跳过路由块掉
+  0.088 留出 / 0.125 chain8，错配（把别的输入的集合发给当前输入）同样为 0。因此已发布检查点上路由块的价值来自
+  每槽位的循环重写，不是来自选了哪些边；报告 §1.2 增补 C4、摘要改写、§8.7 更新，并把验收标准写进 §7.7：任何
+  动态化改动之后，"删光边"必须显著差于"照常选边"。测量件
+  `docs/measurements/route-selection-ablation-20261213.json`、`docs/measurements/route-slot-split-20261213.json`、
+  `docs/measurements/algebra-route-controls-20261213.json`；回归断言 `SelectionSensitivityTests`（+1 项）。
+  **The §7.6 control grid came back negative and §7.7 adds an inference-time intervention.** Frozen ties learned across
+  three seeds (held 0.883 vs 0.892, chain8 0.600 vs 0.633, both inside the seed spread), the random fixed set collapses
+  to 0.108, and an inbound cap of 2 (all twelve cells now in) halves destination Jaccard at seed 0 (0.470 → 0.169)
+  and triples effective receivers (7.4 → 23.6) with held-out and chain8 identical to the learned cell, concentrates it
+  at seed 2 (0.272 → 0.508) with the same identical outcome, and costs 0.294 held-out at seed 1 — no chain gain, not
+  free either. The new `tools/ablate_route_selection.py` replaces the executed edge set with
+  the weights untouched: deleting every edge leaves **all 34 held-out predictions identical**, while skipping the routing
+  block costs 0.088 held and 0.125 chain8, and mispairing each input with another input's set also moves nothing. The
+  released block therefore contributes through its per-slot rewrite, not through its selection. Abstract and §1.2 (new
+  C4) rewritten, §8.7 updated, and §7.7 records the acceptance test any dynamism change must pass. Measurements and a
+  regression assertion added; the suite stood at **419 tests, 0 failures, 0 errors (1 skip)** after that round, with the README badge,
+  `CONTRIBUTING.md` and both reports' counts following it (the current total is in the write-rule entry below).
+
+### Added / 新增
+
+- **`MixedLogicConfig.route_topology`（`learned` / `frozen` / `random`）与 `route_topology_seed`**：后两个取值把每轮的
+  目的地**集合**固定下来——`frozen` 冻结未训练打分场在批次均值上选出的 top-k，`random` 用一次均匀置换抽取——只留
+  门控权重可训。这是回答"动态选择本身有没有因果价值"所必需的控制臂。默认 `learned` 与已发布路径逐位相同，
+  **不新增任何 checkpoint 键**（`route_mask` buffer 只在固定集合臂上分配），因此已发布权重仍以 `strict=True` 加载。
+  **`MixedLogicConfig.route_topology` (`learned` / `frozen` / `random`) with `route_topology_seed`**: the latter two pin
+  each round's destination *set* — `frozen` holds the batch-mean top-k chosen by the untrained score field, `random`
+  draws it once from a uniform permutation — leaving only the gate weights trainable. These are the arms that decide
+  whether the dynamic part of routing has causal value. The default `learned` path is bit-identical and adds **no
+  checkpoint keys** (`route_mask` is allocated only for the fixed-set arms), so released weights still load strictly.
+- **`MixedLogicConfig.route_inbound_cap`**：目的地侧入度上限，只允许**剪掉**已被提供的边、不允许凭空生成，
+  `0`（默认）即已发布的不设限行为。用于检验 §7.1 的枢纽集中是否可被目标侧竞争打散。
+  **`MixedLogicConfig.route_inbound_cap`**: a destination-side in-degree limit that may only prune offered edges and
+  never invent one; `0` (default) is the published uncapped behaviour. Tests whether the hub concentration is
+  dispersible by destination-side competition.
+- **`MixedGLNKernel.selection()`**：边集合的唯一产生处，`forward` 与探针共用同一函数，因此报告出来的拓扑就是被执行
+  的那张图，而不是可能漂移的复算。
+  **`MixedGLNKernel.selection()`**: the single place the edge set is produced, shared by `forward` and the probe, so a
+  reported topology is the executed graph rather than a re-derivation that can drift from it.
+- **动态性度量**：探针与对比网格里每轮新增目的地 Jaccard（两样本目的地集合的平均重叠，1.0 即固定骨干）、接收者熵与
+  有效接收者数 `exp(H)`；`probe_route_topology --perturb` 抹掉幅值块后重新路由并差分目的地集合。
+  `compare_algebra_routing` 现在为每个单元同时保存训练后的图、**同种子未训练对照**的图与扰动敏感度。
+  **Dynamism metrics**: per-round destination Jaccard, receiver entropy and effective receivers `exp(H)` in both the
+  probe and the grid; `--perturb` blanks the magnitude block and diffs the destination sets. Each grid cell now carries
+  its trained graph, the **same-seed untrained** control graph, and perturbation sensitivity, because any "training
+  produced structure X" claim needs a control measured with the identical statistic.
+- **`tests/test_neuron_routing.py` 扩到 25 项**：新增固定集合臂、入度上限、探针静态读数（`frozen`/`random` 的 Jaccard
+  必须恰为 1.0）、冻结拓扑随检查点往返，以及把 §7 已发表表格钉在提交权重上的三条断言。
+  **`tests/test_neuron_routing.py` grows to 25 tests**: fixed-set arms, the in-degree cap, the probe reading a static
+  arm as fully static (Jaccard exactly 1.0), a frozen topology round-tripping with its checkpoint, plus three
+  assertions pinning the published §7 table to the committed weights.
+- **`MixedLogicConfig.route_incoming_norm`（`none` / `mean` / `rms`）与 `route_rewrite`（`gru` / `bounded`）**：前者在目的
+  地聚合之后按入度或 RMS 缩放 `incoming`，后者把写回换成 `hidden + sigmoid(route_accept(hidden)) * tanh(routed)`，
+  让上下文只能限幅地推动状态而不是定义状态。动机是新探针量出来的断点：已发布臂喂进重写器的上下文是状态的
+  43.2–53.9 倍，更新门 43–52% 贴边、候选 41–44% 饱和，**traffic delivery 只有 0.012**——被选中边的信号在写回门口
+  就死了，这正是 §7.7 里"删光边答案不变"的机制。两个开关彼此独立，可以只开一个归因。默认 `none` + `gru` 与已发
+  布路径逐位相同、不新增 checkpoint 键；`bounded` 臂不再分配 GRUCell（路由参数 46,922，对发布的 65,594、稠密
+  40,617），所以两种写回权重互不重叠、不能互相加载。
+  **`MixedLogicConfig.route_incoming_norm` (`none` / `mean` / `rms`) with `route_rewrite` (`gru` / `bounded`)**: the
+  first rescales the destination aggregate by in-degree or RMS, the second replaces the rewrite with
+  `hidden + sigmoid(route_accept(hidden)) * tanh(routed)` so the context can bound a move instead of defining it. The
+  reason is the measured handoff: on the released arm the context is 43.2–53.9x the state, 43–52% of update gates sit
+  at an extreme and 41–44% of candidates are saturated, and **traffic delivery is 0.012** — the selected edges die at
+  the rewrite, which is the mechanism behind §7.7's "deleting every edge changes nothing". The switches are
+  independent so either fix can be attributed alone. Defaults (`none` + `gru`) are bit-identical and add no checkpoint
+  keys; a `bounded` arm allocates no GRUCell (46,922 routing parameters against 65,594 published and 40,617 dense),
+  so the two write rules carry disjoint weights.
+- **`tools/probe_route_rewrite.py`**：逐轮报告门饱和、传输（喂入信号里依赖流量那部分的 RMS）与投递（写入状态之后同
+  一差分的 RMS 除以传输），对照是"把每条边删掉"的同一次前向；GRU 的三个门由模块自身权重重算，并先用
+  `gate_reconstruction_max_abs` 证明重算与该模块输出一致，之后才采信任何派生数字。已发布权重的测量件为
+  `docs/measurements/route-rewrite-released-20261213.json`（报告 §7.8）。
+  **`tools/probe_route_rewrite.py`**: per-round gate saturation, transmission (RMS of the traffic-dependent part of the
+  signal the write actually reads) and delivery (the same difference measured after the write, divided by transmission),
+  against a pass with every edge deleted. The GRU's gate fields are recomputed from the module's own weights and only
+  trusted after `gate_reconstruction_max_abs` shows the reconstruction matches that module. Released numbers live in
+  `docs/measurements/route-rewrite-released-20261213.json` (§7.8 of the routing report).
+- **`compare_algebra_routing` 新增 `--incoming-norms` / `--rewrites` / `--save-arms`**：臂名只追加非默认的片段，
+  `--save-arms` 把每个单元格按臂名存成检查点，让对照臂在跑完之后仍可被探针和消融复检，而不是只在自己的运行结束
+  时读一次数。
+  **`compare_algebra_routing` gains `--incoming-norms` / `--rewrites` / `--save-arms`**: arm labels carry only the
+  non-default segment, and `--save-arms` keeps every cell's checkpoint so a control arm can be probed and ablated after
+  the fact instead of only being read out at the end of its own run.
+- **`tests/test_neuron_routing.py` 扩到 31 项**：新增 `RouteWriteRuleTests`（默认值同时关掉两条规则、非法开关组合
+  被拒、归一化只压上下文不动边集、`bounded` 写回限幅且无流量时恒等、`bounded` 检查点往返）。这里**没有**灵敏度阈值
+  断言：随机初始化下把上下文放大 100 倍后 `gru/none` 的对数仍移动 0.61（`outputs/scan-write-transmission-20261213.py`），
+  说明塌缩是训练造成的而非幅值强加的，因此任何取自过载扫描的阈值都不成立。全套因此为 **424 项、0 failure、0 error（1 跳过）**，
+README 徽标、`CONTRIBUTING.md` 与两份报告的计数已按实跑数字同步。
+  **`tests/test_neuron_routing.py` grows to 31 tests**: `RouteWriteRuleTests` covers the defaults keeping both rules off,
+  invalid switch combinations rejected, a norm bounding the overloaded context without touching the graph, the bounded
+  write capping the move and acting as the identity without traffic, and a bounded checkpoint round-tripping. There is
+  deliberately **no** sensitivity-threshold assertion: at random init a 100x overloaded context still moves the `gru/none`
+  logits by 0.61, so the collapse is something training does rather than something magnitude forces, and no threshold
+  derived from that overload would hold. The suite is now **424 tests, 0 failures, 0 errors (1 skip)**, and the README badge,
+  `CONTRIBUTING.md` and both reports' counts carry that measured figure.
+
+### Fixed / 修复
+
+- **对比网格在单种子时不再把差值判成"超出噪声"**：每格只有 1 个种子时极差按定义为 0，于是任何差都会被印成
+  `above noise`。`summarise` 现在带上 `seeds`，判定行在任一组不足 2 个种子时输出 `not decidable from one seed`。
+  **The routing grid no longer calls a gap "above noise" at a single seed**: with one seed the spread is 0 by
+  construction, so every difference looked significant. `summarise` now reports `seeds` per arm and the verdict line
+  prints `not decidable from one seed` when either side has fewer than two.
+- **路由拓扑探针的张量配对错误（随 0.2.0 发布）**：forward hook 按调用顺序触发，`forward` 每轮先 `route_send` 再
+  `route_score`，而旧工具把每轮第一个捕获项当作打分场，于是 §7.1 整表描述的是 `[B, S, 8]` 的 send 激活、分母却按
+  `symbols=26` 印出。修正后接收者 8→6、top-6 占比 0.927→1.000、每样本目标数 7.28→4.12，且"随机输入同样塌缩"的
+  说法被推翻（随机状态臂实际张开到 26 个接收者）。三份测量件已重测，
+  `docs/neuron-self-routing-20261213.md` §7.2、`docs/algebra-gln-numeric-20261213.md` §7、两个 README 均已更正。
+  **A tensor-pairing bug in the topology probe shipped with 0.2.0**: hooks fire in call order and `forward` calls
+  `route_send` before `route_score`, so the tool summarised the `[B, S, 8]` send activations as the score field while
+  printing 26 as the denominator. Corrected, round-0 receivers go 8→6, the top-six share 0.927→1.000, destinations per
+  sample 7.28→4.12, and the "random inputs collapse too" claim is retracted (that arm disperses to all 26 receivers).
+  All three measurement files re-run and every table carrying the old figures corrected.
+
+- **`tools/probe_route_rewrite.py` 的 `incoming_rms` 语义修正**：核的真实顺序是先求和、按 `mean`/`rms` 归一、再送进
+  `route_ctx`（`geolognet/mixed_logic.py`），而工具原先上报的是重算的未归一化求和。`norm=none` 下两者相等，所以已发布
+  臂的读数不变；归一化臂则会误导。现在 hook 捕获的是 `route_ctx` 的输入，`incoming_rms` 报告该模块实际读到的量（已剥掉
+  metadata 列），并新增 `incoming_sum_rms`（原始和）与 `state_carried_forward_max_abs`（校验 `bounded` 重构出的 `new`
+  是否等于下一轮的 `hidden`）；docstring 伪码与表头同步。发布权重上的复跑与
+  `docs/measurements/route-rewrite-released-20261213.json` 逐位一致。
+  **A measurement fix in `tools/probe_route_rewrite.py`**: the kernel sums incoming traffic, normalises it with
+  `mean`/`rms` and only then feeds `route_ctx`, but the tool reported a recomputed unnormalised sum. The two coincide at
+  `norm=none`, which is why the released arm was unaffected; a normalised arm would have been misreported. The hook now
+  captures the actual input of `route_ctx`, `incoming_rms` is what that module reads (metadata columns stripped), and
+  `incoming_sum_rms` plus `state_carried_forward_max_abs` were added, with the docstring pseudocode and the table header
+  kept in step. Re-running on the released weights reproduces
+  `docs/measurements/route-rewrite-released-20261213.json` digit for digit.
+- **0.2.0 标签的测试徽标偏低 3 项（记录，不修改历史）**：把该标签所在提交单独检出一个干净工作树实跑得
+  `Ran 409, OK (skipped=1)`，而它自带的徽标写的是 `unittest-406 passed`。差因未逐条归因，只确认这条计数不可信。
+  本提交及之后的计数一律取当次实跑值（本轮为 424），`v0.2.0` 保留在它原本的提交上，不重写已提交的历史。
+  **The 0.2.0 badge undercounts by three**: a clean checkout of the tagged commit runs `Ran 409, OK (skipped=1)` while its
+  badge says `unittest-406 passed`. The cause is not attributed line by line; only the figure is untrustworthy. Counts from
+  this commit on are the measured run (424 here), and `v0.2.0` stays on its original commit rather than rewriting history.
+- **权重新鲜度测试不再依赖删除行为**：`test_newer_weights_file_wins_when_both_formats_are_present` 原先假设
+  `save_pretrained` 的旧格式文件删除会静默失败，在本机删除成功时直接 `FileNotFoundError`。改为显式复制一份
+  safetensors 制造共存，被测对象回到加载规则本身。
+  **The weights-freshness test no longer depends on delete behaviour**: it assumed the stale weight file survived
+  `save_pretrained`, and errored with `FileNotFoundError` on a filesystem where the unlink succeeds. Coexistence is
+  now manufactured with an explicit copy, so the assertion tests the loader rather than the filesystem.
+- 该轮收尾时全套为 **418 项、0 failure、0 error（1 跳过）**；README 徽标、`CONTRIBUTING.md` 与两份报告的测试计数随之同步。
+  The suite stood at **418 tests, 0 failures, 0 errors (1 skip)** at the close of that round; the README badge, `CONTRIBUTING.md` and both reports'
+  counts were updated to match.
+
+---
+
 ## [0.2.0] - 2026-12-13
+
 
 神经元级自路由 / Neuron-level self-routing.
 

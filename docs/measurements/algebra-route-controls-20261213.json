@@ -1,0 +1,1883 @@
+{
+ "report": "neuron-self-routing-20261213.md",
+ "section": "7.6",
+ "generated": "2026-12-13",
+ "config": {
+  "exponents": 16,
+  "steps": 6000,
+  "lr": 0.003,
+  "route_rounds": 3,
+  "chain_length": 8,
+  "trials": 20,
+  "cells_expected": 12
+ },
+ "cells": [
+  {
+   "seed": 0,
+   "steps": 6000,
+   "route_rounds": 3,
+   "variant": "frozen",
+   "inbound_cap": 0,
+   "arm": "route3/frozen/cap0",
+   "params": 65594,
+   "trained_pairs": 88,
+   "train_acc": 1.0,
+   "exponent_acc": 0.912,
+   "op_acc": 0.333,
+   "train_legal": 1.0,
+   "exponent_legal": 1.0,
+   "op_legal": 1.0,
+   "held_n": 34,
+   "chain": 0.8,
+   "topology": [
+    {
+     "round": 0,
+     "pairs": 9152,
+     "targets_per_sample": 4.0,
+     "dense_targets": 26,
+     "receivers_batch": 4,
+     "batch_indegree": 9152,
+     "top_share": 1.0,
+     "top_n": 6,
+     "self_loop_share": 0.038,
+     "destination_jaccard": 1.0,
+     "receiver_entropy": 1.386,
+     "effective_receivers": 4.0,
+     "logit_std": 1.1064,
+     "boundary_gap": 0.02849
+    },
+    {
+     "round": 1,
+     "pairs": 9152,
+     "targets_per_sample": 4.0,
+     "dense_targets": 26,
+     "receivers_batch": 4,
+     "batch_indegree": 9152,
+     "top_share": 1.0,
+     "top_n": 6,
+     "self_loop_share": 0.038,
+     "destination_jaccard": 1.0,
+     "receiver_entropy": 1.386,
+     "effective_receivers": 4.0,
+     "logit_std": 1.0117,
+     "boundary_gap": 0.03705
+    },
+    {
+     "round": 2,
+     "pairs": 9152,
+     "targets_per_sample": 4.0,
+     "dense_targets": 26,
+     "receivers_batch": 4,
+     "batch_indegree": 9152,
+     "top_share": 1.0,
+     "top_n": 6,
+     "self_loop_share": 0.038,
+     "destination_jaccard": 1.0,
+     "receiver_entropy": 1.386,
+     "effective_receivers": 4.0,
+     "logit_std": 0.9847,
+     "boundary_gap": 0.02485
+    }
+   ],
+   "topology_untrained": [
+    {
+     "round": 0,
+     "pairs": 9152,
+     "targets_per_sample": 4.0,
+     "dense_targets": 26,
+     "receivers_batch": 4,
+     "batch_indegree": 9152,
+     "top_share": 1.0,
+     "top_n": 6,
+     "self_loop_share": 0.038,
+     "destination_jaccard": 1.0,
+     "receiver_entropy": 1.386,
+     "effective_receivers": 4.0,
+     "logit_std": 0.002,
+     "boundary_gap": 0.00054
+    },
+    {
+     "round": 1,
+     "pairs": 9152,
+     "targets_per_sample": 4.0,
+     "dense_targets": 26,
+     "receivers_batch": 4,
+     "batch_indegree": 9152,
+     "top_share": 1.0,
+     "top_n": 6,
+     "self_loop_share": 0.038,
+     "destination_jaccard": 1.0,
+     "receiver_entropy": 1.386,
+     "effective_receivers": 4.0,
+     "logit_std": 0.0033,
+     "boundary_gap": 0.0057
+    },
+    {
+     "round": 2,
+     "pairs": 9152,
+     "targets_per_sample": 4.0,
+     "dense_targets": 26,
+     "receivers_batch": 4,
+     "batch_indegree": 9152,
+     "top_share": 1.0,
+     "top_n": 6,
+     "self_loop_share": 0.038,
+     "destination_jaccard": 1.0,
+     "receiver_entropy": 1.386,
+     "effective_receivers": 4.0,
+     "logit_std": 0.0056,
+     "boundary_gap": 0.01048
+    }
+   ],
+   "perturbation": [
+    {
+     "round": 0,
+     "jaccard": 1.0,
+     "changed_samples": 0,
+     "samples": 88
+    },
+    {
+     "round": 1,
+     "jaccard": 1.0,
+     "changed_samples": 0,
+     "samples": 88
+    },
+    {
+     "round": 2,
+     "jaccard": 1.0,
+     "changed_samples": 0,
+     "samples": 88
+    }
+   ]
+  },
+  {
+   "seed": 1,
+   "steps": 6000,
+   "route_rounds": 3,
+   "variant": "frozen",
+   "inbound_cap": 0,
+   "arm": "route3/frozen/cap0",
+   "params": 65594,
+   "trained_pairs": 88,
+   "train_acc": 1.0,
+   "exponent_acc": 0.824,
+   "op_acc": 0.167,
+   "train_legal": 1.0,
+   "exponent_legal": 0.971,
+   "op_legal": 1.0,
+   "held_n": 34,
+   "chain": 0.4,
+   "topology": [
+    {
+     "round": 0,
+     "pairs": 9152,
+     "targets_per_sample": 4.0,
+     "dense_targets": 26,
+     "receivers_batch": 4,
+     "batch_indegree": 9152,
+     "top_share": 1.0,
+     "top_n": 6,
+     "self_loop_share": 0.038,
+     "destination_jaccard": 1.0,
+     "receiver_entropy": 1.386,
+     "effective_receivers": 4.0,
+     "logit_std": 0.1346,
+     "boundary_gap": 0.00831
+    },
+    {
+     "round": 1,
+     "pairs": 9152,
+     "targets_per_sample": 4.0,
+     "dense_targets": 26,
+     "receivers_batch": 4,
+     "batch_indegree": 9152,
+     "top_share": 1.0,
+     "top_n": 6,
+     "self_loop_share": 0.038,
+     "destination_jaccard": 1.0,
+     "receiver_entropy": 1.386,
+     "effective_receivers": 4.0,
+     "logit_std": 0.1461,
+     "boundary_gap": 0.0055
+    },
+    {
+     "round": 2,
+     "pairs": 9152,
+     "targets_per_sample": 4.0,
+     "dense_targets": 26,
+     "receivers_batch": 4,
+     "batch_indegree": 9152,
+     "top_share": 1.0,
+     "top_n": 6,
+     "self_loop_share": 0.038,
+     "destination_jaccard": 1.0,
+     "receiver_entropy": 1.386,
+     "effective_receivers": 4.0,
+     "logit_std": 0.1513,
+     "boundary_gap": 0.00858
+    }
+   ],
+   "topology_untrained": [
+    {
+     "round": 0,
+     "pairs": 9152,
+     "targets_per_sample": 4.0,
+     "dense_targets": 26,
+     "receivers_batch": 4,
+     "batch_indegree": 9152,
+     "top_share": 1.0,
+     "top_n": 6,
+     "self_loop_share": 0.038,
+     "destination_jaccard": 1.0,
+     "receiver_entropy": 1.386,
+     "effective_receivers": 4.0,
+     "logit_std": 0.0007,
+     "boundary_gap": 1e-05
+    },
+    {
+     "round": 1,
+     "pairs": 9152,
+     "targets_per_sample": 4.0,
+     "dense_targets": 26,
+     "receivers_batch": 4,
+     "batch_indegree": 9152,
+     "top_share": 1.0,
+     "top_n": 6,
+     "self_loop_share": 0.038,
+     "destination_jaccard": 1.0,
+     "receiver_entropy": 1.386,
+     "effective_receivers": 4.0,
+     "logit_std": 0.0017,
+     "boundary_gap": 0.00053
+    },
+    {
+     "round": 2,
+     "pairs": 9152,
+     "targets_per_sample": 4.0,
+     "dense_targets": 26,
+     "receivers_batch": 4,
+     "batch_indegree": 9152,
+     "top_share": 1.0,
+     "top_n": 6,
+     "self_loop_share": 0.038,
+     "destination_jaccard": 1.0,
+     "receiver_entropy": 1.386,
+     "effective_receivers": 4.0,
+     "logit_std": 0.0019,
+     "boundary_gap": 0.00124
+    }
+   ],
+   "perturbation": [
+    {
+     "round": 0,
+     "jaccard": 1.0,
+     "changed_samples": 0,
+     "samples": 88
+    },
+    {
+     "round": 1,
+     "jaccard": 1.0,
+     "changed_samples": 0,
+     "samples": 88
+    },
+    {
+     "round": 2,
+     "jaccard": 1.0,
+     "changed_samples": 0,
+     "samples": 88
+    }
+   ]
+  },
+  {
+   "seed": 2,
+   "steps": 6000,
+   "route_rounds": 3,
+   "variant": "frozen",
+   "inbound_cap": 0,
+   "arm": "route3/frozen/cap0",
+   "params": 65594,
+   "trained_pairs": 88,
+   "train_acc": 1.0,
+   "exponent_acc": 0.912,
+   "op_acc": 0.5,
+   "train_legal": 1.0,
+   "exponent_legal": 1.0,
+   "op_legal": 1.0,
+   "held_n": 34,
+   "chain": 0.6,
+   "topology": [
+    {
+     "round": 0,
+     "pairs": 9152,
+     "targets_per_sample": 4.0,
+     "dense_targets": 26,
+     "receivers_batch": 4,
+     "batch_indegree": 9152,
+     "top_share": 1.0,
+     "top_n": 6,
+     "self_loop_share": 0.038,
+     "destination_jaccard": 1.0,
+     "receiver_entropy": 1.386,
+     "effective_receivers": 4.0,
+     "logit_std": 0.3584,
+     "boundary_gap": 0.01328
+    },
+    {
+     "round": 1,
+     "pairs": 9152,
+     "targets_per_sample": 4.0,
+     "dense_targets": 26,
+     "receivers_batch": 4,
+     "batch_indegree": 9152,
+     "top_share": 1.0,
+     "top_n": 6,
+     "self_loop_share": 0.038,
+     "destination_jaccard": 1.0,
+     "receiver_entropy": 1.386,
+     "effective_receivers": 4.0,
+     "logit_std": 0.4109,
+     "boundary_gap": 0.02425
+    },
+    {
+     "round": 2,
+     "pairs": 9152,
+     "targets_per_sample": 4.0,
+     "dense_targets": 26,
+     "receivers_batch": 4,
+     "batch_indegree": 9152,
+     "top_share": 1.0,
+     "top_n": 6,
+     "self_loop_share": 0.038,
+     "destination_jaccard": 1.0,
+     "receiver_entropy": 1.386,
+     "effective_receivers": 4.0,
+     "logit_std": 0.4123,
+     "boundary_gap": 0.01013
+    }
+   ],
+   "topology_untrained": [
+    {
+     "round": 0,
+     "pairs": 9152,
+     "targets_per_sample": 4.0,
+     "dense_targets": 26,
+     "receivers_batch": 4,
+     "batch_indegree": 9152,
+     "top_share": 1.0,
+     "top_n": 6,
+     "self_loop_share": 0.038,
+     "destination_jaccard": 1.0,
+     "receiver_entropy": 1.386,
+     "effective_receivers": 4.0,
+     "logit_std": 0.0006,
+     "boundary_gap": 5e-05
+    },
+    {
+     "round": 1,
+     "pairs": 9152,
+     "targets_per_sample": 4.0,
+     "dense_targets": 26,
+     "receivers_batch": 4,
+     "batch_indegree": 9152,
+     "top_share": 1.0,
+     "top_n": 6,
+     "self_loop_share": 0.038,
+     "destination_jaccard": 1.0,
+     "receiver_entropy": 1.386,
+     "effective_receivers": 4.0,
+     "logit_std": 0.0006,
+     "boundary_gap": 4e-05
+    },
+    {
+     "round": 2,
+     "pairs": 9152,
+     "targets_per_sample": 4.0,
+     "dense_targets": 26,
+     "receivers_batch": 4,
+     "batch_indegree": 9152,
+     "top_share": 1.0,
+     "top_n": 6,
+     "self_loop_share": 0.038,
+     "destination_jaccard": 1.0,
+     "receiver_entropy": 1.386,
+     "effective_receivers": 4.0,
+     "logit_std": 0.0005,
+     "boundary_gap": 2e-05
+    }
+   ],
+   "perturbation": [
+    {
+     "round": 0,
+     "jaccard": 1.0,
+     "changed_samples": 0,
+     "samples": 88
+    },
+    {
+     "round": 1,
+     "jaccard": 1.0,
+     "changed_samples": 0,
+     "samples": 88
+    },
+    {
+     "round": 2,
+     "jaccard": 1.0,
+     "changed_samples": 0,
+     "samples": 88
+    }
+   ]
+  },
+  {
+   "seed": 0,
+   "steps": 6000,
+   "route_rounds": 3,
+   "variant": "learned",
+   "inbound_cap": 0,
+   "arm": "route3/learned/cap0",
+   "params": 65594,
+   "trained_pairs": 88,
+   "train_acc": 1.0,
+   "exponent_acc": 0.912,
+   "op_acc": 0.5,
+   "train_legal": 1.0,
+   "exponent_legal": 1.0,
+   "op_legal": 1.0,
+   "held_n": 34,
+   "chain": 0.8,
+   "topology": [
+    {
+     "round": 0,
+     "pairs": 9152,
+     "targets_per_sample": 5.36,
+     "dense_targets": 26,
+     "receivers_batch": 9,
+     "batch_indegree": 9152,
+     "top_share": 0.874,
+     "top_n": 6,
+     "self_loop_share": 0.041,
+     "destination_jaccard": 0.585,
+     "receiver_entropy": 2.041,
+     "effective_receivers": 7.69,
+     "logit_std": 4.3083,
+     "boundary_gap": 0.0178
+    },
+    {
+     "round": 1,
+     "pairs": 9152,
+     "targets_per_sample": 4.25,
+     "dense_targets": 26,
+     "receivers_batch": 9,
+     "batch_indegree": 9152,
+     "top_share": 0.864,
+     "top_n": 6,
+     "self_loop_share": 0.037,
+     "destination_jaccard": 0.469,
+     "receiver_entropy": 2.024,
+     "effective_receivers": 7.57,
+     "logit_std": 4.5991,
+     "boundary_gap": 0.37158
+    },
+    {
+     "round": 2,
+     "pairs": 9152,
+     "targets_per_sample": 4.08,
+     "dense_targets": 26,
+     "receivers_batch": 9,
+     "batch_indegree": 9152,
+     "top_share": 0.881,
+     "top_n": 6,
+     "self_loop_share": 0.038,
+     "destination_jaccard": 0.47,
+     "receiver_entropy": 1.995,
+     "effective_receivers": 7.35,
+     "logit_std": 4.9742,
+     "boundary_gap": 0.41971
+    }
+   ],
+   "topology_untrained": [
+    {
+     "round": 0,
+     "pairs": 9152,
+     "targets_per_sample": 4.0,
+     "dense_targets": 26,
+     "receivers_batch": 4,
+     "batch_indegree": 9152,
+     "top_share": 1.0,
+     "top_n": 6,
+     "self_loop_share": 0.038,
+     "destination_jaccard": 1.0,
+     "receiver_entropy": 1.386,
+     "effective_receivers": 4.0,
+     "logit_std": 0.002,
+     "boundary_gap": 0.00054
+    },
+    {
+     "round": 1,
+     "pairs": 9152,
+     "targets_per_sample": 4.0,
+     "dense_targets": 26,
+     "receivers_batch": 4,
+     "batch_indegree": 9152,
+     "top_share": 1.0,
+     "top_n": 6,
+     "self_loop_share": 0.038,
+     "destination_jaccard": 1.0,
+     "receiver_entropy": 1.386,
+     "effective_receivers": 4.0,
+     "logit_std": 0.0033,
+     "boundary_gap": 0.0057
+    },
+    {
+     "round": 2,
+     "pairs": 9152,
+     "targets_per_sample": 4.0,
+     "dense_targets": 26,
+     "receivers_batch": 4,
+     "batch_indegree": 9152,
+     "top_share": 1.0,
+     "top_n": 6,
+     "self_loop_share": 0.038,
+     "destination_jaccard": 1.0,
+     "receiver_entropy": 1.386,
+     "effective_receivers": 4.0,
+     "logit_std": 0.0056,
+     "boundary_gap": 0.01048
+    }
+   ],
+   "perturbation": [
+    {
+     "round": 0,
+     "jaccard": 0.074,
+     "changed_samples": 88,
+     "samples": 88
+    },
+    {
+     "round": 1,
+     "jaccard": 0.07,
+     "changed_samples": 88,
+     "samples": 88
+    },
+    {
+     "round": 2,
+     "jaccard": 0.069,
+     "changed_samples": 88,
+     "samples": 88
+    }
+   ]
+  },
+  {
+   "seed": 1,
+   "steps": 6000,
+   "route_rounds": 3,
+   "variant": "learned",
+   "inbound_cap": 0,
+   "arm": "route3/learned/cap0",
+   "params": 65594,
+   "trained_pairs": 88,
+   "train_acc": 1.0,
+   "exponent_acc": 0.912,
+   "op_acc": 0.333,
+   "train_legal": 1.0,
+   "exponent_legal": 0.971,
+   "op_legal": 1.0,
+   "held_n": 34,
+   "chain": 0.5,
+   "topology": [
+    {
+     "round": 0,
+     "pairs": 9152,
+     "targets_per_sample": 6.38,
+     "dense_targets": 26,
+     "receivers_batch": 23,
+     "batch_indegree": 9152,
+     "top_share": 0.744,
+     "top_n": 6,
+     "self_loop_share": 0.052,
+     "destination_jaccard": 0.441,
+     "receiver_entropy": 2.479,
+     "effective_receivers": 11.93,
+     "logit_std": 0.4579,
+     "boundary_gap": 0.0422
+    },
+    {
+     "round": 1,
+     "pairs": 9152,
+     "targets_per_sample": 9.81,
+     "dense_targets": 26,
+     "receivers_batch": 26,
+     "batch_indegree": 9152,
+     "top_share": 0.686,
+     "top_n": 6,
+     "self_loop_share": 0.048,
+     "destination_jaccard": 0.36,
+     "receiver_entropy": 2.679,
+     "effective_receivers": 14.57,
+     "logit_std": 0.5689,
+     "boundary_gap": 0.0257
+    },
+    {
+     "round": 2,
+     "pairs": 9152,
+     "targets_per_sample": 9.65,
+     "dense_targets": 26,
+     "receivers_batch": 26,
+     "batch_indegree": 9152,
+     "top_share": 0.727,
+     "top_n": 6,
+     "self_loop_share": 0.047,
+     "destination_jaccard": 0.365,
+     "receiver_entropy": 2.596,
+     "effective_receivers": 13.4,
+     "logit_std": 0.5923,
+     "boundary_gap": 0.02732
+    }
+   ],
+   "topology_untrained": [
+    {
+     "round": 0,
+     "pairs": 9152,
+     "targets_per_sample": 4.75,
+     "dense_targets": 26,
+     "receivers_batch": 5,
+     "batch_indegree": 9152,
+     "top_share": 1.0,
+     "top_n": 6,
+     "self_loop_share": 0.046,
+     "destination_jaccard": 0.911,
+     "receiver_entropy": 1.575,
+     "effective_receivers": 4.83,
+     "logit_std": 0.0007,
+     "boundary_gap": 1e-05
+    },
+    {
+     "round": 1,
+     "pairs": 9152,
+     "targets_per_sample": 4.68,
+     "dense_targets": 26,
+     "receivers_batch": 5,
+     "batch_indegree": 9152,
+     "top_share": 1.0,
+     "top_n": 6,
+     "self_loop_share": 0.038,
+     "destination_jaccard": 0.893,
+     "receiver_entropy": 1.536,
+     "effective_receivers": 4.65,
+     "logit_std": 0.0017,
+     "boundary_gap": 0.00053
+    },
+    {
+     "round": 2,
+     "pairs": 9152,
+     "targets_per_sample": 4.0,
+     "dense_targets": 26,
+     "receivers_batch": 5,
+     "batch_indegree": 9152,
+     "top_share": 1.0,
+     "top_n": 6,
+     "self_loop_share": 0.038,
+     "destination_jaccard": 0.904,
+     "receiver_entropy": 1.486,
+     "effective_receivers": 4.42,
+     "logit_std": 0.0019,
+     "boundary_gap": 0.00124
+    }
+   ],
+   "perturbation": [
+    {
+     "round": 0,
+     "jaccard": 0.063,
+     "changed_samples": 88,
+     "samples": 88
+    },
+    {
+     "round": 1,
+     "jaccard": 0.146,
+     "changed_samples": 88,
+     "samples": 88
+    },
+    {
+     "round": 2,
+     "jaccard": 0.138,
+     "changed_samples": 88,
+     "samples": 88
+    }
+   ]
+  },
+  {
+   "seed": 2,
+   "steps": 6000,
+   "route_rounds": 3,
+   "variant": "learned",
+   "inbound_cap": 0,
+   "arm": "route3/learned/cap0",
+   "params": 65594,
+   "trained_pairs": 88,
+   "train_acc": 1.0,
+   "exponent_acc": 0.853,
+   "op_acc": 0.167,
+   "train_legal": 1.0,
+   "exponent_legal": 0.971,
+   "op_legal": 1.0,
+   "held_n": 34,
+   "chain": 0.6,
+   "topology": [
+    {
+     "round": 0,
+     "pairs": 9152,
+     "targets_per_sample": 4.86,
+     "dense_targets": 26,
+     "receivers_batch": 21,
+     "batch_indegree": 9152,
+     "top_share": 0.913,
+     "top_n": 6,
+     "self_loop_share": 0.038,
+     "destination_jaccard": 0.586,
+     "receiver_entropy": 1.962,
+     "effective_receivers": 7.11,
+     "logit_std": 0.3627,
+     "boundary_gap": 0.00827
+    },
+    {
+     "round": 1,
+     "pairs": 9152,
+     "targets_per_sample": 4.31,
+     "dense_targets": 26,
+     "receivers_batch": 22,
+     "batch_indegree": 9152,
+     "top_share": 0.792,
+     "top_n": 6,
+     "self_loop_share": 0.039,
+     "destination_jaccard": 0.363,
+     "receiver_entropy": 2.36,
+     "effective_receivers": 10.59,
+     "logit_std": 0.2303,
+     "boundary_gap": 0.01089
+    },
+    {
+     "round": 2,
+     "pairs": 9152,
+     "targets_per_sample": 4.41,
+     "dense_targets": 26,
+     "receivers_batch": 22,
+     "batch_indegree": 9152,
+     "top_share": 0.671,
+     "top_n": 6,
+     "self_loop_share": 0.039,
+     "destination_jaccard": 0.272,
+     "receiver_entropy": 2.551,
+     "effective_receivers": 12.82,
+     "logit_std": 0.2352,
+     "boundary_gap": 0.02921
+    }
+   ],
+   "topology_untrained": [
+    {
+     "round": 0,
+     "pairs": 9152,
+     "targets_per_sample": 4.0,
+     "dense_targets": 26,
+     "receivers_batch": 6,
+     "batch_indegree": 9152,
+     "top_share": 1.0,
+     "top_n": 6,
+     "self_loop_share": 0.038,
+     "destination_jaccard": 0.87,
+     "receiver_entropy": 1.524,
+     "effective_receivers": 4.59,
+     "logit_std": 0.0006,
+     "boundary_gap": 5e-05
+    },
+    {
+     "round": 1,
+     "pairs": 9152,
+     "targets_per_sample": 4.0,
+     "dense_targets": 26,
+     "receivers_batch": 5,
+     "batch_indegree": 9152,
+     "top_share": 1.0,
+     "top_n": 6,
+     "self_loop_share": 0.038,
+     "destination_jaccard": 0.819,
+     "receiver_entropy": 1.54,
+     "effective_receivers": 4.66,
+     "logit_std": 0.0006,
+     "boundary_gap": 4e-05
+    },
+    {
+     "round": 2,
+     "pairs": 9152,
+     "targets_per_sample": 4.0,
+     "dense_targets": 26,
+     "receivers_batch": 5,
+     "batch_indegree": 9152,
+     "top_share": 1.0,
+     "top_n": 6,
+     "self_loop_share": 0.038,
+     "destination_jaccard": 0.773,
+     "receiver_entropy": 1.565,
+     "effective_receivers": 4.78,
+     "logit_std": 0.0005,
+     "boundary_gap": 2e-05
+    }
+   ],
+   "perturbation": [
+    {
+     "round": 0,
+     "jaccard": 0.037,
+     "changed_samples": 88,
+     "samples": 88
+    },
+    {
+     "round": 1,
+     "jaccard": 0.069,
+     "changed_samples": 88,
+     "samples": 88
+    },
+    {
+     "round": 2,
+     "jaccard": 0.182,
+     "changed_samples": 88,
+     "samples": 88
+    }
+   ]
+  },
+  {
+   "seed": 0,
+   "steps": 6000,
+   "route_rounds": 3,
+   "variant": "learned",
+   "inbound_cap": 2,
+   "arm": "route3/learned/cap2",
+   "params": 65594,
+   "trained_pairs": 88,
+   "train_acc": 1.0,
+   "exponent_acc": 0.912,
+   "op_acc": 0.333,
+   "train_legal": 1.0,
+   "exponent_legal": 0.971,
+   "op_legal": 1.0,
+   "held_n": 34,
+   "chain": 0.8,
+   "topology": [
+    {
+     "round": 0,
+     "pairs": 1166,
+     "targets_per_sample": 6.84,
+     "dense_targets": 26,
+     "receivers_batch": 26,
+     "batch_indegree": 1166,
+     "top_share": 0.401,
+     "top_n": 6,
+     "self_loop_share": 0.021,
+     "destination_jaccard": 0.238,
+     "receiver_entropy": 3.079,
+     "effective_receivers": 21.74,
+     "logit_std": 0.4793,
+     "boundary_gap": 0.0118
+    },
+    {
+     "round": 1,
+     "pairs": 1081,
+     "targets_per_sample": 6.35,
+     "dense_targets": 26,
+     "receivers_batch": 26,
+     "batch_indegree": 1081,
+     "top_share": 0.344,
+     "top_n": 6,
+     "self_loop_share": 0.016,
+     "destination_jaccard": 0.182,
+     "receiver_entropy": 3.153,
+     "effective_receivers": 23.42,
+     "logit_std": 0.6422,
+     "boundary_gap": 0.00744
+    },
+    {
+     "round": 2,
+     "pairs": 998,
+     "targets_per_sample": 5.86,
+     "dense_targets": 26,
+     "receivers_batch": 26,
+     "batch_indegree": 998,
+     "top_share": 0.345,
+     "top_n": 6,
+     "self_loop_share": 0.02,
+     "destination_jaccard": 0.169,
+     "receiver_entropy": 3.16,
+     "effective_receivers": 23.56,
+     "logit_std": 0.6088,
+     "boundary_gap": 0.00636
+    }
+   ],
+   "topology_untrained": [
+    {
+     "round": 0,
+     "pairs": 704,
+     "targets_per_sample": 4.0,
+     "dense_targets": 26,
+     "receivers_batch": 4,
+     "batch_indegree": 704,
+     "top_share": 1.0,
+     "top_n": 6,
+     "self_loop_share": 0.234,
+     "destination_jaccard": 1.0,
+     "receiver_entropy": 1.386,
+     "effective_receivers": 4.0,
+     "logit_std": 0.002,
+     "boundary_gap": 0.00054
+    },
+    {
+     "round": 1,
+     "pairs": 704,
+     "targets_per_sample": 4.0,
+     "dense_targets": 26,
+     "receivers_batch": 4,
+     "batch_indegree": 704,
+     "top_share": 1.0,
+     "top_n": 6,
+     "self_loop_share": 0.25,
+     "destination_jaccard": 1.0,
+     "receiver_entropy": 1.386,
+     "effective_receivers": 4.0,
+     "logit_std": 0.0009,
+     "boundary_gap": 0.00039
+    },
+    {
+     "round": 2,
+     "pairs": 704,
+     "targets_per_sample": 4.0,
+     "dense_targets": 26,
+     "receivers_batch": 4,
+     "batch_indegree": 704,
+     "top_share": 1.0,
+     "top_n": 6,
+     "self_loop_share": 0.25,
+     "destination_jaccard": 1.0,
+     "receiver_entropy": 1.386,
+     "effective_receivers": 4.0,
+     "logit_std": 0.0006,
+     "boundary_gap": 0.00052
+    }
+   ],
+   "perturbation": [
+    {
+     "round": 0,
+     "jaccard": 0.253,
+     "changed_samples": 88,
+     "samples": 88
+    },
+    {
+     "round": 1,
+     "jaccard": 0.176,
+     "changed_samples": 88,
+     "samples": 88
+    },
+    {
+     "round": 2,
+     "jaccard": 0.138,
+     "changed_samples": 88,
+     "samples": 88
+    }
+   ]
+  },
+  {
+   "seed": 1,
+   "steps": 6000,
+   "route_rounds": 3,
+   "variant": "learned",
+   "inbound_cap": 2,
+   "arm": "route3/learned/cap2",
+   "params": 65594,
+   "trained_pairs": 88,
+   "train_acc": 1.0,
+   "exponent_acc": 0.618,
+   "op_acc": 0.333,
+   "train_legal": 1.0,
+   "exponent_legal": 0.941,
+   "op_legal": 1.0,
+   "held_n": 34,
+   "chain": 0.4,
+   "topology": [
+    {
+     "round": 0,
+     "pairs": 1446,
+     "targets_per_sample": 8.84,
+     "dense_targets": 26,
+     "receivers_batch": 26,
+     "batch_indegree": 1446,
+     "top_share": 0.342,
+     "top_n": 6,
+     "self_loop_share": 0.035,
+     "destination_jaccard": 0.261,
+     "receiver_entropy": 3.174,
+     "effective_receivers": 23.9,
+     "logit_std": 2.8862,
+     "boundary_gap": 0.13292
+    },
+    {
+     "round": 1,
+     "pairs": 1617,
+     "targets_per_sample": 9.83,
+     "dense_targets": 26,
+     "receivers_batch": 26,
+     "batch_indegree": 1617,
+     "top_share": 0.377,
+     "top_n": 6,
+     "self_loop_share": 0.08,
+     "destination_jaccard": 0.309,
+     "receiver_entropy": 3.155,
+     "effective_receivers": 23.46,
+     "logit_std": 3.3113,
+     "boundary_gap": 0.16902
+    },
+    {
+     "round": 2,
+     "pairs": 1825,
+     "targets_per_sample": 11.5,
+     "dense_targets": 26,
+     "receivers_batch": 26,
+     "batch_indegree": 1825,
+     "top_share": 0.362,
+     "top_n": 6,
+     "self_loop_share": 0.068,
+     "destination_jaccard": 0.337,
+     "receiver_entropy": 3.183,
+     "effective_receivers": 24.12,
+     "logit_std": 3.3764,
+     "boundary_gap": 0.12124
+    }
+   ],
+   "topology_untrained": [
+    {
+     "round": 0,
+     "pairs": 836,
+     "targets_per_sample": 4.75,
+     "dense_targets": 26,
+     "receivers_batch": 5,
+     "batch_indegree": 836,
+     "top_share": 1.0,
+     "top_n": 6,
+     "self_loop_share": 0.0,
+     "destination_jaccard": 0.911,
+     "receiver_entropy": 1.607,
+     "effective_receivers": 4.99,
+     "logit_std": 0.0007,
+     "boundary_gap": 1e-05
+    },
+    {
+     "round": 1,
+     "pairs": 824,
+     "targets_per_sample": 4.68,
+     "dense_targets": 26,
+     "receivers_batch": 5,
+     "batch_indegree": 824,
+     "top_share": 1.0,
+     "top_n": 6,
+     "self_loop_share": 0.0,
+     "destination_jaccard": 0.912,
+     "receiver_entropy": 1.599,
+     "effective_receivers": 4.95,
+     "logit_std": 0.0009,
+     "boundary_gap": 1e-05
+    },
+    {
+     "round": 2,
+     "pairs": 704,
+     "targets_per_sample": 4.0,
+     "dense_targets": 26,
+     "receivers_batch": 6,
+     "batch_indegree": 704,
+     "top_share": 1.0,
+     "top_n": 6,
+     "self_loop_share": 0.0,
+     "destination_jaccard": 0.982,
+     "receiver_entropy": 1.417,
+     "effective_receivers": 4.13,
+     "logit_std": 0.0007,
+     "boundary_gap": 0.00012
+    }
+   ],
+   "perturbation": [
+    {
+     "round": 0,
+     "jaccard": 0.214,
+     "changed_samples": 88,
+     "samples": 88
+    },
+    {
+     "round": 1,
+     "jaccard": 0.171,
+     "changed_samples": 88,
+     "samples": 88
+    },
+    {
+     "round": 2,
+     "jaccard": 0.243,
+     "changed_samples": 88,
+     "samples": 88
+    }
+   ]
+  },
+  {
+   "seed": 2,
+   "steps": 6000,
+   "route_rounds": 3,
+   "variant": "learned",
+   "inbound_cap": 2,
+   "arm": "route3/learned/cap2",
+   "params": 65594,
+   "trained_pairs": 88,
+   "train_acc": 1.0,
+   "exponent_acc": 0.853,
+   "op_acc": 0.167,
+   "train_legal": 1.0,
+   "exponent_legal": 0.941,
+   "op_legal": 1.0,
+   "held_n": 34,
+   "chain": 0.6,
+   "topology": [
+    {
+     "round": 0,
+     "pairs": 1188,
+     "targets_per_sample": 7.19,
+     "dense_targets": 26,
+     "receivers_batch": 25,
+     "batch_indegree": 1188,
+     "top_share": 0.668,
+     "top_n": 6,
+     "self_loop_share": 0.063,
+     "destination_jaccard": 0.454,
+     "receiver_entropy": 2.673,
+     "effective_receivers": 14.49,
+     "logit_std": 0.2023,
+     "boundary_gap": 0.00716
+    },
+    {
+     "round": 1,
+     "pairs": 1242,
+     "targets_per_sample": 7.55,
+     "dense_targets": 26,
+     "receivers_batch": 26,
+     "batch_indegree": 1242,
+     "top_share": 0.607,
+     "top_n": 6,
+     "self_loop_share": 0.067,
+     "destination_jaccard": 0.403,
+     "receiver_entropy": 2.82,
+     "effective_receivers": 16.78,
+     "logit_std": 0.2682,
+     "boundary_gap": 0.00778
+    },
+    {
+     "round": 2,
+     "pairs": 1429,
+     "targets_per_sample": 8.89,
+     "dense_targets": 26,
+     "receivers_batch": 26,
+     "batch_indegree": 1429,
+     "top_share": 0.597,
+     "top_n": 6,
+     "self_loop_share": 0.052,
+     "destination_jaccard": 0.508,
+     "receiver_entropy": 2.691,
+     "effective_receivers": 14.75,
+     "logit_std": 0.2435,
+     "boundary_gap": 0.00899
+    }
+   ],
+   "topology_untrained": [
+    {
+     "round": 0,
+     "pairs": 704,
+     "targets_per_sample": 4.0,
+     "dense_targets": 26,
+     "receivers_batch": 6,
+     "batch_indegree": 704,
+     "top_share": 1.0,
+     "top_n": 6,
+     "self_loop_share": 0.0,
+     "destination_jaccard": 0.87,
+     "receiver_entropy": 1.524,
+     "effective_receivers": 4.59,
+     "logit_std": 0.0006,
+     "boundary_gap": 5e-05
+    },
+    {
+     "round": 1,
+     "pairs": 704,
+     "targets_per_sample": 4.0,
+     "dense_targets": 26,
+     "receivers_batch": 5,
+     "batch_indegree": 704,
+     "top_share": 1.0,
+     "top_n": 6,
+     "self_loop_share": 0.0,
+     "destination_jaccard": 0.819,
+     "receiver_entropy": 1.54,
+     "effective_receivers": 4.66,
+     "logit_std": 0.0005,
+     "boundary_gap": 4e-05
+    },
+    {
+     "round": 2,
+     "pairs": 704,
+     "targets_per_sample": 4.0,
+     "dense_targets": 26,
+     "receivers_batch": 5,
+     "batch_indegree": 704,
+     "top_share": 1.0,
+     "top_n": 6,
+     "self_loop_share": 0.0,
+     "destination_jaccard": 0.773,
+     "receiver_entropy": 1.565,
+     "effective_receivers": 4.78,
+     "logit_std": 0.0004,
+     "boundary_gap": 1e-05
+    }
+   ],
+   "perturbation": [
+    {
+     "round": 0,
+     "jaccard": 0.086,
+     "changed_samples": 88,
+     "samples": 88
+    },
+    {
+     "round": 1,
+     "jaccard": 0.029,
+     "changed_samples": 88,
+     "samples": 88
+    },
+    {
+     "round": 2,
+     "jaccard": 0.009,
+     "changed_samples": 88,
+     "samples": 88
+    }
+   ]
+  },
+  {
+   "seed": 0,
+   "steps": 6000,
+   "route_rounds": 3,
+   "variant": "random",
+   "inbound_cap": 0,
+   "arm": "route3/random/cap0",
+   "params": 65594,
+   "trained_pairs": 88,
+   "train_acc": 1.0,
+   "exponent_acc": 0.059,
+   "op_acc": 0.0,
+   "train_legal": 1.0,
+   "exponent_legal": 0.941,
+   "op_legal": 1.0,
+   "held_n": 34,
+   "chain": 0.0,
+   "topology": [
+    {
+     "round": 0,
+     "pairs": 9152,
+     "targets_per_sample": 25.0,
+     "dense_targets": 26,
+     "receivers_batch": 25,
+     "batch_indegree": 9152,
+     "top_share": 0.346,
+     "top_n": 6,
+     "self_loop_share": 0.029,
+     "destination_jaccard": 1.0,
+     "receiver_entropy": 3.163,
+     "effective_receivers": 23.64,
+     "logit_std": 0.22,
+     "boundary_gap": 0.03394
+    },
+    {
+     "round": 1,
+     "pairs": 9152,
+     "targets_per_sample": 25.0,
+     "dense_targets": 26,
+     "receivers_batch": 25,
+     "batch_indegree": 9152,
+     "top_share": 0.375,
+     "top_n": 6,
+     "self_loop_share": 0.029,
+     "destination_jaccard": 1.0,
+     "receiver_entropy": 3.133,
+     "effective_receivers": 22.94,
+     "logit_std": 0.3307,
+     "boundary_gap": 0.02828
+    },
+    {
+     "round": 2,
+     "pairs": 9152,
+     "targets_per_sample": 26.0,
+     "dense_targets": 26,
+     "receivers_batch": 26,
+     "batch_indegree": 9152,
+     "top_share": 0.365,
+     "top_n": 6,
+     "self_loop_share": 0.029,
+     "destination_jaccard": 1.0,
+     "receiver_entropy": 3.176,
+     "effective_receivers": 23.96,
+     "logit_std": 0.3285,
+     "boundary_gap": 0.05747
+    }
+   ],
+   "topology_untrained": [
+    {
+     "round": 0,
+     "pairs": 9152,
+     "targets_per_sample": 25.0,
+     "dense_targets": 26,
+     "receivers_batch": 25,
+     "batch_indegree": 9152,
+     "top_share": 0.346,
+     "top_n": 6,
+     "self_loop_share": 0.029,
+     "destination_jaccard": 1.0,
+     "receiver_entropy": 3.163,
+     "effective_receivers": 23.64,
+     "logit_std": 0.002,
+     "boundary_gap": 0.00054
+    },
+    {
+     "round": 1,
+     "pairs": 9152,
+     "targets_per_sample": 25.0,
+     "dense_targets": 26,
+     "receivers_batch": 25,
+     "batch_indegree": 9152,
+     "top_share": 0.375,
+     "top_n": 6,
+     "self_loop_share": 0.029,
+     "destination_jaccard": 1.0,
+     "receiver_entropy": 3.133,
+     "effective_receivers": 22.94,
+     "logit_std": 0.0009,
+     "boundary_gap": 3e-05
+    },
+    {
+     "round": 2,
+     "pairs": 9152,
+     "targets_per_sample": 26.0,
+     "dense_targets": 26,
+     "receivers_batch": 26,
+     "batch_indegree": 9152,
+     "top_share": 0.365,
+     "top_n": 6,
+     "self_loop_share": 0.029,
+     "destination_jaccard": 1.0,
+     "receiver_entropy": 3.176,
+     "effective_receivers": 23.96,
+     "logit_std": 0.0008,
+     "boundary_gap": 6e-05
+    }
+   ],
+   "perturbation": [
+    {
+     "round": 0,
+     "jaccard": 1.0,
+     "changed_samples": 0,
+     "samples": 88
+    },
+    {
+     "round": 1,
+     "jaccard": 1.0,
+     "changed_samples": 0,
+     "samples": 88
+    },
+    {
+     "round": 2,
+     "jaccard": 1.0,
+     "changed_samples": 0,
+     "samples": 88
+    }
+   ]
+  },
+  {
+   "seed": 1,
+   "steps": 6000,
+   "route_rounds": 3,
+   "variant": "random",
+   "inbound_cap": 0,
+   "arm": "route3/random/cap0",
+   "params": 65594,
+   "trained_pairs": 88,
+   "train_acc": 1.0,
+   "exponent_acc": 0.147,
+   "op_acc": 0.167,
+   "train_legal": 1.0,
+   "exponent_legal": 0.941,
+   "op_legal": 1.0,
+   "held_n": 34,
+   "chain": 0.05,
+   "topology": [
+    {
+     "round": 0,
+     "pairs": 9152,
+     "targets_per_sample": 25.0,
+     "dense_targets": 26,
+     "receivers_batch": 25,
+     "batch_indegree": 9152,
+     "top_share": 0.337,
+     "top_n": 6,
+     "self_loop_share": 0.048,
+     "destination_jaccard": 1.0,
+     "receiver_entropy": 3.161,
+     "effective_receivers": 23.61,
+     "logit_std": 0.1664,
+     "boundary_gap": 0.0037
+    },
+    {
+     "round": 1,
+     "pairs": 9152,
+     "targets_per_sample": 24.0,
+     "dense_targets": 26,
+     "receivers_batch": 24,
+     "batch_indegree": 9152,
+     "top_share": 0.365,
+     "top_n": 6,
+     "self_loop_share": 0.077,
+     "destination_jaccard": 1.0,
+     "receiver_entropy": 3.1,
+     "effective_receivers": 22.19,
+     "logit_std": 0.1856,
+     "boundary_gap": 0.00707
+    },
+    {
+     "round": 2,
+     "pairs": 9152,
+     "targets_per_sample": 26.0,
+     "dense_targets": 26,
+     "receivers_batch": 26,
+     "batch_indegree": 9152,
+     "top_share": 0.375,
+     "top_n": 6,
+     "self_loop_share": 0.029,
+     "destination_jaccard": 1.0,
+     "receiver_entropy": 3.144,
+     "effective_receivers": 23.19,
+     "logit_std": 0.1695,
+     "boundary_gap": 0.00578
+    }
+   ],
+   "topology_untrained": [
+    {
+     "round": 0,
+     "pairs": 9152,
+     "targets_per_sample": 25.0,
+     "dense_targets": 26,
+     "receivers_batch": 25,
+     "batch_indegree": 9152,
+     "top_share": 0.337,
+     "top_n": 6,
+     "self_loop_share": 0.048,
+     "destination_jaccard": 1.0,
+     "receiver_entropy": 3.161,
+     "effective_receivers": 23.61,
+     "logit_std": 0.0007,
+     "boundary_gap": 1e-05
+    },
+    {
+     "round": 1,
+     "pairs": 9152,
+     "targets_per_sample": 24.0,
+     "dense_targets": 26,
+     "receivers_batch": 24,
+     "batch_indegree": 9152,
+     "top_share": 0.365,
+     "top_n": 6,
+     "self_loop_share": 0.077,
+     "destination_jaccard": 1.0,
+     "receiver_entropy": 3.1,
+     "effective_receivers": 22.19,
+     "logit_std": 0.0009,
+     "boundary_gap": 3e-05
+    },
+    {
+     "round": 2,
+     "pairs": 9152,
+     "targets_per_sample": 26.0,
+     "dense_targets": 26,
+     "receivers_batch": 26,
+     "batch_indegree": 9152,
+     "top_share": 0.375,
+     "top_n": 6,
+     "self_loop_share": 0.029,
+     "destination_jaccard": 1.0,
+     "receiver_entropy": 3.144,
+     "effective_receivers": 23.19,
+     "logit_std": 0.0007,
+     "boundary_gap": 4e-05
+    }
+   ],
+   "perturbation": [
+    {
+     "round": 0,
+     "jaccard": 1.0,
+     "changed_samples": 0,
+     "samples": 88
+    },
+    {
+     "round": 1,
+     "jaccard": 1.0,
+     "changed_samples": 0,
+     "samples": 88
+    },
+    {
+     "round": 2,
+     "jaccard": 1.0,
+     "changed_samples": 0,
+     "samples": 88
+    }
+   ]
+  },
+  {
+   "seed": 2,
+   "steps": 6000,
+   "route_rounds": 3,
+   "variant": "random",
+   "inbound_cap": 0,
+   "arm": "route3/random/cap0",
+   "params": 65594,
+   "trained_pairs": 88,
+   "train_acc": 1.0,
+   "exponent_acc": 0.118,
+   "op_acc": 0.0,
+   "train_legal": 1.0,
+   "exponent_legal": 0.971,
+   "op_legal": 1.0,
+   "held_n": 34,
+   "chain": 0.05,
+   "topology": [
+    {
+     "round": 0,
+     "pairs": 9152,
+     "targets_per_sample": 26.0,
+     "dense_targets": 26,
+     "receivers_batch": 26,
+     "batch_indegree": 9152,
+     "top_share": 0.375,
+     "top_n": 6,
+     "self_loop_share": 0.048,
+     "destination_jaccard": 1.0,
+     "receiver_entropy": 3.16,
+     "effective_receivers": 23.56,
+     "logit_std": 0.6051,
+     "boundary_gap": 0.01314
+    },
+    {
+     "round": 1,
+     "pairs": 9152,
+     "targets_per_sample": 25.0,
+     "dense_targets": 26,
+     "receivers_batch": 25,
+     "batch_indegree": 9152,
+     "top_share": 0.452,
+     "top_n": 6,
+     "self_loop_share": 0.029,
+     "destination_jaccard": 1.0,
+     "receiver_entropy": 3.055,
+     "effective_receivers": 21.21,
+     "logit_std": 0.4946,
+     "boundary_gap": 0.07212
+    },
+    {
+     "round": 2,
+     "pairs": 9152,
+     "targets_per_sample": 26.0,
+     "dense_targets": 26,
+     "receivers_batch": 26,
+     "batch_indegree": 9152,
+     "top_share": 0.346,
+     "top_n": 6,
+     "self_loop_share": 0.0,
+     "destination_jaccard": 1.0,
+     "receiver_entropy": 3.17,
+     "effective_receivers": 23.81,
+     "logit_std": 0.5855,
+     "boundary_gap": 0.07005
+    }
+   ],
+   "topology_untrained": [
+    {
+     "round": 0,
+     "pairs": 9152,
+     "targets_per_sample": 26.0,
+     "dense_targets": 26,
+     "receivers_batch": 26,
+     "batch_indegree": 9152,
+     "top_share": 0.375,
+     "top_n": 6,
+     "self_loop_share": 0.048,
+     "destination_jaccard": 1.0,
+     "receiver_entropy": 3.16,
+     "effective_receivers": 23.56,
+     "logit_std": 0.0006,
+     "boundary_gap": 5e-05
+    },
+    {
+     "round": 1,
+     "pairs": 9152,
+     "targets_per_sample": 25.0,
+     "dense_targets": 26,
+     "receivers_batch": 25,
+     "batch_indegree": 9152,
+     "top_share": 0.452,
+     "top_n": 6,
+     "self_loop_share": 0.029,
+     "destination_jaccard": 1.0,
+     "receiver_entropy": 3.055,
+     "effective_receivers": 21.21,
+     "logit_std": 0.0005,
+     "boundary_gap": 2e-05
+    },
+    {
+     "round": 2,
+     "pairs": 9152,
+     "targets_per_sample": 26.0,
+     "dense_targets": 26,
+     "receivers_batch": 26,
+     "batch_indegree": 9152,
+     "top_share": 0.346,
+     "top_n": 6,
+     "self_loop_share": 0.0,
+     "destination_jaccard": 1.0,
+     "receiver_entropy": 3.17,
+     "effective_receivers": 23.81,
+     "logit_std": 0.0004,
+     "boundary_gap": 2e-05
+    }
+   ],
+   "perturbation": [
+    {
+     "round": 0,
+     "jaccard": 1.0,
+     "changed_samples": 0,
+     "samples": 88
+    },
+    {
+     "round": 1,
+     "jaccard": 1.0,
+     "changed_samples": 0,
+     "samples": 88
+    },
+    {
+     "round": 2,
+     "jaccard": 1.0,
+     "changed_samples": 0,
+     "samples": 88
+    }
+   ]
+  }
+ ],
+ "summary": {
+  "frozen/cap0": {
+   "cells": 3,
+   "seeds": [
+    0,
+    1,
+    2
+   ],
+   "held": [
+    0.912,
+    0.824,
+    0.912
+   ],
+   "chain": [
+    0.8,
+    0.4,
+    0.6
+   ],
+   "held_mean": 0.883,
+   "held_low": 0.824,
+   "held_high": 0.912,
+   "held_range": 0.088,
+   "chain_mean": 0.6,
+   "chain_low": 0.4,
+   "chain_high": 0.8,
+   "chain_range": 0.4,
+   "train": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "spread": 0.4,
+   "round2_jaccard": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "round2_effective_receivers": [
+    4.0,
+    4.0,
+    4.0
+   ],
+   "untrained_round2_jaccard": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "untrained_round2_effective_receivers": [
+    4.0,
+    4.0,
+    4.0
+   ]
+  },
+  "learned/cap0": {
+   "cells": 3,
+   "seeds": [
+    0,
+    1,
+    2
+   ],
+   "held": [
+    0.912,
+    0.912,
+    0.853
+   ],
+   "chain": [
+    0.8,
+    0.5,
+    0.6
+   ],
+   "held_mean": 0.892,
+   "held_low": 0.853,
+   "held_high": 0.912,
+   "held_range": 0.059,
+   "chain_mean": 0.633,
+   "chain_low": 0.5,
+   "chain_high": 0.8,
+   "chain_range": 0.3,
+   "train": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "spread": 0.3,
+   "round2_jaccard": [
+    0.47,
+    0.365,
+    0.272
+   ],
+   "round2_effective_receivers": [
+    7.35,
+    13.4,
+    12.82
+   ],
+   "untrained_round2_jaccard": [
+    1.0,
+    0.904,
+    0.773
+   ],
+   "untrained_round2_effective_receivers": [
+    4.0,
+    4.42,
+    4.78
+   ]
+  },
+  "learned/cap2": {
+   "cells": 3,
+   "seeds": [
+    0,
+    1,
+    2
+   ],
+   "held": [
+    0.912,
+    0.618,
+    0.853
+   ],
+   "chain": [
+    0.8,
+    0.4,
+    0.6
+   ],
+   "held_mean": 0.794,
+   "held_low": 0.618,
+   "held_high": 0.912,
+   "held_range": 0.294,
+   "chain_mean": 0.6,
+   "chain_low": 0.4,
+   "chain_high": 0.8,
+   "chain_range": 0.4,
+   "train": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "spread": 0.4,
+   "round2_jaccard": [
+    0.169,
+    0.337,
+    0.508
+   ],
+   "round2_effective_receivers": [
+    23.56,
+    24.12,
+    14.75
+   ],
+   "untrained_round2_jaccard": [
+    1.0,
+    0.982,
+    0.773
+   ],
+   "untrained_round2_effective_receivers": [
+    4.0,
+    4.13,
+    4.78
+   ]
+  },
+  "random/cap0": {
+   "cells": 3,
+   "seeds": [
+    0,
+    1,
+    2
+   ],
+   "held": [
+    0.059,
+    0.147,
+    0.118
+   ],
+   "chain": [
+    0.0,
+    0.05,
+    0.05
+   ],
+   "held_mean": 0.108,
+   "held_low": 0.059,
+   "held_high": 0.147,
+   "held_range": 0.088,
+   "chain_mean": 0.033,
+   "chain_low": 0.0,
+   "chain_high": 0.05,
+   "chain_range": 0.05,
+   "train": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "spread": 0.088,
+   "round2_jaccard": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "round2_effective_receivers": [
+    23.96,
+    23.19,
+    23.81
+   ],
+   "untrained_round2_jaccard": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "untrained_round2_effective_receivers": [
+    23.96,
+    23.19,
+    23.81
+   ]
+  }
+ },
+ "summary_note": "round-2 (last routing round) topology, per seed in seed order. held/chain means over three seeds at 6000 steps; every cell reaches train_acc 1.000."
+}
