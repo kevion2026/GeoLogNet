@@ -1,6 +1,7 @@
 """Boundary cases found during the local library audit (no research checkpoints)."""
 
 import os
+import re
 import shutil
 import tempfile
 from pathlib import Path
@@ -365,6 +366,56 @@ class RelationValidityTest(unittest.TestCase):
                  patch.object(retriever, "should_trigger", return_value=torch.ones(1)):
                 output = retriever.retrieve(memory, query, keys, position=10)
             self.assertEqual(output.hop2_span_ids, [1])
+
+
+class ReleaseMetadataTest(unittest.TestCase):
+    """The four places a version number is written have drifted apart before, so they are pinned here.
+
+    `geolognet.__version__` stayed at 0.1.0 through the whole 0.2.0 release while `pyproject.toml` said
+    0.2.0, which is the kind of defect a release page hides: an installed wheel reports a version no
+    changelog section or tag corresponds to.
+    """
+
+    root = Path(__file__).resolve().parents[1]
+
+    def read(self, name):
+        return (self.root / name).read_text(encoding="utf-8")
+
+    def test_declared_versions_agree(self):
+        import geolognet
+        pyproject = re.search(r'^version = "([^"]+)"', self.read("pyproject.toml"), re.M)
+        self.assertIsNotNone(pyproject, "pyproject.toml declares no version")
+        citation = set(re.findall(r'^version: "([^"]+)"', self.read("CITATION.cff"), re.M))
+        self.assertEqual(len(citation), 1, f"CITATION.cff carries more than one version: {citation}")
+        self.assertEqual(geolognet.__version__, pyproject.group(1))
+        self.assertEqual(geolognet.__version__, citation.pop())
+
+    def test_changelog_documents_the_version(self):
+        import geolognet
+        self.assertRegex(self.read("CHANGELOG.md"),
+            rf'(?m)^## \[{re.escape(geolognet.__version__)}\] - \d{{4}}-\d{{2}}-\d{{2}}',
+            "the declared version has no dated section in CHANGELOG.md")
+
+    def test_shipped_files_do_not_hardcode_a_local_path(self):
+        # Scope: everything a stranger runs or reads as instruction -- the package, the tools, the tests,
+        # the workflows and the prose under docs/. Raw records under `docs/measurements/` are kept byte-for-byte
+        # as the tool wrote them, because editing a published measurement is worse than the path it reveals; as
+        # of this release exactly one archived record (docs/measurements/expert-update-20261205.json, 7 fields)
+        # still carries the author's machine layout, and it is excluded here so that exclusion stays auditable.
+        roots = ("geolognet", "tools", "tests", ".github")
+        files = [path for name in ("README.md", "CONTRIBUTING.md", "CHANGELOG.md", "SECURITY.md",
+            "CODE_OF_CONDUCT.md", "CITATION.cff", "pyproject.toml") for path in [self.root / name]
+            if path.is_file()]
+        files += [path for name in roots for path in (self.root / name).rglob("*") if path.is_file()]
+        files += list((self.root / "docs").glob("*.md")) if (self.root / "docs").is_dir() else []
+        pattern = re.compile(r"[A-Za-z]:\\\\?Users\\\\?|/home/[^/\\\\]+/GeoLogNet")
+        offenders = []
+        for path in files:
+            if "__pycache__" in path.parts or path.suffix in {".pt", ".bin", ".safetensors"}:
+                continue
+            if pattern.search(path.read_text(encoding="utf-8", errors="ignore")):
+                offenders.append(str(path.relative_to(self.root)).replace("\\", "/"))
+        self.assertEqual(offenders, [], f"machine-local paths shipped in: {offenders}")
 
 
 if __name__ == "__main__":

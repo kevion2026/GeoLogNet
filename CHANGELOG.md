@@ -18,7 +18,16 @@ corrections to experiment reports are not versions; they are recorded as ⚠️ 
 
 ## [Unreleased]
 
-路由动态性的对照与度量 / Controls and metrics for routing dynamism.
+---
+
+## [0.3.0] - 2026-12-13
+
+路由动态性的对照与度量 / Controls and metrics for routing dynamism. 这一版把 §7.6–§7.8 的对照、探针与两个写回开关
+带进公开接口，并修正了随 0.2.0 发布的一处度量缺陷；`v0.2.0` 标签缺的东西（拓扑探针修正与「学习枢纽」读法的撤回）
+全部包含在内。
+This release carries the §7.6–§7.8 controls, probes and the two write-rule switches into the public interface, and
+corrects a measurement defect shipped with 0.2.0. Everything missing from the `v0.2.0` tag — the topology-probe fix
+and the retraction of the learned-hub reading — is included here.
 
 ### Changed / 结论修订
 
@@ -160,6 +169,44 @@ corrections to experiment reports are not versions; they are recorded as ⚠️ 
 
 ### Fixed / 修复
 
+- **版本声明互相矛盾**：`geolognet.__version__` 一直停在 `0.1.0`，而 `pyproject.toml` 已是 `0.2.0`，
+  `CITATION.cff` 也是 `0.2.0`——装上 0.2.0 的 wheel 会自报一个既不对应任何变更日志小节、也不对应任何标签的版本号。
+  三处现在统一为 `0.3.0`，并由 `tests/test_library_regressions.py::ReleaseMetadataTest` 钉住（包版本 == pyproject ==
+  CITATION，且变更日志里必须有对应该版本的带日期小节）。
+  **The version declarations contradicted each other**: `geolognet.__version__` was still `0.1.0` while
+  `pyproject.toml` and `CITATION.cff` said `0.2.0`, so an installed 0.2.0 wheel reported a version that matched no
+  changelog section and no tag. All three now read `0.3.0`, pinned by `ReleaseMetadataTest` (package version ==
+  pyproject == CITATION, and CHANGELOG must carry a dated section for it).
+- **源码包缺少复现所需的全部文件**：此前没有 `MANIFEST.in`，`sdist` 只装走 `geolognet/`、`tests/` 与 README/LICENSE，
+  也就是说从源码包安装的人拿不到 README 里那些命令所依赖的 `tools/`，也拿不到任何一份报告。补上后源码包 907 KB，含
+  `docs/`(99)、`tools/`(63)、`tests/`(21)、`geolognet/`(17) 与 `checkpoints/README.md`。wheel 在本机构建时连续撞上
+  「目录删除之后仍在」的文件系统缺陷（`WinError 145`），因此 wheel 侧改到发布标签的干净克隆上验证。
+  **The sdist was missing everything needed to reproduce the published figures**: without a `MANIFEST.in` it carried only
+  the package, the tests and README/LICENSE, so installing from source left a reader without the `tools/` modules the
+  README runs and without any report. It now ships 907 KB including `docs/` (99 files), `tools/` (63), `tests/` (21),
+  `geolognet/` (17) and the checkpoint card. Building the wheel here kept hitting the local filesystem's "directory is
+  not empty after deletion" defect (`WinError 145`), so the wheel is verified from a clean checkout of the tag instead.
+- 发布收尾新增 `ReleaseMetadataTest` 3 项，全套为 **432 项、0 failure、0 error（1 跳过）**；徽标与各处计数已按 432 同步。
+  The release closes with three added `ReleaseMetadataTest` cases; the suite measured **432 tests, 0 failures, 0 errors
+  (1 skip)**, and the badge and every count in the docs carry that figure.
+- **仓库里写死了作者机器的绝对路径**：`tools/corpus_stats.py`、`tools/profile_corpus_quality.py`、
+  `tools/probe_router_specialisation.py` 把「桌面下 GeoLogNet 仓库旁边的 `outputs\...`」这一台机器的绝对路径当作语料
+  默认位置，两份报告的复现命令里也带着同一个路径。现在改为「仓库旁边的 `outputs/`」作为默认值、可用 `GEOLOGNET_DATA`
+  覆盖，文档里的命令改用占位。顺带修掉 `probe_router_specialisation.py` 的 `sys.path` 拼接：它多加了一段
+  `dist-geolognet`，指向一个不存在的目录，只在「从仓库根运行」时才没暴露出来。
+  `ReleaseMetadataTest` 扫描包、工具、测试、工作流与文档，任何再出现的机器本地路径都会让 CI 变红；
+  `docs/measurements/` 下的原始记录按「已发表度量不可改写」保留原样（当前只剩
+  `expert-update-20261205.json` 的 7 个字段带机器路径，已在测试注释中点名）。
+  **The repository shipped the author's absolute paths**: three tools defaulted their corpus location to a
+  machine-specific path under the author's Desktop (`...\GeoLogNet\outputs\...`), and two reports repeated it in
+  their reproduction blocks.
+  Defaults are now the `outputs/` folder beside a checkout, overridable with `GEOLOGNET_DATA`, and the docs use a
+  placeholder. This also fixes the `sys.path` splice in `probe_router_specialisation.py`, which appended a second
+  `dist-geolognet` segment and resolved to a directory that does not exist — invisible only because the tool is run
+  from the repository root. `ReleaseMetadataTest` scans the package, tools, tests, workflows and prose so any
+  re-appearance fails CI; raw records under `docs/measurements/` stay byte-for-byte as produced, per the rule that a
+  published measurement is not edited (one archived record, `expert-update-20261205.json`, still carries the layout,
+  named in the test's comment).
 - **推理期消融的 `shuffle` 臂静默退化为恒等（随 §7.7 一起发布过）**：`set_selection` 的行分配把计数器按 `rows` 推进，
   而 `run()` 的探测批恰好是那 70 条合法训练转移——与捕获参照同长，于是 `(index + rows) % 70 == index`，整批调用把
   每行自己的边集还给了它（逐行实测 70/70、三轮全中）。后果是已发布的 `shuffle` 行里 `destination_jaccard /
@@ -371,5 +418,7 @@ corrections to experiment reports are not versions; they are recorded as ⚠️ 
   Fixing it moved held-out accuracy from 0.829 to 0.902 and turned an all-positive error distribution into a
   symmetric one.
 
+[Unreleased]: https://github.com/kevion2026/GeoLogNet/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/kevion2026/GeoLogNet/releases/tag/v0.3.0
 [0.2.0]: https://github.com/kevion2026/GeoLogNet/releases/tag/v0.2.0
 [0.1.0]: https://github.com/kevion2026/GeoLogNet/commits/main

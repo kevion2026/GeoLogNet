@@ -12,12 +12,17 @@ rather than taste. It reads only; it changes nothing.
 from __future__ import annotations
 
 import json
+import os
 import re
 import statistics
 from collections import Counter
 from pathlib import Path
 
-TRAIN = Path(r"C:\Users\kevion\Desktop\GeoLogNet\outputs\dialogue\full\train.jsonl")
+# Generated corpora are not distributed with the repo; `GEOLOGNET_DATA` points at the folder that holds
+# them, defaulting to the `outputs/` directory beside a checkout (the layout the published measurements
+# were produced in). Set the variable on a plain clone.
+DATA = Path(os.environ.get("GEOLOGNET_DATA", Path(__file__).resolve().parents[2] / "outputs"))
+TRAIN = DATA / "dialogue" / "full" / "train.jsonl"
 
 # Answers that carry no information for the question.
 BOILERPLATE_PREFIX = ("当然", "以下是", "这是一个", "很高兴", "作为", "可以的", "没问题", "首先")

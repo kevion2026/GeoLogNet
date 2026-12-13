@@ -8,11 +8,16 @@ separate from the 6.2M-parameter capacity limit.
 from __future__ import annotations
 
 import json
+import os
 import re
 import statistics
 from pathlib import Path
 
-TRAIN = Path(r"C:\Users\kevion\Desktop\GeoLogNet\outputs\dialogue\full\train.jsonl")
+# The corpora are generated, not distributed. `GEOLOGNET_DATA` names the folder that holds them; the
+# default is the `outputs/` directory sitting beside a checkout of this repository, which is the layout
+# the measurements under `docs/measurements/` were produced in. On a plain clone, set the variable.
+DATA = Path(os.environ.get("GEOLOGNET_DATA", Path(__file__).resolve().parents[2] / "outputs"))
+TRAIN = DATA / "dialogue" / "full" / "train.jsonl"
 
 OPENERS = ("当然", "以下是", "这是一个", "很高兴", "作为", "可以的", "没问题", "可以的", "首先")
 

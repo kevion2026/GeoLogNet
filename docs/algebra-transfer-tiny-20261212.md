@@ -102,7 +102,7 @@ E0;sub6;E0&sub6>E1;div3;E1&div3>E2;?E2:
 ## 复现
 
 ```powershell
-Set-Location C:\Users\kevion\Desktop\GeoLogNet\dist-geolognet
+Set-Location <此仓库的克隆目录>   # 以下命令均在仓库根执行 / run from the repository root
 $env:PYTHONPATH = (Get-Location).Path
 # 极小 checkpoint（参数标签即参数量，symbols 固定 26）
 & ..\.venv\Scripts\python.exe -m tools.train_mixed_logic --seed 0 --gln-width 6 --router-width 4 `

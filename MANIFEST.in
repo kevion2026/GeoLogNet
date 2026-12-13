@@ -1,0 +1,18 @@
+# The wheel ships the importable package only; the source distribution must also carry everything a
+# reader needs to reproduce the published figures, because the README's commands run `tools/` modules and
+# every measured number points at a report under `docs/`. Without these, `pip install .` from the sdist
+# gives a library that cannot reproduce its own paper.
+include README.md
+include CHANGELOG.md
+include CONTRIBUTING.md
+include SECURITY.md
+include CODE_OF_CONDUCT.md
+include CITATION.cff
+include LICENSE
+recursive-include docs *.md
+recursive-include docs/measurements *.json
+recursive-include tools *.py
+recursive-include tests *.py
+include checkpoints/README.md
+global-exclude __pycache__
+global-exclude *.py[cod]

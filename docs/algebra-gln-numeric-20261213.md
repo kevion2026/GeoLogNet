@@ -278,7 +278,7 @@ incoming_j = Σ_i sigmoid(logits[i,j]) · keep[i,j] · send_i
 - `tests/test_library_regressions.py::test_newer_weights_file_wins_when_both_formats_are_present` 曾在本机
   **依赖文件系统删除是否真的生效**：`save_pretrained` 若能删掉旧格式，测试就在 `os.utime` 处报
   `FileNotFoundError`。现在改为显式复制一份 safetensors 制造"两种格式共存"，被测的是加载规则而不是删除行为。
-- 结果：`python -m unittest discover -s tests -t .` → **Ran 429, OK (skipped=1)**，0 error 0 failure；
+- 结果：`python -m unittest discover -s tests -t .` → **Ran 432, OK (skipped=1)**，0 error 0 failure；
   `tools/check_static` → clean；`tools/check_library_contract` → consistent
   （新增 `reasoning` 区域，实际执行 README 中的推理代码片段与已发布检查点加载）。
 
@@ -390,7 +390,7 @@ random 崩到 0.108（说明"哪些槽"重要），入度上限三种子不涨�
 ## 复现
 
 ```powershell
-Set-Location C:\Users\kevion\Desktop\GeoLogNet\dist-geolognet
+Set-Location <此仓库的克隆目录>   # 以下命令均在仓库根执行 / run from the repository root
 $env:PYTHONPATH = (Get-Location).Path
 & ..\.venv\Scripts\python.exe -m tools.train_algebra_numeric --exponents 24 --gln-width 48 `
     --message-rounds 3 --steps 6000 --lr 3e-3 --seed 0 --report-every 1000

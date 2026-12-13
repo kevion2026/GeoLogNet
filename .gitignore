@@ -33,6 +33,11 @@ peak.json
 .tmp-check/
 .tmpbuild/
 
+# Staging folders a source distribution leaves in the repository root when `setuptools` packages the tree
+# (geolognet-<version>/), plus the extraction folder used to check that the sdist builds a wheel.
+/geolognet-[0-9]*/
+.sdist-check/
+
 # Temporary folders Python creates in the repository root while tests run. On Windows a delete
 # issued by the same process that created the file can remain pending instead of taking effect, so
 # a suite run may leave these behind; they are never part of the project.

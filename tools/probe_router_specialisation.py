@@ -14,16 +14,24 @@ small value; a collapsed one approaches ``(1 - 1/count)``.
 from __future__ import annotations
 
 import json
+import os
 import pathlib
 import sys
 
 import torch
 
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "dist-geolognet"))
+REPO = pathlib.Path(__file__).resolve().parent.parent
+if str(REPO) not in sys.path:
+    sys.path.insert(0, str(REPO))
 
 from geolognet import GeoLogNetForCausalLM, SparseGraphConfig  # noqa: E402
 
-CORPUS = pathlib.Path(r"C:\Users\kevion\Desktop\GeoLogNet\outputs\math-corpus\train.jsonl")
+# The corpus is generated, not distributed. `GEOLOGNET_DATA` points at the folder holding it, defaulting
+# to the `outputs/` directory beside a checkout of this repository. The path inserted into `sys.path`
+# used to append a second `dist-geolognet` segment, which resolved to nothing and left the import working
+# only because the tool is run from the repository root.
+DATA = pathlib.Path(os.environ.get("GEOLOGNET_DATA", REPO.parent / "outputs"))
+CORPUS = DATA / "math-corpus" / "train.jsonl"
 
 
 def build(clusters, rank=16, hidden=320, pool=160, width=1024):
