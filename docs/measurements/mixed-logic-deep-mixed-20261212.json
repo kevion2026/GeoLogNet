@@ -1,0 +1,66 @@
+{
+  "model": "outputs/mixed-logic-depth-control-20261212/seed-0",
+  "budgets": [
+    6
+  ],
+  "config": {
+    "segment_hops": 6,
+    "max_depth": 0,
+    "capacity": 8192,
+    "segment_letters": 26
+  },
+  "rows": [
+    {
+      "problem": "40",
+      "atoms": 61,
+      "rules": 40,
+      "goal": 81,
+      "status": "proved",
+      "verified": true,
+      "certified": 40,
+      "segments": 7,
+      "cost": {
+        "reads": 87,
+        "route_actions": 323,
+        "descriptor_reads": 646,
+        "rounds": 94,
+        "backtracks": 0,
+        "rejections": 0,
+        "kernel_calls": 87,
+        "control_calls": 94
+      },
+      "seconds": 0.2,
+      "memory": {
+        "tokens": 240,
+        "leaves": 40,
+        "parents": 10,
+        "relations": 40,
+        "pending": 0,
+        "capacity": 8192,
+        "lemmas": 40,
+        "edges": 40,
+        "position": 239
+      },
+      "failures": [],
+      "segment_targets": [
+        13,
+        25,
+        37,
+        49,
+        61,
+        73,
+        81
+      ],
+      "segment_nodes": [
+        13,
+        13,
+        13,
+        13,
+        13,
+        13,
+        9
+      ],
+      "segment_hops": 6
+    }
+  ]
+}

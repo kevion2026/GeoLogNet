@@ -1,0 +1,140 @@
+{
+  "model": "outputs/mixed-logic-floor-w5-20261212/seed-0",
+  "budgets": [
+    8
+  ],
+  "config": {
+    "segment_hops": 8,
+    "max_depth": 0,
+    "capacity": 8192,
+    "segment_letters": 26
+  },
+  "rows": [
+    {
+      "problem": "48",
+      "atoms": 49,
+      "rules": 48,
+      "goal": 97,
+      "status": "segment_failed",
+      "verified": false,
+      "certified": 0,
+      "segments": 1,
+      "cost": {
+        "reads": 1,
+        "route_actions": 12,
+        "descriptor_reads": 24,
+        "rounds": 5,
+        "backtracks": 1,
+        "rejections": 0,
+        "kernel_calls": 1,
+        "control_calls": 5
+      },
+      "seconds": 0.012,
+      "memory": {
+        "tokens": 0,
+        "leaves": 0,
+        "parents": 0,
+        "relations": 0,
+        "pending": 0,
+        "capacity": 8192,
+        "lemmas": 0,
+        "edges": 0,
+        "position": 0
+      },
+      "failures": [
+        "segment 0 for symbol 17 ended not_proved after 1 reads / 5 rounds"
+      ],
+      "segment_targets": [
+        17
+      ],
+      "segment_nodes": [
+        17
+      ],
+      "segment_hops": 8
+    },
+    {
+      "problem": "128",
+      "atoms": 129,
+      "rules": 128,
+      "goal": 257,
+      "status": "segment_failed",
+      "verified": false,
+      "certified": 0,
+      "segments": 1,
+      "cost": {
+        "reads": 1,
+        "route_actions": 12,
+        "descriptor_reads": 24,
+        "rounds": 5,
+        "backtracks": 1,
+        "rejections": 0,
+        "kernel_calls": 1,
+        "control_calls": 5
+      },
+      "seconds": 0.007,
+      "memory": {
+        "tokens": 0,
+        "leaves": 0,
+        "parents": 0,
+        "relations": 0,
+        "pending": 0,
+        "capacity": 8192,
+        "lemmas": 0,
+        "edges": 0,
+        "position": 0
+      },
+      "failures": [
+        "segment 0 for symbol 17 ended not_proved after 1 reads / 5 rounds"
+      ],
+      "segment_targets": [
+        17
+      ],
+      "segment_nodes": [
+        17
+      ],
+      "segment_hops": 8
+    },
+    {
+      "problem": "256",
+      "atoms": 257,
+      "rules": 256,
+      "goal": 513,
+      "status": "segment_failed",
+      "verified": false,
+      "certified": 0,
+      "segments": 1,
+      "cost": {
+        "reads": 1,
+        "route_actions": 12,
+        "descriptor_reads": 24,
+        "rounds": 5,
+        "backtracks": 1,
+        "rejections": 0,
+        "kernel_calls": 1,
+        "control_calls": 5
+      },
+      "seconds": 0.007,
+      "memory": {
+        "tokens": 0,
+        "leaves": 0,
+        "parents": 0,
+        "relations": 0,
+        "pending": 0,
+        "capacity": 8192,
+        "lemmas": 0,
+        "edges": 0,
+        "position": 0
+      },
+      "failures": [
+        "segment 0 for symbol 17 ended not_proved after 1 reads / 5 rounds"
+      ],
+      "segment_targets": [
+        17
+      ],
+      "segment_nodes": [
+        17
+      ],
+      "segment_hops": 8
+    }
+  ]
+}

@@ -1,0 +1,699 @@
+{
+  "seed": 0,
+  "ablate_roles": false,
+  "config": {
+    "symbols": 26,
+    "gln_width": 32,
+    "message_rounds": 2,
+    "router_width": 8,
+    "router_heads": 2,
+    "router_layers": 1,
+    "router_roles": 3,
+    "max_reads": 64,
+    "max_route_actions": 512,
+    "max_rounds": 128,
+    "max_stack": 32,
+    "control_exhaustion": "ratio"
+  },
+  "params": {
+    "gln": 18121,
+    "router": 707
+  },
+  "data": {
+    "and": {
+      "train": 40,
+      "held": 40,
+      "duplicates": 0
+    },
+    "or": {
+      "train": 40,
+      "held": 40,
+      "duplicates": 0
+    },
+    "mixed": {
+      "train": 40,
+      "held": 40,
+      "duplicates": 0
+    },
+    "fixed": 124,
+    "pool": 312,
+    "chains": 192,
+    "chain_held": 144,
+    "depths": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "chain_per_cell": 8,
+    "chain_held_per_cell": 6,
+    "chain_distractors": 2
+  },
+  "resumed_from": "outputs\\mixed-logic-depth-control-20261212\\seed-0",
+  "fixed_gate": "skipped (resumed)",
+  "varied_gate": "skipped (resumed)",
+  "router": "skipped (resumed)",
+  "held_by_depth_untrained_head": {
+    "1": {
+      "n": 18,
+      "strict_success": 1.0,
+      "clean_success": 1.0,
+      "positive_recall": 1.0,
+      "false_proof_rate": 0.0,
+      "proved": 9,
+      "negative_stops": 9,
+      "negative_errors": 0,
+      "budget_exhausted": 0,
+      "control_errors": 0,
+      "reads": 4.833,
+      "route_actions": 13.167,
+      "rounds": 7.0,
+      "rejections": 1.0,
+      "backtracks": 1.167,
+      "exhausted_reads": 0,
+      "exhausted_routes": 0,
+      "exhausted_rounds": 0,
+      "exhausted_stack": 0
+    },
+    "2": {
+      "n": 18,
+      "strict_success": 0.5,
+      "clean_success": 0.5,
+      "positive_recall": 0.0,
+      "false_proof_rate": 0.0,
+      "proved": 0,
+      "negative_stops": 9,
+      "negative_errors": 0,
+      "budget_exhausted": 0,
+      "control_errors": 0,
+      "reads": 4.667,
+      "route_actions": 9.333,
+      "rounds": 7.667,
+      "rejections": 0.0,
+      "backtracks": 2.0,
+      "exhausted_reads": 0,
+      "exhausted_routes": 0,
+      "exhausted_rounds": 0,
+      "exhausted_stack": 0
+    },
+    "3": {
+      "n": 18,
+      "strict_success": 0.5,
+      "clean_success": 0.5,
+      "positive_recall": 0.0,
+      "false_proof_rate": 0.0,
+      "proved": 0,
+      "negative_stops": 9,
+      "negative_errors": 0,
+      "budget_exhausted": 0,
+      "control_errors": 0,
+      "reads": 8.333,
+      "route_actions": 28.611,
+      "rounds": 11.833,
+      "rejections": 0.5,
+      "backtracks": 2.5,
+      "exhausted_reads": 0,
+      "exhausted_routes": 0,
+      "exhausted_rounds": 0,
+      "exhausted_stack": 0
+    },
+    "4": {
+      "n": 18,
+      "strict_success": 0.5,
+      "clean_success": 0.5,
+      "positive_recall": 0.0,
+      "false_proof_rate": 0.0,
+      "proved": 0,
+      "negative_stops": 9,
+      "negative_errors": 0,
+      "budget_exhausted": 0,
+      "control_errors": 0,
+      "reads": 7.0,
+      "route_actions": 21.0,
+      "rounds": 10.333,
+      "rejections": 0.0,
+      "backtracks": 2.333,
+      "exhausted_reads": 0,
+      "exhausted_routes": 0,
+      "exhausted_rounds": 0,
+      "exhausted_stack": 0
+    },
+    "5": {
+      "n": 18,
+      "strict_success": 0.5,
+      "clean_success": 0.5,
+      "positive_recall": 0.0,
+      "false_proof_rate": 0.0,
+      "proved": 0,
+      "negative_stops": 9,
+      "negative_errors": 0,
+      "budget_exhausted": 0,
+      "control_errors": 0,
+      "reads": 12.556,
+      "route_actions": 48.556,
+      "rounds": 17.444,
+      "rejections": 0.889,
+      "backtracks": 3.889,
+      "exhausted_reads": 0,
+      "exhausted_routes": 0,
+      "exhausted_rounds": 0,
+      "exhausted_stack": 0
+    },
+    "6": {
+      "n": 18,
+      "strict_success": 0.5,
+      "clean_success": 0.5,
+      "positive_recall": 0.0,
+      "false_proof_rate": 0.0,
+      "proved": 0,
+      "negative_stops": 9,
+      "negative_errors": 0,
+      "budget_exhausted": 0,
+      "control_errors": 0,
+      "reads": 9.667,
+      "route_actions": 34.667,
+      "rounds": 13.333,
+      "rejections": 0.0,
+      "backtracks": 2.667,
+      "exhausted_reads": 0,
+      "exhausted_routes": 0,
+      "exhausted_rounds": 0,
+      "exhausted_stack": 0
+    },
+    "7": {
+      "n": 18,
+      "strict_success": 0.5,
+      "clean_success": 0.5,
+      "positive_recall": 0.0,
+      "false_proof_rate": 0.0,
+      "proved": 0,
+      "negative_stops": 9,
+      "negative_errors": 0,
+      "budget_exhausted": 0,
+      "control_errors": 0,
+      "reads": 16.833,
+      "route_actions": 71.556,
+      "rounds": 22.667,
+      "rejections": 1.5,
+      "backtracks": 4.833,
+      "exhausted_reads": 0,
+      "exhausted_routes": 0,
+      "exhausted_rounds": 0,
+      "exhausted_stack": 0
+    },
+    "8": {
+      "n": 18,
+      "strict_success": 0.5,
+      "clean_success": 0.5,
+      "positive_recall": 0.0,
+      "false_proof_rate": 0.0,
+      "proved": 0,
+      "negative_stops": 9,
+      "negative_errors": 0,
+      "budget_exhausted": 0,
+      "control_errors": 0,
+      "reads": 13.333,
+      "route_actions": 53.333,
+      "rounds": 17.0,
+      "rejections": 0.333,
+      "backtracks": 2.667,
+      "exhausted_reads": 0,
+      "exhausted_routes": 0,
+      "exhausted_rounds": 0,
+      "exhausted_stack": 0
+    }
+  },
+  "control_proved_weight": 1.0,
+  "control_collection": {
+    "source": "on-policy",
+    "problems": 312,
+    "max_events": 24,
+    "rows": 2951,
+    "passes": {
+      "forced": {
+        "false_finish": 0.0,
+        "proved": 1.0,
+        "top1": 0.9891
+      },
+      "greedy": {
+        "false_finish": 0.0,
+        "proved": 1.0,
+        "top1": 0.9824
+      }
+    },
+    "stats": {
+      "forced": {
+        "terminal": {
+          "proved": 162,
+          "backtrack": 150
+        },
+        "statuses": {},
+        "capped": 0,
+        "rounds": 2951,
+        "rows": 2951,
+        "problems": 312,
+        "mean_events": 9.458,
+        "active_histogram": {
+          "0": 188,
+          "1": 245,
+          "2": 278,
+          "3": 267,
+          "4": 321,
+          "5": 285,
+          "6": 222,
+          "7": 184,
+          "8": 961
+        },
+        "balance": {
+          "raw": {
+            "continue": 2639,
+            "proved": 162,
+            "backtrack": 150
+          },
+          "per_class": 162,
+          "rows": 484,
+          "continue_buckets": {
+            "1": {
+              "raw": 221,
+              "kept": 20
+            },
+            "2": {
+              "raw": 262,
+              "kept": 20
+            },
+            "3": {
+              "raw": 256,
+              "kept": 20
+            },
+            "4": {
+              "raw": 258,
+              "kept": 20
+            },
+            "5": {
+              "raw": 279,
+              "kept": 20
+            },
+            "6": {
+              "raw": 220,
+              "kept": 20
+            },
+            "7": {
+              "raw": 182,
+              "kept": 20
+            },
+            "8": {
+              "raw": 961,
+              "kept": 20
+            }
+          }
+        }
+      },
+      "greedy": {
+        "terminal": {},
+        "statuses": {
+          "proved": 160,
+          "control_error": 10
+        },
+        "capped": 0,
+        "rounds": 4900,
+        "rows": 4900,
+        "problems": 312,
+        "mean_events": 15.705,
+        "active_histogram": {
+          "0": 417,
+          "1": 825,
+          "2": 825,
+          "3": 635,
+          "4": 489,
+          "5": 336,
+          "6": 228,
+          "7": 184,
+          "8": 961
+        },
+        "balance": {
+          "raw": {
+            "continue": 4120,
+            "proved": 160,
+            "backtrack": 334,
+            "not_proved": 286
+          },
+          "per_class": 310,
+          "rows": 1234,
+          "continue_buckets": {
+            "1": {
+              "raw": 719,
+              "kept": 38
+            },
+            "2": {
+              "raw": 716,
+              "kept": 38
+            },
+            "3": {
+              "raw": 581,
+              "kept": 38
+            },
+            "4": {
+              "raw": 408,
+              "kept": 38
+            },
+            "5": {
+              "raw": 327,
+              "kept": 38
+            },
+            "6": {
+              "raw": 226,
+              "kept": 38
+            },
+            "7": {
+              "raw": 182,
+              "kept": 38
+            },
+            "8": {
+              "raw": 961,
+              "kept": 38
+            }
+          }
+        }
+      }
+    }
+  },
+  "control": {
+    "false_finish": 0.0,
+    "proved": 1.0,
+    "top1": 0.9824,
+    "source": "on-policy",
+    "passes": {
+      "forced": {
+        "false_finish": 0.0,
+        "proved": 1.0,
+        "top1": 0.9891
+      },
+      "greedy": {
+        "false_finish": 0.0,
+        "proved": 1.0,
+        "top1": 0.9824
+      }
+    }
+  },
+  "held": {
+    "and": {
+      "n": 40,
+      "strict_success": 1.0,
+      "clean_success": 1.0,
+      "positive_recall": 1.0,
+      "false_proof_rate": 0.0,
+      "positives": 14,
+      "negatives": 26,
+      "positive_proved": 14,
+      "false_proofs": 0,
+      "proved": 14,
+      "negative_stops": 26,
+      "negative_errors": 0,
+      "budget_exhausted": 0,
+      "control_errors": 0,
+      "reads": 8.375,
+      "route_actions": 22.1,
+      "descriptor_reads": 44.2,
+      "rounds": 10.825,
+      "backtracks": 1.45,
+      "rejections": 4.05,
+      "exhausted_reads": 0,
+      "exhausted_routes": 0,
+      "exhausted_rounds": 0,
+      "exhausted_stack": 0
+    },
+    "or": {
+      "n": 40,
+      "strict_success": 1.0,
+      "clean_success": 1.0,
+      "positive_recall": 1.0,
+      "false_proof_rate": 0.0,
+      "positives": 23,
+      "negatives": 17,
+      "positive_proved": 23,
+      "false_proofs": 0,
+      "proved": 23,
+      "negative_stops": 17,
+      "negative_errors": 0,
+      "budget_exhausted": 0,
+      "control_errors": 0,
+      "reads": 5.65,
+      "route_actions": 14.725,
+      "descriptor_reads": 29.45,
+      "rounds": 7.6,
+      "backtracks": 0.95,
+      "rejections": 0.85,
+      "exhausted_reads": 0,
+      "exhausted_routes": 0,
+      "exhausted_rounds": 0,
+      "exhausted_stack": 0
+    },
+    "mixed": {
+      "n": 40,
+      "strict_success": 1.0,
+      "clean_success": 1.0,
+      "positive_recall": 1.0,
+      "false_proof_rate": 0.0,
+      "positives": 21,
+      "negatives": 19,
+      "positive_proved": 21,
+      "false_proofs": 0,
+      "proved": 21,
+      "negative_stops": 19,
+      "negative_errors": 0,
+      "budget_exhausted": 0,
+      "control_errors": 0,
+      "reads": 6.875,
+      "route_actions": 17.65,
+      "descriptor_reads": 35.3,
+      "rounds": 8.95,
+      "backtracks": 1.075,
+      "rejections": 2.55,
+      "exhausted_reads": 0,
+      "exhausted_routes": 0,
+      "exhausted_rounds": 0,
+      "exhausted_stack": 0
+    }
+  },
+  "all_held": {
+    "n": 120,
+    "strict_success": 1.0,
+    "clean_success": 1.0,
+    "positive_recall": 1.0,
+    "false_proof_rate": 0.0,
+    "positives": 58,
+    "negatives": 62,
+    "positive_proved": 58,
+    "false_proofs": 0,
+    "proved": 58,
+    "negative_stops": 62,
+    "negative_errors": 0,
+    "budget_exhausted": 0,
+    "control_errors": 0,
+    "reads": 6.967,
+    "route_actions": 18.158,
+    "descriptor_reads": 36.317,
+    "rounds": 9.125,
+    "backtracks": 1.158,
+    "rejections": 2.483,
+    "exhausted_reads": 0,
+    "exhausted_routes": 0,
+    "exhausted_rounds": 0,
+    "exhausted_stack": 0
+  },
+  "held_by_depth": {
+    "1": {
+      "n": 18,
+      "strict_success": 1.0,
+      "clean_success": 1.0,
+      "positive_recall": 1.0,
+      "false_proof_rate": 0.0,
+      "proved": 9,
+      "negative_stops": 9,
+      "negative_errors": 0,
+      "budget_exhausted": 0,
+      "control_errors": 0,
+      "reads": 8.0,
+      "route_actions": 22.111,
+      "rounds": 10.167,
+      "rejections": 3.333,
+      "backtracks": 1.167,
+      "exhausted_reads": 0,
+      "exhausted_routes": 0,
+      "exhausted_rounds": 0,
+      "exhausted_stack": 0
+    },
+    "2": {
+      "n": 18,
+      "strict_success": 1.0,
+      "clean_success": 1.0,
+      "positive_recall": 1.0,
+      "false_proof_rate": 0.0,
+      "proved": 9,
+      "negative_stops": 9,
+      "negative_errors": 0,
+      "budget_exhausted": 0,
+      "control_errors": 0,
+      "reads": 6.111,
+      "route_actions": 13.889,
+      "rounds": 8.167,
+      "rejections": 0.778,
+      "backtracks": 1.056,
+      "exhausted_reads": 0,
+      "exhausted_routes": 0,
+      "exhausted_rounds": 0,
+      "exhausted_stack": 0
+    },
+    "3": {
+      "n": 18,
+      "strict_success": 1.0,
+      "clean_success": 1.0,
+      "positive_recall": 1.0,
+      "false_proof_rate": 0.0,
+      "proved": 9,
+      "negative_stops": 9,
+      "negative_errors": 0,
+      "budget_exhausted": 0,
+      "control_errors": 0,
+      "reads": 11.278,
+      "route_actions": 38.889,
+      "rounds": 13.389,
+      "rejections": 2.611,
+      "backtracks": 1.056,
+      "exhausted_reads": 0,
+      "exhausted_routes": 0,
+      "exhausted_rounds": 0,
+      "exhausted_stack": 0
+    },
+    "4": {
+      "n": 18,
+      "strict_success": 1.0,
+      "clean_success": 1.0,
+      "positive_recall": 1.0,
+      "false_proof_rate": 0.0,
+      "proved": 9,
+      "negative_stops": 9,
+      "negative_errors": 0,
+      "budget_exhausted": 0,
+      "control_errors": 0,
+      "reads": 11.0,
+      "route_actions": 34.833,
+      "rounds": 13.556,
+      "rejections": 1.667,
+      "backtracks": 1.556,
+      "exhausted_reads": 0,
+      "exhausted_routes": 0,
+      "exhausted_rounds": 0,
+      "exhausted_stack": 0
+    },
+    "5": {
+      "n": 18,
+      "strict_success": 1.0,
+      "clean_success": 1.0,
+      "positive_recall": 1.0,
+      "false_proof_rate": 0.0,
+      "proved": 9,
+      "negative_stops": 9,
+      "negative_errors": 0,
+      "budget_exhausted": 0,
+      "control_errors": 0,
+      "reads": 14.111,
+      "route_actions": 55.333,
+      "rounds": 16.111,
+      "rejections": 1.5,
+      "backtracks": 0.944,
+      "exhausted_reads": 0,
+      "exhausted_routes": 0,
+      "exhausted_rounds": 0,
+      "exhausted_stack": 0
+    },
+    "6": {
+      "n": 18,
+      "strict_success": 1.0,
+      "clean_success": 1.0,
+      "positive_recall": 1.0,
+      "false_proof_rate": 0.0,
+      "proved": 9,
+      "negative_stops": 9,
+      "negative_errors": 0,
+      "budget_exhausted": 0,
+      "control_errors": 0,
+      "reads": 15.222,
+      "route_actions": 56.889,
+      "rounds": 18.111,
+      "rejections": 1.889,
+      "backtracks": 1.889,
+      "exhausted_reads": 0,
+      "exhausted_routes": 0,
+      "exhausted_rounds": 0,
+      "exhausted_stack": 0
+    },
+    "7": {
+      "n": 18,
+      "strict_success": 1.0,
+      "clean_success": 1.0,
+      "positive_recall": 1.0,
+      "false_proof_rate": 0.0,
+      "proved": 9,
+      "negative_stops": 9,
+      "negative_errors": 0,
+      "budget_exhausted": 0,
+      "control_errors": 0,
+      "reads": 16.667,
+      "route_actions": 73.111,
+      "rounds": 18.389,
+      "rejections": 0.667,
+      "backtracks": 0.333,
+      "exhausted_reads": 0,
+      "exhausted_routes": 0,
+      "exhausted_rounds": 0,
+      "exhausted_stack": 0
+    },
+    "8": {
+      "n": 18,
+      "strict_success": 1.0,
+      "clean_success": 1.0,
+      "positive_recall": 1.0,
+      "false_proof_rate": 0.0,
+      "proved": 9,
+      "negative_stops": 9,
+      "negative_errors": 0,
+      "budget_exhausted": 0,
+      "control_errors": 0,
+      "reads": 20.889,
+      "route_actions": 85.222,
+      "rounds": 24.167,
+      "rejections": 3.556,
+      "backtracks": 2.278,
+      "exhausted_reads": 0,
+      "exhausted_routes": 0,
+      "exhausted_rounds": 0,
+      "exhausted_stack": 0
+    }
+  },
+  "held_chains": {
+    "n": 144,
+    "strict_success": 1.0,
+    "clean_success": 1.0,
+    "positive_recall": 1.0,
+    "false_proof_rate": 0.0,
+    "proved": 72,
+    "negative_stops": 72,
+    "negative_errors": 0,
+    "budget_exhausted": 0,
+    "control_errors": 0,
+    "reads": 12.91,
+    "route_actions": 47.535,
+    "rounds": 15.257,
+    "rejections": 2.0,
+    "backtracks": 1.285,
+    "exhausted_reads": 0,
+    "exhausted_routes": 0,
+    "exhausted_rounds": 0,
+    "exhausted_stack": 0
+  }
+}

@@ -1,0 +1,394 @@
+{
+  "model": "outputs/mixed-logic-depth-control-20261212/seed-0",
+  "budgets": [
+    6
+  ],
+  "config": {
+    "segment_hops": 6,
+    "max_depth": 0,
+    "capacity": 8192,
+    "segment_letters": 26
+  },
+  "rows": [
+    {
+      "problem": "20",
+      "atoms": 21,
+      "rules": 20,
+      "goal": 41,
+      "status": "proved",
+      "verified": true,
+      "certified": 20,
+      "segments": 4,
+      "cost": {
+        "reads": 44,
+        "route_actions": 159,
+        "descriptor_reads": 318,
+        "rounds": 48,
+        "backtracks": 0,
+        "rejections": 0,
+        "kernel_calls": 44,
+        "control_calls": 48
+      },
+      "seconds": 0.103,
+      "memory": {
+        "tokens": 120,
+        "leaves": 20,
+        "parents": 5,
+        "relations": 20,
+        "pending": 0,
+        "capacity": 8192,
+        "lemmas": 20,
+        "edges": 20,
+        "position": 119
+      },
+      "failures": [],
+      "segment_targets": [
+        13,
+        25,
+        37,
+        41
+      ],
+      "segment_nodes": [
+        13,
+        13,
+        13,
+        5
+      ],
+      "segment_hops": 6
+    },
+    {
+      "problem": "40",
+      "atoms": 41,
+      "rules": 40,
+      "goal": 81,
+      "status": "proved",
+      "verified": true,
+      "certified": 40,
+      "segments": 4,
+      "cost": {
+        "reads": 44,
+        "route_actions": 159,
+        "descriptor_reads": 318,
+        "rounds": 48,
+        "backtracks": 0,
+        "rejections": 0,
+        "kernel_calls": 44,
+        "control_calls": 48
+      },
+      "seconds": 0.097,
+      "memory": {
+        "tokens": 240,
+        "leaves": 40,
+        "parents": 10,
+        "relations": 40,
+        "pending": 0,
+        "capacity": 8192,
+        "lemmas": 40,
+        "edges": 40,
+        "position": 239
+      },
+      "failures": [],
+      "segment_targets": [
+        53,
+        65,
+        77,
+        81
+      ],
+      "segment_nodes": [
+        13,
+        13,
+        13,
+        5
+      ],
+      "segment_hops": 6
+    },
+    {
+      "problem": "60",
+      "atoms": 61,
+      "rules": 60,
+      "goal": 121,
+      "status": "proved",
+      "verified": true,
+      "certified": 60,
+      "segments": 4,
+      "cost": {
+        "reads": 44,
+        "route_actions": 159,
+        "descriptor_reads": 318,
+        "rounds": 48,
+        "backtracks": 0,
+        "rejections": 0,
+        "kernel_calls": 44,
+        "control_calls": 48
+      },
+      "seconds": 0.088,
+      "memory": {
+        "tokens": 360,
+        "leaves": 60,
+        "parents": 15,
+        "relations": 60,
+        "pending": 0,
+        "capacity": 8192,
+        "lemmas": 60,
+        "edges": 60,
+        "position": 359
+      },
+      "failures": [],
+      "segment_targets": [
+        93,
+        105,
+        117,
+        121
+      ],
+      "segment_nodes": [
+        13,
+        13,
+        13,
+        5
+      ],
+      "segment_hops": 6
+    },
+    {
+      "problem": "80",
+      "atoms": 81,
+      "rules": 80,
+      "goal": 161,
+      "status": "proved",
+      "verified": true,
+      "certified": 80,
+      "segments": 4,
+      "cost": {
+        "reads": 44,
+        "route_actions": 159,
+        "descriptor_reads": 318,
+        "rounds": 48,
+        "backtracks": 0,
+        "rejections": 0,
+        "kernel_calls": 44,
+        "control_calls": 48
+      },
+      "seconds": 0.095,
+      "memory": {
+        "tokens": 480,
+        "leaves": 80,
+        "parents": 20,
+        "relations": 80,
+        "pending": 0,
+        "capacity": 8192,
+        "lemmas": 80,
+        "edges": 80,
+        "position": 479
+      },
+      "failures": [],
+      "segment_targets": [
+        133,
+        145,
+        157,
+        161
+      ],
+      "segment_nodes": [
+        13,
+        13,
+        13,
+        5
+      ],
+      "segment_hops": 6
+    },
+    {
+      "problem": "100",
+      "atoms": 101,
+      "rules": 100,
+      "goal": 201,
+      "status": "proved",
+      "verified": true,
+      "certified": 100,
+      "segments": 4,
+      "cost": {
+        "reads": 44,
+        "route_actions": 159,
+        "descriptor_reads": 318,
+        "rounds": 48,
+        "backtracks": 0,
+        "rejections": 0,
+        "kernel_calls": 44,
+        "control_calls": 48
+      },
+      "seconds": 0.091,
+      "memory": {
+        "tokens": 600,
+        "leaves": 100,
+        "parents": 25,
+        "relations": 100,
+        "pending": 0,
+        "capacity": 8192,
+        "lemmas": 100,
+        "edges": 100,
+        "position": 599
+      },
+      "failures": [],
+      "segment_targets": [
+        173,
+        185,
+        197,
+        201
+      ],
+      "segment_nodes": [
+        13,
+        13,
+        13,
+        5
+      ],
+      "segment_hops": 6
+    },
+    {
+      "problem": "120",
+      "atoms": 121,
+      "rules": 120,
+      "goal": 241,
+      "status": "proved",
+      "verified": true,
+      "certified": 120,
+      "segments": 4,
+      "cost": {
+        "reads": 44,
+        "route_actions": 159,
+        "descriptor_reads": 318,
+        "rounds": 48,
+        "backtracks": 0,
+        "rejections": 0,
+        "kernel_calls": 44,
+        "control_calls": 48
+      },
+      "seconds": 0.094,
+      "memory": {
+        "tokens": 720,
+        "leaves": 120,
+        "parents": 30,
+        "relations": 120,
+        "pending": 0,
+        "capacity": 8192,
+        "lemmas": 120,
+        "edges": 120,
+        "position": 719
+      },
+      "failures": [],
+      "segment_targets": [
+        213,
+        225,
+        237,
+        241
+      ],
+      "segment_nodes": [
+        13,
+        13,
+        13,
+        5
+      ],
+      "segment_hops": 6
+    },
+    {
+      "problem": "160",
+      "atoms": 161,
+      "rules": 160,
+      "goal": 321,
+      "status": "proved",
+      "verified": true,
+      "certified": 160,
+      "segments": 7,
+      "cost": {
+        "reads": 87,
+        "route_actions": 323,
+        "descriptor_reads": 646,
+        "rounds": 94,
+        "backtracks": 0,
+        "rejections": 0,
+        "kernel_calls": 87,
+        "control_calls": 94
+      },
+      "seconds": 0.197,
+      "memory": {
+        "tokens": 960,
+        "leaves": 160,
+        "parents": 40,
+        "relations": 160,
+        "pending": 0,
+        "capacity": 8192,
+        "lemmas": 160,
+        "edges": 160,
+        "position": 959
+      },
+      "failures": [],
+      "segment_targets": [
+        253,
+        265,
+        277,
+        289,
+        301,
+        313,
+        321
+      ],
+      "segment_nodes": [
+        13,
+        13,
+        13,
+        13,
+        13,
+        13,
+        9
+      ],
+      "segment_hops": 6
+    },
+    {
+      "problem": "200",
+      "atoms": 201,
+      "rules": 200,
+      "goal": 401,
+      "status": "proved",
+      "verified": true,
+      "certified": 200,
+      "segments": 7,
+      "cost": {
+        "reads": 87,
+        "route_actions": 323,
+        "descriptor_reads": 646,
+        "rounds": 94,
+        "backtracks": 0,
+        "rejections": 0,
+        "kernel_calls": 87,
+        "control_calls": 94
+      },
+      "seconds": 0.188,
+      "memory": {
+        "tokens": 1200,
+        "leaves": 200,
+        "parents": 50,
+        "relations": 200,
+        "pending": 0,
+        "capacity": 8192,
+        "lemmas": 200,
+        "edges": 200,
+        "position": 1199
+      },
+      "failures": [],
+      "segment_targets": [
+        333,
+        345,
+        357,
+        369,
+        381,
+        393,
+        401
+      ],
+      "segment_nodes": [
+        13,
+        13,
+        13,
+        13,
+        13,
+        13,
+        9
+      ],
+      "segment_hops": 6
+    }
+  ]
+}

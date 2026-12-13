@@ -1,0 +1,93 @@
+{
+  "seed": 0,
+  "steps": 6000,
+  "pairs": 123,
+  "params": 41001,
+  "capacity": 8192,
+  "results": {
+    "4": {
+      "variable": {
+        "reach": 0.8,
+        "mean_hops": 3.55
+      },
+      "ledger": {
+        "reach": 0.85,
+        "mean_hops": 4.4,
+        "memory": {
+          "tokens": 23.55,
+          "leaves": 3.92,
+          "parents": 0.7,
+          "relations": 3.92,
+          "pending": 0.0,
+          "capacity": 8192.0,
+          "lemmas": 3.92,
+          "edges": 3.92,
+          "position": 22.55
+        }
+      }
+    },
+    "8": {
+      "variable": {
+        "reach": 0.65,
+        "mean_hops": 5.97
+      },
+      "ledger": {
+        "reach": 0.7,
+        "mean_hops": 7.17,
+        "memory": {
+          "tokens": 34.65,
+          "leaves": 5.78,
+          "parents": 1.1,
+          "relations": 5.78,
+          "pending": 0.0,
+          "capacity": 8192.0,
+          "lemmas": 5.78,
+          "edges": 5.78,
+          "position": 33.65
+        }
+      }
+    },
+    "16": {
+      "variable": {
+        "reach": 0.725,
+        "mean_hops": 12.65
+      },
+      "ledger": {
+        "reach": 0.625,
+        "mean_hops": 12.12,
+        "memory": {
+          "tokens": 43.95,
+          "leaves": 7.33,
+          "parents": 1.45,
+          "relations": 7.33,
+          "pending": 0.0,
+          "capacity": 8192.0,
+          "lemmas": 7.33,
+          "edges": 7.33,
+          "position": 42.95
+        }
+      }
+    },
+    "32": {
+      "variable": {
+        "reach": 0.8,
+        "mean_hops": 27.1
+      },
+      "ledger": {
+        "reach": 0.6,
+        "mean_hops": 22.62,
+        "memory": {
+          "tokens": 59.1,
+          "leaves": 9.85,
+          "parents": 2.08,
+          "relations": 9.85,
+          "pending": 0.0,
+          "capacity": 8192.0,
+          "lemmas": 9.85,
+          "edges": 9.85,
+          "position": 58.1
+        }
+      }
+    }
+  }
+}

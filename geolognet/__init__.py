@@ -40,9 +40,14 @@ from .transformer_router import TransformerRouter
 from .proof_cooperation import (ProofConfig, ProofFact, ProofResult, SparseProofReasoner,
                                 GLNProofKernel, AddressOnlyTransformer)
 from .iterative_propagation import IterativeProofConfig, IterativeProofReasoner
+from .mixed_logic import (AND_RULE, ATOM, CONSEQUENT_ROLE, OR_RULE, Knowledge, LogicNode,
+    MixedAddressTransformer, MixedGLNKernel, MixedLogicConfig, MixedProofAdapter,
+    MixedProofReasoner, MixedProofResult, MixedProofTrace, router_role_labels)
 from .propagation_framework import (ControlDecision, PropagationAction, PropagationAdapter,
     PropagationBudget, PropagationProposal, PropagationSession, PropagationTrace,
     PropagationWorkspace, RecurrentPropagationFramework)
+from .mixed_memory import (DeepMixedProver, DeepProof, Lemma, LemmaLedger, MixedMemoryConfig,
+    SegmentReport, chain_problem, verify_certificate)
 
 __all__ = [
     "SparseGraphConfig",
@@ -64,6 +69,28 @@ __all__ = [
     "AddressOnlyTransformer",
     "IterativeProofConfig",
     "IterativeProofReasoner",
+    "MixedLogicConfig",
+    "LogicNode",
+    "Knowledge",
+    "MixedGLNKernel",
+    "MixedAddressTransformer",
+    "MixedProofAdapter",
+    "MixedProofReasoner",
+    "MixedProofResult",
+    "MixedProofTrace",
+    "router_role_labels",
+    "MixedMemoryConfig",
+    "Lemma",
+    "SegmentReport",
+    "DeepProof",
+    "LemmaLedger",
+    "DeepMixedProver",
+    "verify_certificate",
+    "chain_problem",
+    "ATOM",
+    "AND_RULE",
+    "OR_RULE",
+    "CONSEQUENT_ROLE",
     "RecurrentPropagationFramework",
     "PropagationAction",
     "PropagationAdapter",

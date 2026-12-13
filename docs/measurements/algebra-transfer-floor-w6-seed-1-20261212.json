@@ -1,0 +1,26 @@
+{
+  "seed": 1,
+  "rows": [
+    {
+      "steps": 4,
+      "strict": 1.0,
+      "structural": 1.0,
+      "reads": 9.0,
+      "segments": 1.0
+    },
+    {
+      "steps": 12,
+      "strict": 1.0,
+      "structural": 1.0,
+      "reads": 26.0,
+      "segments": 2.0
+    },
+    {
+      "steps": 40,
+      "strict": 1.0,
+      "structural": 1.0,
+      "reads": 85.0,
+      "segments": 5.0
+    }
+  ]
+}

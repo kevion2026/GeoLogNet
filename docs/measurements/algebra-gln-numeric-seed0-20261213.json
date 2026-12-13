@@ -1,0 +1,64 @@
+{
+  "seed": 0,
+  "config": {
+    "symbols": 34,
+    "value_channels": 32,
+    "gln_width": 48,
+    "message_rounds": 3,
+    "symbol_identity": 0,
+    "consequent_input": false,
+    "commit_predicted": true
+  },
+  "params": 41001,
+  "steps": 6000,
+  "lr": 0.003,
+  "final_loss": 2.624104581627762e-06,
+  "untrained": {
+    "train": {
+      "pairs": 123,
+      "conclusion": 0.016,
+      "legality": 0.0
+    },
+    "exponent": {
+      "pairs": 41,
+      "conclusion": 0.024,
+      "legality": 0.0
+    },
+    "op": {
+      "pairs": 8,
+      "conclusion": 0.0,
+      "legality": 0.0
+    }
+  },
+  "folds": {
+    "train": {
+      "pairs": 123,
+      "conclusion": 1.0,
+      "legality": 1.0
+    },
+    "exponent": {
+      "pairs": 41,
+      "conclusion": 0.878,
+      "legality": 1.0
+    },
+    "op": {
+      "pairs": 8,
+      "conclusion": 0.25,
+      "legality": 1.0
+    }
+  },
+  "chains": {
+    "4": {
+      "chain": 0.917,
+      "mean_first_mistake": 0.8
+    },
+    "8": {
+      "chain": 0.817,
+      "mean_first_mistake": 2.36
+    },
+    "16": {
+      "chain": 0.767,
+      "mean_first_mistake": 3.07
+    }
+  }
+}

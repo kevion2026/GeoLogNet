@@ -1,0 +1,118 @@
+{
+  "exponents": 16,
+  "gln_width": 48,
+  "message_rounds": 3,
+  "route_fanout": 4,
+  "lr": 0.003,
+  "held_exponents": 3,
+  "chain_length": 8,
+  "trials": 20,
+  "cells": [
+    {
+      "seed": 0,
+      "steps": 6000,
+      "route_rounds": 0,
+      "params": 40617,
+      "trained_pairs": 88,
+      "train_acc": 1.0,
+      "exponent_acc": 0.824,
+      "op_acc": 0.167,
+      "train_legal": 1.0,
+      "exponent_legal": 1.0,
+      "op_legal": 1.0,
+      "held_n": 34,
+      "chain": 0.6
+    },
+    {
+      "seed": 1,
+      "steps": 6000,
+      "route_rounds": 0,
+      "params": 40617,
+      "trained_pairs": 88,
+      "train_acc": 1.0,
+      "exponent_acc": 0.882,
+      "op_acc": 0.5,
+      "train_legal": 1.0,
+      "exponent_legal": 0.971,
+      "op_legal": 1.0,
+      "held_n": 34,
+      "chain": 0.5
+    },
+    {
+      "seed": 2,
+      "steps": 6000,
+      "route_rounds": 0,
+      "params": 40617,
+      "trained_pairs": 88,
+      "train_acc": 1.0,
+      "exponent_acc": 0.912,
+      "op_acc": 0.5,
+      "train_legal": 1.0,
+      "exponent_legal": 1.0,
+      "op_legal": 1.0,
+      "held_n": 34,
+      "chain": 0.6
+    },
+    {
+      "seed": 0,
+      "steps": 6000,
+      "route_rounds": 3,
+      "params": 65594,
+      "trained_pairs": 88,
+      "train_acc": 1.0,
+      "exponent_acc": 0.912,
+      "op_acc": 0.333,
+      "train_legal": 1.0,
+      "exponent_legal": 1.0,
+      "op_legal": 1.0,
+      "held_n": 34,
+      "chain": 0.8
+    },
+    {
+      "seed": 1,
+      "steps": 6000,
+      "route_rounds": 3,
+      "params": 65594,
+      "trained_pairs": 88,
+      "train_acc": 1.0,
+      "exponent_acc": 0.882,
+      "op_acc": 0.5,
+      "train_legal": 1.0,
+      "exponent_legal": 1.0,
+      "op_legal": 1.0,
+      "held_n": 34,
+      "chain": 0.75
+    },
+    {
+      "seed": 2,
+      "steps": 6000,
+      "route_rounds": 3,
+      "params": 65594,
+      "trained_pairs": 88,
+      "train_acc": 1.0,
+      "exponent_acc": 0.882,
+      "op_acc": 0.167,
+      "train_legal": 1.0,
+      "exponent_legal": 0.971,
+      "op_legal": 1.0,
+      "held_n": 34,
+      "chain": 0.6
+    }
+  ],
+  "summary": {
+    "6000-0": {
+      "mean": 0.873,
+      "low": 0.824,
+      "high": 0.912,
+      "chain_mean": 0.567,
+      "params": 40617
+    },
+    "6000-3": {
+      "mean": 0.892,
+      "low": 0.882,
+      "high": 0.912,
+      "chain_mean": 0.717,
+      "params": 65594
+    }
+  }
+}

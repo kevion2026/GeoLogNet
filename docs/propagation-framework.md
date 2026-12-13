@@ -1,6 +1,6 @@
 # 多轮稀疏传播基础框架
 
-`RecurrentPropagationFramework` 提供任务无关的多轮执行机制，代码位于 `geolognet/propagation_framework.py`。当前形式化推理适配器位于 `geolognet/iterative_propagation.py`，完整推理、逐轮执行和暂停续跑共用这一框架。
+`RecurrentPropagationFramework` 提供任务无关的多轮执行机制，代码位于 `geolognet/propagation_framework.py`。当前形式化推理适配器位于 `geolognet/iterative_propagation.py`，合取/析取适配器位于 `geolognet/mixed_logic.py`，完整推理、逐轮执行和暂停续跑共用这一框架。
 
 核心分工：**GLN 计算状态与控制操作，Transformer 只找整数地址，执行器管理状态和资源。** 多次传播共享同一组神经参数，不按推理深度堆叠独立模型。框架本身不依赖 PyTorch，也不认识字母、等式、token 或真假答案。
 
@@ -90,9 +90,9 @@ assert result == same_result
 | `commit(session, address, state)` | 追加带因果来源的新节点，返回整数 ID |
 | `state_key(state)` | 为完整语义状态提供可哈希 ID，用于重复工作检测 |
 
-未来增加 AND、绑定、作用域或多前提证明时，应扩展状态、提议、来源和 `state_key`，并训练相应 GLN 操作，复用底层执行循环。不能沿用二元关系的简单状态键后误合并不同上下文，新增领域能力需要独立的训练与验证。
+增加 AND、绑定、作用域或多前提证明时，应扩展状态、提议、来源和 `state_key`，并训练相应 GLN 操作，复用底层执行循环。不能沿用二元关系的简单状态键后误合并不同上下文，新增领域能力需要独立的训练与验证。`geolognet/mixed_logic.py` 按这条约定接入：状态改为单调知识集、来源改为多父节点、`state_key` 含完整知识与目标，执行循环和预算记账未改动，详见[混合逻辑路由](mixed-logic-20261212.md)。
 
-当前的 `ProofPropagationAdapter` 是首个实际适配器；`IterativeProofConfig` 是其领域/模型配置，基础循环使用独立的 `PropagationBudget`。旧 `SparseProofReasoner` 单工作区模型与 token 因果 LM 继续保留为兼容/对照，旧检查点不被静默改写。
+当前的 `ProofPropagationAdapter` 是首个实际适配器；`MixedProofAdapter` 是第二个，两者共用同一个 `RecurrentPropagationFramework`。`IterativeProofConfig` 与 `MixedLogicConfig` 是各自的领域/模型配置，基础循环使用独立的 `PropagationBudget`。旧 `SparseProofReasoner` 单工作区模型与 token 因果 LM 继续保留为兼容/对照，旧检查点不被静默改写。
 
 ## 验证和已知范围
 

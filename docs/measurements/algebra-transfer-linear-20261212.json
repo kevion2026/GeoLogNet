@@ -1,0 +1,4172 @@
+{
+  "config": {
+    "segment_hops": 8,
+    "max_depth": 0,
+    "capacity": 8192,
+    "segment_letters": 26
+  },
+  "distractors": 2,
+  "seed": 20261212,
+  "rows": [
+    {
+      "model": "mixed-logic-depth-control-20261212",
+      "params": {
+        "gln": 18121,
+        "router": 707
+      },
+      "steps": 2,
+      "problems": 10,
+      "strict": 1.0,
+      "structural": 1.0,
+      "reads": 5.0,
+      "segments": 1.0,
+      "cells": [
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.019,
+          "failures": [],
+          "path": [
+            "3x+6=0",
+            "3x=-6",
+            "x=-2"
+          ],
+          "text": "E0;sub6;E0&sub6>E1;div3;E1&div3>E2;?E2:",
+          "ops": [
+            "sub6",
+            "div3"
+          ],
+          "final": "x=-2"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.014,
+          "failures": [],
+          "path": [
+            "2x+2=6",
+            "2x=4",
+            "x=2"
+          ],
+          "text": "E0;sub2;E0&sub2>E1;div2;E1&div2>E2;?E2:",
+          "ops": [
+            "sub2",
+            "div2"
+          ],
+          "final": "x=2"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.011,
+          "failures": [],
+          "path": [
+            "3x+12=27",
+            "3x=15",
+            "x=5"
+          ],
+          "text": "E0;sub12;E0&sub12>E1;div3;E1&div3>E2;?E2:",
+          "ops": [
+            "sub12",
+            "div3"
+          ],
+          "final": "x=5"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.011,
+          "failures": [],
+          "path": [
+            "2x-3=7",
+            "2x=10",
+            "x=5"
+          ],
+          "text": "E0;subn3;E0&subn3>E1;div2;E1&div2>E2;?E2:",
+          "ops": [
+            "subn3",
+            "div2"
+          ],
+          "final": "x=5"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.011,
+          "failures": [],
+          "path": [
+            "2x+2=8",
+            "2x=6",
+            "x=3"
+          ],
+          "text": "E0;sub2;E0&sub2>E1;div2;E1&div2>E2;?E2:",
+          "ops": [
+            "sub2",
+            "div2"
+          ],
+          "final": "x=3"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.009,
+          "failures": [],
+          "path": [
+            "3x-6=0",
+            "3x=6",
+            "x=2"
+          ],
+          "text": "E0;subn6;E0&subn6>E1;div3;E1&div3>E2;?E2:",
+          "ops": [
+            "subn6",
+            "div3"
+          ],
+          "final": "x=2"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.01,
+          "failures": [],
+          "path": [
+            "3x-4=-25",
+            "3x=-21",
+            "x=-7"
+          ],
+          "text": "E0;subn4;E0&subn4>E1;div3;E1&div3>E2;?E2:",
+          "ops": [
+            "subn4",
+            "div3"
+          ],
+          "final": "x=-7"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.012,
+          "failures": [],
+          "path": [
+            "3x-2=4",
+            "3x=6",
+            "x=2"
+          ],
+          "text": "E0;subn2;E0&subn2>E1;div3;E1&div3>E2;?E2:",
+          "ops": [
+            "subn2",
+            "div3"
+          ],
+          "final": "x=2"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.011,
+          "failures": [],
+          "path": [
+            "3x-3=-24",
+            "3x=-21",
+            "x=-7"
+          ],
+          "text": "E0;subn3;E0&subn3>E1;div3;E1&div3>E2;?E2:",
+          "ops": [
+            "subn3",
+            "div3"
+          ],
+          "final": "x=-7"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.009,
+          "failures": [],
+          "path": [
+            "2x+8=14",
+            "2x=6",
+            "x=3"
+          ],
+          "text": "E0;sub8;E0&sub8>E1;div2;E1&div2>E2;?E2:",
+          "ops": [
+            "sub8",
+            "div2"
+          ],
+          "final": "x=3"
+        }
+      ]
+    },
+    {
+      "model": "mixed-logic-depth-control-20261212",
+      "params": {
+        "gln": 18121,
+        "router": 707
+      },
+      "steps": 4,
+      "problems": 10,
+      "strict": 1.0,
+      "structural": 1.0,
+      "reads": 5.0,
+      "segments": 1.0,
+      "cells": [
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.011,
+          "failures": [],
+          "path": [
+            "3x-3=-24",
+            "3x=-21",
+            "x=-7"
+          ],
+          "text": "E0;subn3;E0&subn3>E1;div3;E1&div3>E2;?E2:",
+          "ops": [
+            "subn3",
+            "div3"
+          ],
+          "final": "x=-7"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.01,
+          "failures": [],
+          "path": [
+            "2x-2=2",
+            "2x=4",
+            "x=2"
+          ],
+          "text": "E0;subn2;E0&subn2>E1;div2;E1&div2>E2;?E2:",
+          "ops": [
+            "subn2",
+            "div2"
+          ],
+          "final": "x=2"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.011,
+          "failures": [],
+          "path": [
+            "3x-5=28",
+            "3x=33",
+            "x=11"
+          ],
+          "text": "E0;subn5;E0&subn5>E1;div3;E1&div3>E2;?E2:",
+          "ops": [
+            "subn5",
+            "div3"
+          ],
+          "final": "x=11"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.01,
+          "failures": [],
+          "path": [
+            "3x-27=-48",
+            "3x=-21",
+            "x=-7"
+          ],
+          "text": "E0;subn27;E0&subn27>E1;div3;E1&div3>E2;?E2:",
+          "ops": [
+            "subn27",
+            "div3"
+          ],
+          "final": "x=-7"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.01,
+          "failures": [],
+          "path": [
+            "2x+9=5",
+            "2x=-4",
+            "x=-2"
+          ],
+          "text": "E0;sub9;E0&sub9>E1;div2;E1&div2>E2;?E2:",
+          "ops": [
+            "sub9",
+            "div2"
+          ],
+          "final": "x=-2"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.011,
+          "failures": [],
+          "path": [
+            "12x-36=24",
+            "12x=60",
+            "x=5"
+          ],
+          "text": "E0;subn36;E0&subn36>E1;div12;E1&div12>E2;?E2:",
+          "ops": [
+            "subn36",
+            "div12"
+          ],
+          "final": "x=5"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.011,
+          "failures": [],
+          "path": [
+            "6x-6=24",
+            "6x=30",
+            "x=5"
+          ],
+          "text": "E0;subn6;E0&subn6>E1;div6;E1&div6>E2;?E2:",
+          "ops": [
+            "subn6",
+            "div6"
+          ],
+          "final": "x=5"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.011,
+          "failures": [],
+          "path": [
+            "3x-1=-10",
+            "3x=-9",
+            "x=-3"
+          ],
+          "text": "E0;subn1;E0&subn1>E1;div3;E1&div3>E2;?E2:",
+          "ops": [
+            "subn1",
+            "div3"
+          ],
+          "final": "x=-3"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.011,
+          "failures": [],
+          "path": [
+            "6x+10=-32",
+            "6x=-42",
+            "x=-7"
+          ],
+          "text": "E0;sub10;E0&sub10>E1;div6;E1&div6>E2;?E2:",
+          "ops": [
+            "sub10",
+            "div6"
+          ],
+          "final": "x=-7"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.009,
+          "failures": [],
+          "path": [
+            "6x-24=-66",
+            "6x=-42",
+            "x=-7"
+          ],
+          "text": "E0;subn24;E0&subn24>E1;div6;E1&div6>E2;?E2:",
+          "ops": [
+            "subn24",
+            "div6"
+          ],
+          "final": "x=-7"
+        }
+      ]
+    },
+    {
+      "model": "mixed-logic-depth-control-20261212",
+      "params": {
+        "gln": 18121,
+        "router": 707
+      },
+      "steps": 6,
+      "problems": 10,
+      "strict": 1.0,
+      "structural": 1.0,
+      "reads": 5.0,
+      "segments": 1.0,
+      "cells": [
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.01,
+          "failures": [],
+          "path": [
+            "9x-30=-3",
+            "9x=27",
+            "x=3"
+          ],
+          "text": "E0;subn30;E0&subn30>E1;div9;E1&div9>E2;?E2:",
+          "ops": [
+            "subn30",
+            "div9"
+          ],
+          "final": "x=3"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.01,
+          "failures": [],
+          "path": [
+            "36x+32=428",
+            "36x=396",
+            "x=11"
+          ],
+          "text": "E0;sub32;E0&sub32>E1;div36;E1&div36>E2;?E2:",
+          "ops": [
+            "sub32",
+            "div36"
+          ],
+          "final": "x=11"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.01,
+          "failures": [],
+          "path": [
+            "6x+18=-24",
+            "6x=-42",
+            "x=-7"
+          ],
+          "text": "E0;sub18;E0&sub18>E1;div6;E1&div6>E2;?E2:",
+          "ops": [
+            "sub18",
+            "div6"
+          ],
+          "final": "x=-7"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.01,
+          "failures": [],
+          "path": [
+            "2x+18=40",
+            "2x=22",
+            "x=11"
+          ],
+          "text": "E0;sub18;E0&sub18>E1;div2;E1&div2>E2;?E2:",
+          "ops": [
+            "sub18",
+            "div2"
+          ],
+          "final": "x=11"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.009,
+          "failures": [],
+          "path": [
+            "4x-11=-19",
+            "4x=-8",
+            "x=-2"
+          ],
+          "text": "E0;subn11;E0&subn11>E1;div4;E1&div4>E2;?E2:",
+          "ops": [
+            "subn11",
+            "div4"
+          ],
+          "final": "x=-2"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.008,
+          "failures": [],
+          "path": [
+            "3x-9=-30",
+            "3x=-21",
+            "x=-7"
+          ],
+          "text": "E0;subn9;E0&subn9>E1;div3;E1&div3>E2;?E2:",
+          "ops": [
+            "subn9",
+            "div3"
+          ],
+          "final": "x=-7"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.01,
+          "failures": [],
+          "path": [
+            "3x-2=-11",
+            "3x=-9",
+            "x=-3"
+          ],
+          "text": "E0;subn2;E0&subn2>E1;div3;E1&div3>E2;?E2:",
+          "ops": [
+            "subn2",
+            "div3"
+          ],
+          "final": "x=-3"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.008,
+          "failures": [],
+          "path": [
+            "2x+2=-2",
+            "2x=-4",
+            "x=-2"
+          ],
+          "text": "E0;sub2;E0&sub2>E1;div2;E1&div2>E2;?E2:",
+          "ops": [
+            "sub2",
+            "div2"
+          ],
+          "final": "x=-2"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.009,
+          "failures": [],
+          "path": [
+            "3x+11=17",
+            "3x=6",
+            "x=2"
+          ],
+          "text": "E0;sub11;E0&sub11>E1;div3;E1&div3>E2;?E2:",
+          "ops": [
+            "sub11",
+            "div3"
+          ],
+          "final": "x=2"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.01,
+          "failures": [],
+          "path": [
+            "2x+1=5",
+            "2x=4",
+            "x=2"
+          ],
+          "text": "E0;sub1;E0&sub1>E1;div2;E1&div2>E2;?E2:",
+          "ops": [
+            "sub1",
+            "div2"
+          ],
+          "final": "x=2"
+        }
+      ]
+    },
+    {
+      "model": "mixed-logic-depth-control-20261212",
+      "params": {
+        "gln": 18121,
+        "router": 707
+      },
+      "steps": 12,
+      "problems": 10,
+      "strict": 1.0,
+      "structural": 1.0,
+      "reads": 5.0,
+      "segments": 1.0,
+      "cells": [
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.01,
+          "failures": [],
+          "path": [
+            "18x-157=-211",
+            "18x=-54",
+            "x=-3"
+          ],
+          "text": "E0;subn157;E0&subn157>E1;div18;E1&div18>E2;?E2:",
+          "ops": [
+            "subn157",
+            "div18"
+          ],
+          "final": "x=-3"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.009,
+          "failures": [],
+          "path": [
+            "8x-5=-29",
+            "8x=-24",
+            "x=-3"
+          ],
+          "text": "E0;subn5;E0&subn5>E1;div8;E1&div8>E2;?E2:",
+          "ops": [
+            "subn5",
+            "div8"
+          ],
+          "final": "x=-3"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.009,
+          "failures": [],
+          "path": [
+            "6x-47=-65",
+            "6x=-18",
+            "x=-3"
+          ],
+          "text": "E0;subn47;E0&subn47>E1;div6;E1&div6>E2;?E2:",
+          "ops": [
+            "subn47",
+            "div6"
+          ],
+          "final": "x=-3"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.01,
+          "failures": [],
+          "path": [
+            "6x-57=-21",
+            "6x=36",
+            "x=6"
+          ],
+          "text": "E0;subn57;E0&subn57>E1;div6;E1&div6>E2;?E2:",
+          "ops": [
+            "subn57",
+            "div6"
+          ],
+          "final": "x=6"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.01,
+          "failures": [],
+          "path": [
+            "27x+159=78",
+            "27x=-81",
+            "x=-3"
+          ],
+          "text": "E0;sub159;E0&sub159>E1;div27;E1&div27>E2;?E2:",
+          "ops": [
+            "sub159",
+            "div27"
+          ],
+          "final": "x=-3"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.009,
+          "failures": [],
+          "path": [
+            "8x-4=44",
+            "8x=48",
+            "x=6"
+          ],
+          "text": "E0;subn4;E0&subn4>E1;div8;E1&div8>E2;?E2:",
+          "ops": [
+            "subn4",
+            "div8"
+          ],
+          "final": "x=6"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.01,
+          "failures": [],
+          "path": [
+            "2x-29=-35",
+            "2x=-6",
+            "x=-3"
+          ],
+          "text": "E0;subn29;E0&subn29>E1;div2;E1&div2>E2;?E2:",
+          "ops": [
+            "subn29",
+            "div2"
+          ],
+          "final": "x=-3"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.01,
+          "failures": [],
+          "path": [
+            "3x+5=38",
+            "3x=33",
+            "x=11"
+          ],
+          "text": "E0;sub5;E0&sub5>E1;div3;E1&div3>E2;?E2:",
+          "ops": [
+            "sub5",
+            "div3"
+          ],
+          "final": "x=11"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.01,
+          "failures": [],
+          "path": [
+            "486x+889=6235",
+            "486x=5346",
+            "x=11"
+          ],
+          "text": "E0;sub889;E0&sub889>E1;div486;E1&div486>E2;?E2:",
+          "ops": [
+            "sub889",
+            "div486"
+          ],
+          "final": "x=11"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.01,
+          "failures": [],
+          "path": [
+            "9x-3=51",
+            "9x=54",
+            "x=6"
+          ],
+          "text": "E0;subn3;E0&subn3>E1;div9;E1&div9>E2;?E2:",
+          "ops": [
+            "subn3",
+            "div9"
+          ],
+          "final": "x=6"
+        }
+      ]
+    },
+    {
+      "model": "mixed-logic-tiny-1691-20261212",
+      "params": {
+        "gln": 1465,
+        "router": 227
+      },
+      "steps": 2,
+      "problems": 10,
+      "strict": 1.0,
+      "structural": 1.0,
+      "reads": 5.0,
+      "segments": 1.0,
+      "cells": [
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.012,
+          "failures": [],
+          "path": [
+            "2x-6=0",
+            "2x=6",
+            "x=3"
+          ],
+          "text": "E0;subn6;E0&subn6>E1;div2;E1&div2>E2;?E2:",
+          "ops": [
+            "subn6",
+            "div2"
+          ],
+          "final": "x=3"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.01,
+          "failures": [],
+          "path": [
+            "2x+8=14",
+            "2x=6",
+            "x=3"
+          ],
+          "text": "E0;sub8;E0&sub8>E1;div2;E1&div2>E2;?E2:",
+          "ops": [
+            "sub8",
+            "div2"
+          ],
+          "final": "x=3"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.008,
+          "failures": [],
+          "path": [
+            "3x-3=-9",
+            "3x=-6",
+            "x=-2"
+          ],
+          "text": "E0;subn3;E0&subn3>E1;div3;E1&div3>E2;?E2:",
+          "ops": [
+            "subn3",
+            "div3"
+          ],
+          "final": "x=-2"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.008,
+          "failures": [],
+          "path": [
+            "3x-2=13",
+            "3x=15",
+            "x=5"
+          ],
+          "text": "E0;subn2;E0&subn2>E1;div3;E1&div3>E2;?E2:",
+          "ops": [
+            "subn2",
+            "div3"
+          ],
+          "final": "x=5"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.008,
+          "failures": [],
+          "path": [
+            "2x+4=0",
+            "2x=-4",
+            "x=-2"
+          ],
+          "text": "E0;sub4;E0&sub4>E1;div2;E1&div2>E2;?E2:",
+          "ops": [
+            "sub4",
+            "div2"
+          ],
+          "final": "x=-2"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.009,
+          "failures": [],
+          "path": [
+            "3x-2=13",
+            "3x=15",
+            "x=5"
+          ],
+          "text": "E0;subn2;E0&subn2>E1;div3;E1&div3>E2;?E2:",
+          "ops": [
+            "subn2",
+            "div3"
+          ],
+          "final": "x=5"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.008,
+          "failures": [],
+          "path": [
+            "2x-4=-8",
+            "2x=-4",
+            "x=-2"
+          ],
+          "text": "E0;subn4;E0&subn4>E1;div2;E1&div2>E2;?E2:",
+          "ops": [
+            "subn4",
+            "div2"
+          ],
+          "final": "x=-2"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.009,
+          "failures": [],
+          "path": [
+            "3x+6=12",
+            "3x=6",
+            "x=2"
+          ],
+          "text": "E0;sub6;E0&sub6>E1;div3;E1&div3>E2;?E2:",
+          "ops": [
+            "sub6",
+            "div3"
+          ],
+          "final": "x=2"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.008,
+          "failures": [],
+          "path": [
+            "3x+4=-5",
+            "3x=-9",
+            "x=-3"
+          ],
+          "text": "E0;sub4;E0&sub4>E1;div3;E1&div3>E2;?E2:",
+          "ops": [
+            "sub4",
+            "div3"
+          ],
+          "final": "x=-3"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.01,
+          "failures": [],
+          "path": [
+            "3x+12=-9",
+            "3x=-21",
+            "x=-7"
+          ],
+          "text": "E0;sub12;E0&sub12>E1;div3;E1&div3>E2;?E2:",
+          "ops": [
+            "sub12",
+            "div3"
+          ],
+          "final": "x=-7"
+        }
+      ]
+    },
+    {
+      "model": "mixed-logic-tiny-1691-20261212",
+      "params": {
+        "gln": 1465,
+        "router": 227
+      },
+      "steps": 4,
+      "problems": 10,
+      "strict": 1.0,
+      "structural": 1.0,
+      "reads": 5.0,
+      "segments": 1.0,
+      "cells": [
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.01,
+          "failures": [],
+          "path": [
+            "9x+18=-45",
+            "9x=-63",
+            "x=-7"
+          ],
+          "text": "E0;sub18;E0&sub18>E1;div9;E1&div9>E2;?E2:",
+          "ops": [
+            "sub18",
+            "div9"
+          ],
+          "final": "x=-7"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.008,
+          "failures": [],
+          "path": [
+            "3x-3=6",
+            "3x=9",
+            "x=3"
+          ],
+          "text": "E0;subn3;E0&subn3>E1;div3;E1&div3>E2;?E2:",
+          "ops": [
+            "subn3",
+            "div3"
+          ],
+          "final": "x=3"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.008,
+          "failures": [],
+          "path": [
+            "2x-3=-17",
+            "2x=-14",
+            "x=-7"
+          ],
+          "text": "E0;subn3;E0&subn3>E1;div2;E1&div2>E2;?E2:",
+          "ops": [
+            "subn3",
+            "div2"
+          ],
+          "final": "x=-7"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.01,
+          "failures": [],
+          "path": [
+            "3x-21=-30",
+            "3x=-9",
+            "x=-3"
+          ],
+          "text": "E0;subn21;E0&subn21>E1;div3;E1&div3>E2;?E2:",
+          "ops": [
+            "subn21",
+            "div3"
+          ],
+          "final": "x=-3"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.009,
+          "failures": [],
+          "path": [
+            "3x-18=-12",
+            "3x=6",
+            "x=2"
+          ],
+          "text": "E0;subn18;E0&subn18>E1;div3;E1&div3>E2;?E2:",
+          "ops": [
+            "subn18",
+            "div3"
+          ],
+          "final": "x=2"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.008,
+          "failures": [],
+          "path": [
+            "3x-9=-3",
+            "3x=6",
+            "x=2"
+          ],
+          "text": "E0;subn9;E0&subn9>E1;div3;E1&div3>E2;?E2:",
+          "ops": [
+            "subn9",
+            "div3"
+          ],
+          "final": "x=2"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.009,
+          "failures": [],
+          "path": [
+            "2x-8=-12",
+            "2x=-4",
+            "x=-2"
+          ],
+          "text": "E0;subn8;E0&subn8>E1;div2;E1&div2>E2;?E2:",
+          "ops": [
+            "subn8",
+            "div2"
+          ],
+          "final": "x=-2"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.008,
+          "failures": [],
+          "path": [
+            "3x-4=5",
+            "3x=9",
+            "x=3"
+          ],
+          "text": "E0;subn4;E0&subn4>E1;div3;E1&div3>E2;?E2:",
+          "ops": [
+            "subn4",
+            "div3"
+          ],
+          "final": "x=3"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.008,
+          "failures": [],
+          "path": [
+            "3x-1=14",
+            "3x=15",
+            "x=5"
+          ],
+          "text": "E0;subn1;E0&subn1>E1;div3;E1&div3>E2;?E2:",
+          "ops": [
+            "subn1",
+            "div3"
+          ],
+          "final": "x=5"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.008,
+          "failures": [],
+          "path": [
+            "6x-1=65",
+            "6x=66",
+            "x=11"
+          ],
+          "text": "E0;subn1;E0&subn1>E1;div6;E1&div6>E2;?E2:",
+          "ops": [
+            "subn1",
+            "div6"
+          ],
+          "final": "x=11"
+        }
+      ]
+    },
+    {
+      "model": "mixed-logic-tiny-1691-20261212",
+      "params": {
+        "gln": 1465,
+        "router": 227
+      },
+      "steps": 6,
+      "problems": 10,
+      "strict": 1.0,
+      "structural": 1.0,
+      "reads": 5.0,
+      "segments": 1.0,
+      "cells": [
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.01,
+          "failures": [],
+          "path": [
+            "6x-21=-9",
+            "6x=12",
+            "x=2"
+          ],
+          "text": "E0;subn21;E0&subn21>E1;div6;E1&div6>E2;?E2:",
+          "ops": [
+            "subn21",
+            "div6"
+          ],
+          "final": "x=2"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.01,
+          "failures": [],
+          "path": [
+            "2x+11=21",
+            "2x=10",
+            "x=5"
+          ],
+          "text": "E0;sub11;E0&sub11>E1;div2;E1&div2>E2;?E2:",
+          "ops": [
+            "sub11",
+            "div2"
+          ],
+          "final": "x=5"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.009,
+          "failures": [],
+          "path": [
+            "9x-7=92",
+            "9x=99",
+            "x=11"
+          ],
+          "text": "E0;subn7;E0&subn7>E1;div9;E1&div9>E2;?E2:",
+          "ops": [
+            "subn7",
+            "div9"
+          ],
+          "final": "x=11"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.008,
+          "failures": [],
+          "path": [
+            "6x+17=5",
+            "6x=-12",
+            "x=-2"
+          ],
+          "text": "E0;sub17;E0&sub17>E1;div6;E1&div6>E2;?E2:",
+          "ops": [
+            "sub17",
+            "div6"
+          ],
+          "final": "x=-2"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.008,
+          "failures": [],
+          "path": [
+            "18x+18=-36",
+            "18x=-54",
+            "x=-3"
+          ],
+          "text": "E0;sub18;E0&sub18>E1;div18;E1&div18>E2;?E2:",
+          "ops": [
+            "sub18",
+            "div18"
+          ],
+          "final": "x=-3"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.009,
+          "failures": [],
+          "path": [
+            "4x-10=-22",
+            "4x=-12",
+            "x=-3"
+          ],
+          "text": "E0;subn10;E0&subn10>E1;div4;E1&div4>E2;?E2:",
+          "ops": [
+            "subn10",
+            "div4"
+          ],
+          "final": "x=-3"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.009,
+          "failures": [],
+          "path": [
+            "6x-18=18",
+            "6x=36",
+            "x=6"
+          ],
+          "text": "E0;subn18;E0&subn18>E1;div6;E1&div6>E2;?E2:",
+          "ops": [
+            "subn18",
+            "div6"
+          ],
+          "final": "x=6"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.008,
+          "failures": [],
+          "path": [
+            "4x-9=3",
+            "4x=12",
+            "x=3"
+          ],
+          "text": "E0;subn9;E0&subn9>E1;div4;E1&div4>E2;?E2:",
+          "ops": [
+            "subn9",
+            "div4"
+          ],
+          "final": "x=3"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.01,
+          "failures": [],
+          "path": [
+            "6x-1=17",
+            "6x=18",
+            "x=3"
+          ],
+          "text": "E0;subn1;E0&subn1>E1;div6;E1&div6>E2;?E2:",
+          "ops": [
+            "subn1",
+            "div6"
+          ],
+          "final": "x=3"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.008,
+          "failures": [],
+          "path": [
+            "2x+1=13",
+            "2x=12",
+            "x=6"
+          ],
+          "text": "E0;sub1;E0&sub1>E1;div2;E1&div2>E2;?E2:",
+          "ops": [
+            "sub1",
+            "div2"
+          ],
+          "final": "x=6"
+        }
+      ]
+    },
+    {
+      "model": "mixed-logic-tiny-1691-20261212",
+      "params": {
+        "gln": 1465,
+        "router": 227
+      },
+      "steps": 12,
+      "problems": 10,
+      "strict": 1.0,
+      "structural": 1.0,
+      "reads": 5.0,
+      "segments": 1.0,
+      "cells": [
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.009,
+          "failures": [],
+          "path": [
+            "36x+4=-248",
+            "36x=-252",
+            "x=-7"
+          ],
+          "text": "E0;sub4;E0&sub4>E1;div36;E1&div36>E2;?E2:",
+          "ops": [
+            "sub4",
+            "div36"
+          ],
+          "final": "x=-7"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.01,
+          "failures": [],
+          "path": [
+            "4x+38=58",
+            "4x=20",
+            "x=5"
+          ],
+          "text": "E0;sub38;E0&sub38>E1;div4;E1&div4>E2;?E2:",
+          "ops": [
+            "sub38",
+            "div4"
+          ],
+          "final": "x=5"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.01,
+          "failures": [],
+          "path": [
+            "8x-33=-89",
+            "8x=-56",
+            "x=-7"
+          ],
+          "text": "E0;subn33;E0&subn33>E1;div8;E1&div8>E2;?E2:",
+          "ops": [
+            "subn33",
+            "div8"
+          ],
+          "final": "x=-7"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.01,
+          "failures": [],
+          "path": [
+            "6x-60=-78",
+            "6x=-18",
+            "x=-3"
+          ],
+          "text": "E0;subn60;E0&subn60>E1;div6;E1&div6>E2;?E2:",
+          "ops": [
+            "subn60",
+            "div6"
+          ],
+          "final": "x=-3"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.008,
+          "failures": [],
+          "path": [
+            "72x-126=-270",
+            "72x=-144",
+            "x=-2"
+          ],
+          "text": "E0;subn126;E0&subn126>E1;div72;E1&div72>E2;?E2:",
+          "ops": [
+            "subn126",
+            "div72"
+          ],
+          "final": "x=-2"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.01,
+          "failures": [],
+          "path": [
+            "54x-380=214",
+            "54x=594",
+            "x=11"
+          ],
+          "text": "E0;subn380;E0&subn380>E1;div54;E1&div54>E2;?E2:",
+          "ops": [
+            "subn380",
+            "div54"
+          ],
+          "final": "x=11"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.01,
+          "failures": [],
+          "path": [
+            "36x+204=600",
+            "36x=396",
+            "x=11"
+          ],
+          "text": "E0;sub204;E0&sub204>E1;div36;E1&div36>E2;?E2:",
+          "ops": [
+            "sub204",
+            "div36"
+          ],
+          "final": "x=11"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.008,
+          "failures": [],
+          "path": [
+            "24x+64=-104",
+            "24x=-168",
+            "x=-7"
+          ],
+          "text": "E0;sub64;E0&sub64>E1;div24;E1&div24>E2;?E2:",
+          "ops": [
+            "sub64",
+            "div24"
+          ],
+          "final": "x=-7"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.009,
+          "failures": [],
+          "path": [
+            "2x-37=-27",
+            "2x=10",
+            "x=5"
+          ],
+          "text": "E0;subn37;E0&subn37>E1;div2;E1&div2>E2;?E2:",
+          "ops": [
+            "subn37",
+            "div2"
+          ],
+          "final": "x=5"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.008,
+          "failures": [],
+          "path": [
+            "18x-107=-53",
+            "18x=54",
+            "x=3"
+          ],
+          "text": "E0;subn107;E0&subn107>E1;div18;E1&div18>E2;?E2:",
+          "ops": [
+            "subn107",
+            "div18"
+          ],
+          "final": "x=3"
+        }
+      ]
+    },
+    {
+      "model": "mixed-logic-floor-w6-20261212",
+      "params": {
+        "gln": 909,
+        "router": 227
+      },
+      "steps": 2,
+      "problems": 10,
+      "strict": 1.0,
+      "structural": 1.0,
+      "reads": 5.0,
+      "segments": 1.0,
+      "cells": [
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.011,
+          "failures": [],
+          "path": [
+            "2x-8=-2",
+            "2x=6",
+            "x=3"
+          ],
+          "text": "E0;subn8;E0&subn8>E1;div2;E1&div2>E2;?E2:",
+          "ops": [
+            "subn8",
+            "div2"
+          ],
+          "final": "x=3"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.01,
+          "failures": [],
+          "path": [
+            "2x+4=14",
+            "2x=10",
+            "x=5"
+          ],
+          "text": "E0;sub4;E0&sub4>E1;div2;E1&div2>E2;?E2:",
+          "ops": [
+            "sub4",
+            "div2"
+          ],
+          "final": "x=5"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.009,
+          "failures": [],
+          "path": [
+            "3x+12=21",
+            "3x=9",
+            "x=3"
+          ],
+          "text": "E0;sub12;E0&sub12>E1;div3;E1&div3>E2;?E2:",
+          "ops": [
+            "sub12",
+            "div3"
+          ],
+          "final": "x=3"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.01,
+          "failures": [],
+          "path": [
+            "3x-3=-12",
+            "3x=-9",
+            "x=-3"
+          ],
+          "text": "E0;subn3;E0&subn3>E1;div3;E1&div3>E2;?E2:",
+          "ops": [
+            "subn3",
+            "div3"
+          ],
+          "final": "x=-3"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.008,
+          "failures": [],
+          "path": [
+            "3x-6=3",
+            "3x=9",
+            "x=3"
+          ],
+          "text": "E0;subn6;E0&subn6>E1;div3;E1&div3>E2;?E2:",
+          "ops": [
+            "subn6",
+            "div3"
+          ],
+          "final": "x=3"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.008,
+          "failures": [],
+          "path": [
+            "2x+2=6",
+            "2x=4",
+            "x=2"
+          ],
+          "text": "E0;sub2;E0&sub2>E1;div2;E1&div2>E2;?E2:",
+          "ops": [
+            "sub2",
+            "div2"
+          ],
+          "final": "x=2"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.008,
+          "failures": [],
+          "path": [
+            "2x-6=16",
+            "2x=22",
+            "x=11"
+          ],
+          "text": "E0;subn6;E0&subn6>E1;div2;E1&div2>E2;?E2:",
+          "ops": [
+            "subn6",
+            "div2"
+          ],
+          "final": "x=11"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.01,
+          "failures": [],
+          "path": [
+            "3x+3=12",
+            "3x=9",
+            "x=3"
+          ],
+          "text": "E0;sub3;E0&sub3>E1;div3;E1&div3>E2;?E2:",
+          "ops": [
+            "sub3",
+            "div3"
+          ],
+          "final": "x=3"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.009,
+          "failures": [],
+          "path": [
+            "2x-3=3",
+            "2x=6",
+            "x=3"
+          ],
+          "text": "E0;subn3;E0&subn3>E1;div2;E1&div2>E2;?E2:",
+          "ops": [
+            "subn3",
+            "div2"
+          ],
+          "final": "x=3"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.009,
+          "failures": [],
+          "path": [
+            "2x+2=-12",
+            "2x=-14",
+            "x=-7"
+          ],
+          "text": "E0;sub2;E0&sub2>E1;div2;E1&div2>E2;?E2:",
+          "ops": [
+            "sub2",
+            "div2"
+          ],
+          "final": "x=-7"
+        }
+      ]
+    },
+    {
+      "model": "mixed-logic-floor-w6-20261212",
+      "params": {
+        "gln": 909,
+        "router": 227
+      },
+      "steps": 4,
+      "problems": 10,
+      "strict": 1.0,
+      "structural": 1.0,
+      "reads": 5.0,
+      "segments": 1.0,
+      "cells": [
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.009,
+          "failures": [],
+          "path": [
+            "4x+14=-14",
+            "4x=-28",
+            "x=-7"
+          ],
+          "text": "E0;sub14;E0&sub14>E1;div4;E1&div4>E2;?E2:",
+          "ops": [
+            "sub14",
+            "div4"
+          ],
+          "final": "x=-7"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.011,
+          "failures": [],
+          "path": [
+            "2x-4=-10",
+            "2x=-6",
+            "x=-3"
+          ],
+          "text": "E0;subn4;E0&subn4>E1;div2;E1&div2>E2;?E2:",
+          "ops": [
+            "subn4",
+            "div2"
+          ],
+          "final": "x=-3"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.01,
+          "failures": [],
+          "path": [
+            "3x-1=14",
+            "3x=15",
+            "x=5"
+          ],
+          "text": "E0;subn1;E0&subn1>E1;div3;E1&div3>E2;?E2:",
+          "ops": [
+            "subn1",
+            "div3"
+          ],
+          "final": "x=5"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.01,
+          "failures": [],
+          "path": [
+            "6x+15=-3",
+            "6x=-18",
+            "x=-3"
+          ],
+          "text": "E0;sub15;E0&sub15>E1;div6;E1&div6>E2;?E2:",
+          "ops": [
+            "sub15",
+            "div6"
+          ],
+          "final": "x=-3"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.012,
+          "failures": [],
+          "path": [
+            "3x-18=-24",
+            "3x=-6",
+            "x=-2"
+          ],
+          "text": "E0;subn18;E0&subn18>E1;div3;E1&div3>E2;?E2:",
+          "ops": [
+            "subn18",
+            "div3"
+          ],
+          "final": "x=-2"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.01,
+          "failures": [],
+          "path": [
+            "3x-4=29",
+            "3x=33",
+            "x=11"
+          ],
+          "text": "E0;subn4;E0&subn4>E1;div3;E1&div3>E2;?E2:",
+          "ops": [
+            "subn4",
+            "div3"
+          ],
+          "final": "x=11"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.011,
+          "failures": [],
+          "path": [
+            "2x-2=-6",
+            "2x=-4",
+            "x=-2"
+          ],
+          "text": "E0;subn2;E0&subn2>E1;div2;E1&div2>E2;?E2:",
+          "ops": [
+            "subn2",
+            "div2"
+          ],
+          "final": "x=-2"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.011,
+          "failures": [],
+          "path": [
+            "6x-8=58",
+            "6x=66",
+            "x=11"
+          ],
+          "text": "E0;subn8;E0&subn8>E1;div6;E1&div6>E2;?E2:",
+          "ops": [
+            "subn8",
+            "div6"
+          ],
+          "final": "x=11"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.009,
+          "failures": [],
+          "path": [
+            "2x-12=-16",
+            "2x=-4",
+            "x=-2"
+          ],
+          "text": "E0;subn12;E0&subn12>E1;div2;E1&div2>E2;?E2:",
+          "ops": [
+            "subn12",
+            "div2"
+          ],
+          "final": "x=-2"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.008,
+          "failures": [],
+          "path": [
+            "3x-10=5",
+            "3x=15",
+            "x=5"
+          ],
+          "text": "E0;subn10;E0&subn10>E1;div3;E1&div3>E2;?E2:",
+          "ops": [
+            "subn10",
+            "div3"
+          ],
+          "final": "x=5"
+        }
+      ]
+    },
+    {
+      "model": "mixed-logic-floor-w6-20261212",
+      "params": {
+        "gln": 909,
+        "router": 227
+      },
+      "steps": 6,
+      "problems": 10,
+      "strict": 1.0,
+      "structural": 1.0,
+      "reads": 5.0,
+      "segments": 1.0,
+      "cells": [
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.009,
+          "failures": [],
+          "path": [
+            "9x-33=12",
+            "9x=45",
+            "x=5"
+          ],
+          "text": "E0;subn33;E0&subn33>E1;div9;E1&div9>E2;?E2:",
+          "ops": [
+            "subn33",
+            "div9"
+          ],
+          "final": "x=5"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.008,
+          "failures": [],
+          "path": [
+            "8x-1=23",
+            "8x=24",
+            "x=3"
+          ],
+          "text": "E0;subn1;E0&subn1>E1;div8;E1&div8>E2;?E2:",
+          "ops": [
+            "subn1",
+            "div8"
+          ],
+          "final": "x=3"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.009,
+          "failures": [],
+          "path": [
+            "3x-15=-36",
+            "3x=-21",
+            "x=-7"
+          ],
+          "text": "E0;subn15;E0&subn15>E1;div3;E1&div3>E2;?E2:",
+          "ops": [
+            "subn15",
+            "div3"
+          ],
+          "final": "x=-7"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.008,
+          "failures": [],
+          "path": [
+            "2x+3=9",
+            "2x=6",
+            "x=3"
+          ],
+          "text": "E0;sub3;E0&sub3>E1;div2;E1&div2>E2;?E2:",
+          "ops": [
+            "sub3",
+            "div2"
+          ],
+          "final": "x=3"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.009,
+          "failures": [],
+          "path": [
+            "4x-22=-30",
+            "4x=-8",
+            "x=-2"
+          ],
+          "text": "E0;subn22;E0&subn22>E1;div4;E1&div4>E2;?E2:",
+          "ops": [
+            "subn22",
+            "div4"
+          ],
+          "final": "x=-2"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.008,
+          "failures": [],
+          "path": [
+            "4x+9=53",
+            "4x=44",
+            "x=11"
+          ],
+          "text": "E0;sub9;E0&sub9>E1;div4;E1&div4>E2;?E2:",
+          "ops": [
+            "sub9",
+            "div4"
+          ],
+          "final": "x=11"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.009,
+          "failures": [],
+          "path": [
+            "4x+8=0",
+            "4x=-8",
+            "x=-2"
+          ],
+          "text": "E0;sub8;E0&sub8>E1;div4;E1&div4>E2;?E2:",
+          "ops": [
+            "sub8",
+            "div4"
+          ],
+          "final": "x=-2"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.009,
+          "failures": [],
+          "path": [
+            "3x-10=-31",
+            "3x=-21",
+            "x=-7"
+          ],
+          "text": "E0;subn10;E0&subn10>E1;div3;E1&div3>E2;?E2:",
+          "ops": [
+            "subn10",
+            "div3"
+          ],
+          "final": "x=-7"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.01,
+          "failures": [],
+          "path": [
+            "2x-6=4",
+            "2x=10",
+            "x=5"
+          ],
+          "text": "E0;subn6;E0&subn6>E1;div2;E1&div2>E2;?E2:",
+          "ops": [
+            "subn6",
+            "div2"
+          ],
+          "final": "x=5"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.008,
+          "failures": [],
+          "path": [
+            "3x+23=29",
+            "3x=6",
+            "x=2"
+          ],
+          "text": "E0;sub23;E0&sub23>E1;div3;E1&div3>E2;?E2:",
+          "ops": [
+            "sub23",
+            "div3"
+          ],
+          "final": "x=2"
+        }
+      ]
+    },
+    {
+      "model": "mixed-logic-floor-w6-20261212",
+      "params": {
+        "gln": 909,
+        "router": 227
+      },
+      "steps": 12,
+      "problems": 10,
+      "strict": 1.0,
+      "structural": 1.0,
+      "reads": 5.0,
+      "segments": 1.0,
+      "cells": [
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.009,
+          "failures": [],
+          "path": [
+            "36x-189=-261",
+            "36x=-72",
+            "x=-2"
+          ],
+          "text": "E0;subn189;E0&subn189>E1;div36;E1&div36>E2;?E2:",
+          "ops": [
+            "subn189",
+            "div36"
+          ],
+          "final": "x=-2"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.008,
+          "failures": [],
+          "path": [
+            "108x-474=714",
+            "108x=1188",
+            "x=11"
+          ],
+          "text": "E0;subn474;E0&subn474>E1;div108;E1&div108>E2;?E2:",
+          "ops": [
+            "subn474",
+            "div108"
+          ],
+          "final": "x=11"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.009,
+          "failures": [],
+          "path": [
+            "9x+88=61",
+            "9x=-27",
+            "x=-3"
+          ],
+          "text": "E0;sub88;E0&sub88>E1;div9;E1&div9>E2;?E2:",
+          "ops": [
+            "sub88",
+            "div9"
+          ],
+          "final": "x=-3"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.008,
+          "failures": [],
+          "path": [
+            "162x+177=-957",
+            "162x=-1134",
+            "x=-7"
+          ],
+          "text": "E0;sub177;E0&sub177>E1;div162;E1&div162>E2;?E2:",
+          "ops": [
+            "sub177",
+            "div162"
+          ],
+          "final": "x=-7"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.008,
+          "failures": [],
+          "path": [
+            "6x-40=-52",
+            "6x=-12",
+            "x=-2"
+          ],
+          "text": "E0;subn40;E0&subn40>E1;div6;E1&div6>E2;?E2:",
+          "ops": [
+            "subn40",
+            "div6"
+          ],
+          "final": "x=-2"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.008,
+          "failures": [],
+          "path": [
+            "6x+3=21",
+            "6x=18",
+            "x=3"
+          ],
+          "text": "E0;sub3;E0&sub3>E1;div6;E1&div6>E2;?E2:",
+          "ops": [
+            "sub3",
+            "div6"
+          ],
+          "final": "x=3"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.009,
+          "failures": [],
+          "path": [
+            "72x+63=423",
+            "72x=360",
+            "x=5"
+          ],
+          "text": "E0;sub63;E0&sub63>E1;div72;E1&div72>E2;?E2:",
+          "ops": [
+            "sub63",
+            "div72"
+          ],
+          "final": "x=5"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.008,
+          "failures": [],
+          "path": [
+            "9x-95=-77",
+            "9x=18",
+            "x=2"
+          ],
+          "text": "E0;subn95;E0&subn95>E1;div9;E1&div9>E2;?E2:",
+          "ops": [
+            "subn95",
+            "div9"
+          ],
+          "final": "x=2"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.008,
+          "failures": [],
+          "path": [
+            "27x-168=129",
+            "27x=297",
+            "x=11"
+          ],
+          "text": "E0;subn168;E0&subn168>E1;div27;E1&div27>E2;?E2:",
+          "ops": [
+            "subn168",
+            "div27"
+          ],
+          "final": "x=11"
+        },
+        {
+          "strict": true,
+          "structural": true,
+          "legal": true,
+          "canonical": true,
+          "status": "proved",
+          "reads": 5,
+          "segments": 1,
+          "certified": 2,
+          "depth": 2,
+          "seconds": 0.008,
+          "failures": [],
+          "path": [
+            "12x-36=0",
+            "12x=36",
+            "x=3"
+          ],
+          "text": "E0;subn36;E0&subn36>E1;div12;E1&div12>E2;?E2:",
+          "ops": [
+            "subn36",
+            "div12"
+          ],
+          "final": "x=3"
+        }
+      ]
+    },
+    {
+      "model": "mixed-logic-tiny-563-20261212",
+      "params": {
+        "gln": 481,
+        "router": 83
+      },
+      "steps": 2,
+      "problems": 10,
+      "strict": 0.0,
+      "structural": 0.0,
+      "reads": 1.0,
+      "segments": 1.0,
+      "cells": [
+        {
+          "strict": false,
+          "structural": false,
+          "legal": false,
+          "canonical": false,
+          "status": "segment_failed",
+          "reads": 1,
+          "segments": 1,
+          "certified": 0,
+          "depth": 2,
+          "seconds": 0.005,
+          "failures": [
+            "segment 0 for symbol 4 ended not_proved after 1 reads / 3 rounds"
+          ],
+          "path": [
+            "3x+6=0",
+            "3x=-6",
+            "x=-2"
+          ],
+          "text": "E0;sub6;E0&sub6>E1;div3;E1&div3>E2;?E2:",
+          "ops": [
+            "sub6",
+            "div3"
+          ],
+          "final": null
+        },
+        {
+          "strict": false,
+          "structural": false,
+          "legal": false,
+          "canonical": false,
+          "status": "segment_failed",
+          "reads": 1,
+          "segments": 1,
+          "certified": 0,
+          "depth": 2,
+          "seconds": 0.004,
+          "failures": [
+            "segment 0 for symbol 4 ended not_proved after 1 reads / 3 rounds"
+          ],
+          "path": [
+            "3x+4=10",
+            "3x=6",
+            "x=2"
+          ],
+          "text": "E0;sub4;E0&sub4>E1;div3;E1&div3>E2;?E2:",
+          "ops": [
+            "sub4",
+            "div3"
+          ],
+          "final": null
+        },
+        {
+          "strict": false,
+          "structural": false,
+          "legal": false,
+          "canonical": false,
+          "status": "segment_failed",
+          "reads": 1,
+          "segments": 1,
+          "certified": 0,
+          "depth": 2,
+          "seconds": 0.005,
+          "failures": [
+            "segment 0 for symbol 4 ended not_proved after 1 reads / 3 rounds"
+          ],
+          "path": [
+            "3x-9=0",
+            "3x=9",
+            "x=3"
+          ],
+          "text": "E0;subn9;E0&subn9>E1;div3;E1&div3>E2;?E2:",
+          "ops": [
+            "subn9",
+            "div3"
+          ],
+          "final": null
+        },
+        {
+          "strict": false,
+          "structural": false,
+          "legal": false,
+          "canonical": false,
+          "status": "segment_failed",
+          "reads": 1,
+          "segments": 1,
+          "certified": 0,
+          "depth": 2,
+          "seconds": 0.006,
+          "failures": [
+            "segment 0 for symbol 4 ended not_proved after 1 reads / 3 rounds"
+          ],
+          "path": [
+            "3x+4=-2",
+            "3x=-6",
+            "x=-2"
+          ],
+          "text": "E0;sub4;E0&sub4>E1;div3;E1&div3>E2;?E2:",
+          "ops": [
+            "sub4",
+            "div3"
+          ],
+          "final": null
+        },
+        {
+          "strict": false,
+          "structural": false,
+          "legal": false,
+          "canonical": false,
+          "status": "segment_failed",
+          "reads": 1,
+          "segments": 1,
+          "certified": 0,
+          "depth": 2,
+          "seconds": 0.005,
+          "failures": [
+            "segment 0 for symbol 4 ended not_proved after 1 reads / 3 rounds"
+          ],
+          "path": [
+            "3x-6=9",
+            "3x=15",
+            "x=5"
+          ],
+          "text": "E0;subn6;E0&subn6>E1;div3;E1&div3>E2;?E2:",
+          "ops": [
+            "subn6",
+            "div3"
+          ],
+          "final": null
+        },
+        {
+          "strict": false,
+          "structural": false,
+          "legal": false,
+          "canonical": false,
+          "status": "segment_failed",
+          "reads": 1,
+          "segments": 1,
+          "certified": 0,
+          "depth": 2,
+          "seconds": 0.004,
+          "failures": [
+            "segment 0 for symbol 4 ended not_proved after 1 reads / 3 rounds"
+          ],
+          "path": [
+            "3x-9=24",
+            "3x=33",
+            "x=11"
+          ],
+          "text": "E0;subn9;E0&subn9>E1;div3;E1&div3>E2;?E2:",
+          "ops": [
+            "subn9",
+            "div3"
+          ],
+          "final": null
+        },
+        {
+          "strict": false,
+          "structural": false,
+          "legal": false,
+          "canonical": false,
+          "status": "segment_failed",
+          "reads": 1,
+          "segments": 1,
+          "certified": 0,
+          "depth": 2,
+          "seconds": 0.003,
+          "failures": [
+            "segment 0 for symbol 4 ended not_proved after 1 reads / 3 rounds"
+          ],
+          "path": [
+            "2x-4=-10",
+            "2x=-6",
+            "x=-3"
+          ],
+          "text": "E0;subn4;E0&subn4>E1;div2;E1&div2>E2;?E2:",
+          "ops": [
+            "subn4",
+            "div2"
+          ],
+          "final": null
+        },
+        {
+          "strict": false,
+          "structural": false,
+          "legal": false,
+          "canonical": false,
+          "status": "segment_failed",
+          "reads": 1,
+          "segments": 1,
+          "certified": 0,
+          "depth": 2,
+          "seconds": 0.004,
+          "failures": [
+            "segment 0 for symbol 4 ended not_proved after 1 reads / 3 rounds"
+          ],
+          "path": [
+            "3x-3=-24",
+            "3x=-21",
+            "x=-7"
+          ],
+          "text": "E0;subn3;E0&subn3>E1;div3;E1&div3>E2;?E2:",
+          "ops": [
+            "subn3",
+            "div3"
+          ],
+          "final": null
+        },
+        {
+          "strict": false,
+          "structural": false,
+          "legal": false,
+          "canonical": false,
+          "status": "segment_failed",
+          "reads": 1,
+          "segments": 1,
+          "certified": 0,
+          "depth": 2,
+          "seconds": 0.003,
+          "failures": [
+            "segment 0 for symbol 4 ended not_proved after 1 reads / 3 rounds"
+          ],
+          "path": [
+            "3x+9=18",
+            "3x=9",
+            "x=3"
+          ],
+          "text": "E0;sub9;E0&sub9>E1;div3;E1&div3>E2;?E2:",
+          "ops": [
+            "sub9",
+            "div3"
+          ],
+          "final": null
+        },
+        {
+          "strict": false,
+          "structural": false,
+          "legal": false,
+          "canonical": false,
+          "status": "segment_failed",
+          "reads": 1,
+          "segments": 1,
+          "certified": 0,
+          "depth": 2,
+          "seconds": 0.004,
+          "failures": [
+            "segment 0 for symbol 4 ended not_proved after 1 reads / 3 rounds"
+          ],
+          "path": [
+            "3x+12=21",
+            "3x=9",
+            "x=3"
+          ],
+          "text": "E0;sub12;E0&sub12>E1;div3;E1&div3>E2;?E2:",
+          "ops": [
+            "sub12",
+            "div3"
+          ],
+          "final": null
+        }
+      ]
+    },
+    {
+      "model": "mixed-logic-tiny-563-20261212",
+      "params": {
+        "gln": 481,
+        "router": 83
+      },
+      "steps": 4,
+      "problems": 10,
+      "strict": 0.0,
+      "structural": 0.0,
+      "reads": 1.0,
+      "segments": 1.0,
+      "cells": [
+        {
+          "strict": false,
+          "structural": false,
+          "legal": false,
+          "canonical": false,
+          "status": "segment_failed",
+          "reads": 1,
+          "segments": 1,
+          "certified": 0,
+          "depth": 2,
+          "seconds": 0.006,
+          "failures": [
+            "segment 0 for symbol 4 ended not_proved after 1 reads / 3 rounds"
+          ],
+          "path": [
+            "18x-36=-72",
+            "18x=-36",
+            "x=-2"
+          ],
+          "text": "E0;subn36;E0&subn36>E1;div18;E1&div18>E2;?E2:",
+          "ops": [
+            "subn36",
+            "div18"
+          ],
+          "final": null
+        },
+        {
+          "strict": false,
+          "structural": false,
+          "legal": false,
+          "canonical": false,
+          "status": "segment_failed",
+          "reads": 1,
+          "segments": 1,
+          "certified": 0,
+          "depth": 2,
+          "seconds": 0.005,
+          "failures": [
+            "segment 0 for symbol 4 ended not_proved after 1 reads / 3 rounds"
+          ],
+          "path": [
+            "3x+24=39",
+            "3x=15",
+            "x=5"
+          ],
+          "text": "E0;sub24;E0&sub24>E1;div3;E1&div3>E2;?E2:",
+          "ops": [
+            "sub24",
+            "div3"
+          ],
+          "final": null
+        },
+        {
+          "strict": false,
+          "structural": false,
+          "legal": false,
+          "canonical": false,
+          "status": "segment_failed",
+          "reads": 1,
+          "segments": 1,
+          "certified": 0,
+          "depth": 2,
+          "seconds": 0.004,
+          "failures": [
+            "segment 0 for symbol 4 ended not_proved after 1 reads / 3 rounds"
+          ],
+          "path": [
+            "9x+27=0",
+            "9x=-27",
+            "x=-3"
+          ],
+          "text": "E0;sub27;E0&sub27>E1;div9;E1&div9>E2;?E2:",
+          "ops": [
+            "sub27",
+            "div9"
+          ],
+          "final": null
+        },
+        {
+          "strict": false,
+          "structural": false,
+          "legal": false,
+          "canonical": false,
+          "status": "segment_failed",
+          "reads": 1,
+          "segments": 1,
+          "certified": 0,
+          "depth": 2,
+          "seconds": 0.004,
+          "failures": [
+            "segment 0 for symbol 4 ended not_proved after 1 reads / 3 rounds"
+          ],
+          "path": [
+            "6x-6=60",
+            "6x=66",
+            "x=11"
+          ],
+          "text": "E0;subn6;E0&subn6>E1;div6;E1&div6>E2;?E2:",
+          "ops": [
+            "subn6",
+            "div6"
+          ],
+          "final": null
+        },
+        {
+          "strict": false,
+          "structural": false,
+          "legal": false,
+          "canonical": false,
+          "status": "segment_failed",
+          "reads": 1,
+          "segments": 1,
+          "certified": 0,
+          "depth": 2,
+          "seconds": 0.004,
+          "failures": [
+            "segment 0 for symbol 4 ended not_proved after 1 reads / 3 rounds"
+          ],
+          "path": [
+            "2x-8=-22",
+            "2x=-14",
+            "x=-7"
+          ],
+          "text": "E0;subn8;E0&subn8>E1;div2;E1&div2>E2;?E2:",
+          "ops": [
+            "subn8",
+            "div2"
+          ],
+          "final": null
+        },
+        {
+          "strict": false,
+          "structural": false,
+          "legal": false,
+          "canonical": false,
+          "status": "segment_failed",
+          "reads": 1,
+          "segments": 1,
+          "certified": 0,
+          "depth": 2,
+          "seconds": 0.004,
+          "failures": [
+            "segment 0 for symbol 4 ended not_proved after 1 reads / 3 rounds"
+          ],
+          "path": [
+            "4x-10=34",
+            "4x=44",
+            "x=11"
+          ],
+          "text": "E0;subn10;E0&subn10>E1;div4;E1&div4>E2;?E2:",
+          "ops": [
+            "subn10",
+            "div4"
+          ],
+          "final": null
+        },
+        {
+          "strict": false,
+          "structural": false,
+          "legal": false,
+          "canonical": false,
+          "status": "segment_failed",
+          "reads": 1,
+          "segments": 1,
+          "certified": 0,
+          "depth": 2,
+          "seconds": 0.004,
+          "failures": [
+            "segment 0 for symbol 4 ended not_proved after 1 reads / 3 rounds"
+          ],
+          "path": [
+            "6x-30=6",
+            "6x=36",
+            "x=6"
+          ],
+          "text": "E0;subn30;E0&subn30>E1;div6;E1&div6>E2;?E2:",
+          "ops": [
+            "subn30",
+            "div6"
+          ],
+          "final": null
+        },
+        {
+          "strict": false,
+          "structural": false,
+          "legal": false,
+          "canonical": false,
+          "status": "segment_failed",
+          "reads": 1,
+          "segments": 1,
+          "certified": 0,
+          "depth": 2,
+          "seconds": 0.004,
+          "failures": [
+            "segment 0 for symbol 4 ended not_proved after 1 reads / 3 rounds"
+          ],
+          "path": [
+            "3x-24=9",
+            "3x=33",
+            "x=11"
+          ],
+          "text": "E0;subn24;E0&subn24>E1;div3;E1&div3>E2;?E2:",
+          "ops": [
+            "subn24",
+            "div3"
+          ],
+          "final": null
+        },
+        {
+          "strict": false,
+          "structural": false,
+          "legal": false,
+          "canonical": false,
+          "status": "segment_failed",
+          "reads": 1,
+          "segments": 1,
+          "certified": 0,
+          "depth": 2,
+          "seconds": 0.005,
+          "failures": [
+            "segment 0 for symbol 4 ended not_proved after 1 reads / 3 rounds"
+          ],
+          "path": [
+            "3x-8=25",
+            "3x=33",
+            "x=11"
+          ],
+          "text": "E0;subn8;E0&subn8>E1;div3;E1&div3>E2;?E2:",
+          "ops": [
+            "subn8",
+            "div3"
+          ],
+          "final": null
+        },
+        {
+          "strict": false,
+          "structural": false,
+          "legal": false,
+          "canonical": false,
+          "status": "segment_failed",
+          "reads": 1,
+          "segments": 1,
+          "certified": 0,
+          "depth": 2,
+          "seconds": 0.005,
+          "failures": [
+            "segment 0 for symbol 4 ended not_proved after 1 reads / 3 rounds"
+          ],
+          "path": [
+            "2x-3=-7",
+            "2x=-4",
+            "x=-2"
+          ],
+          "text": "E0;subn3;E0&subn3>E1;div2;E1&div2>E2;?E2:",
+          "ops": [
+            "subn3",
+            "div2"
+          ],
+          "final": null
+        }
+      ]
+    },
+    {
+      "model": "mixed-logic-tiny-563-20261212",
+      "params": {
+        "gln": 481,
+        "router": 83
+      },
+      "steps": 6,
+      "problems": 10,
+      "strict": 0.0,
+      "structural": 0.0,
+      "reads": 1.0,
+      "segments": 1.0,
+      "cells": [
+        {
+          "strict": false,
+          "structural": false,
+          "legal": false,
+          "canonical": false,
+          "status": "segment_failed",
+          "reads": 1,
+          "segments": 1,
+          "certified": 0,
+          "depth": 2,
+          "seconds": 0.004,
+          "failures": [
+            "segment 0 for symbol 4 ended not_proved after 1 reads / 3 rounds"
+          ],
+          "path": [
+            "2x-9=3",
+            "2x=12",
+            "x=6"
+          ],
+          "text": "E0;subn9;E0&subn9>E1;div2;E1&div2>E2;?E2:",
+          "ops": [
+            "subn9",
+            "div2"
+          ],
+          "final": null
+        },
+        {
+          "strict": false,
+          "structural": false,
+          "legal": false,
+          "canonical": false,
+          "status": "segment_failed",
+          "reads": 1,
+          "segments": 1,
+          "certified": 0,
+          "depth": 2,
+          "seconds": 0.003,
+          "failures": [
+            "segment 0 for symbol 4 ended not_proved after 1 reads / 3 rounds"
+          ],
+          "path": [
+            "3x+20=14",
+            "3x=-6",
+            "x=-2"
+          ],
+          "text": "E0;sub20;E0&sub20>E1;div3;E1&div3>E2;?E2:",
+          "ops": [
+            "sub20",
+            "div3"
+          ],
+          "final": null
+        },
+        {
+          "strict": false,
+          "structural": false,
+          "legal": false,
+          "canonical": false,
+          "status": "segment_failed",
+          "reads": 1,
+          "segments": 1,
+          "certified": 0,
+          "depth": 2,
+          "seconds": 0.004,
+          "failures": [
+            "segment 0 for symbol 4 ended not_proved after 1 reads / 3 rounds"
+          ],
+          "path": [
+            "9x-25=29",
+            "9x=54",
+            "x=6"
+          ],
+          "text": "E0;subn25;E0&subn25>E1;div9;E1&div9>E2;?E2:",
+          "ops": [
+            "subn25",
+            "div9"
+          ],
+          "final": null
+        },
+        {
+          "strict": false,
+          "structural": false,
+          "legal": false,
+          "canonical": false,
+          "status": "segment_failed",
+          "reads": 1,
+          "segments": 1,
+          "certified": 0,
+          "depth": 2,
+          "seconds": 0.004,
+          "failures": [
+            "segment 0 for symbol 4 ended not_proved after 1 reads / 3 rounds"
+          ],
+          "path": [
+            "6x-21=-39",
+            "6x=-18",
+            "x=-3"
+          ],
+          "text": "E0;subn21;E0&subn21>E1;div6;E1&div6>E2;?E2:",
+          "ops": [
+            "subn21",
+            "div6"
+          ],
+          "final": null
+        },
+        {
+          "strict": false,
+          "structural": false,
+          "legal": false,
+          "canonical": false,
+          "status": "segment_failed",
+          "reads": 1,
+          "segments": 1,
+          "certified": 0,
+          "depth": 2,
+          "seconds": 0.003,
+          "failures": [
+            "segment 0 for symbol 4 ended not_proved after 1 reads / 3 rounds"
+          ],
+          "path": [
+            "4x+22=42",
+            "4x=20",
+            "x=5"
+          ],
+          "text": "E0;sub22;E0&sub22>E1;div4;E1&div4>E2;?E2:",
+          "ops": [
+            "sub22",
+            "div4"
+          ],
+          "final": null
+        },
+        {
+          "strict": false,
+          "structural": false,
+          "legal": false,
+          "canonical": false,
+          "status": "segment_failed",
+          "reads": 1,
+          "segments": 1,
+          "certified": 0,
+          "depth": 2,
+          "seconds": 0.003,
+          "failures": [
+            "segment 0 for symbol 4 ended not_proved after 1 reads / 3 rounds"
+          ],
+          "path": [
+            "3x-6=12",
+            "3x=18",
+            "x=6"
+          ],
+          "text": "E0;subn6;E0&subn6>E1;div3;E1&div3>E2;?E2:",
+          "ops": [
+            "subn6",
+            "div3"
+          ],
+          "final": null
+        },
+        {
+          "strict": false,
+          "structural": false,
+          "legal": false,
+          "canonical": false,
+          "status": "segment_failed",
+          "reads": 1,
+          "segments": 1,
+          "certified": 0,
+          "depth": 2,
+          "seconds": 0.004,
+          "failures": [
+            "segment 0 for symbol 4 ended not_proved after 1 reads / 3 rounds"
+          ],
+          "path": [
+            "3x-12=6",
+            "3x=18",
+            "x=6"
+          ],
+          "text": "E0;subn12;E0&subn12>E1;div3;E1&div3>E2;?E2:",
+          "ops": [
+            "subn12",
+            "div3"
+          ],
+          "final": null
+        },
+        {
+          "strict": false,
+          "structural": false,
+          "legal": false,
+          "canonical": false,
+          "status": "segment_failed",
+          "reads": 1,
+          "segments": 1,
+          "certified": 0,
+          "depth": 2,
+          "seconds": 0.005,
+          "failures": [
+            "segment 0 for symbol 4 ended not_proved after 1 reads / 3 rounds"
+          ],
+          "path": [
+            "3x-20=-41",
+            "3x=-21",
+            "x=-7"
+          ],
+          "text": "E0;subn20;E0&subn20>E1;div3;E1&div3>E2;?E2:",
+          "ops": [
+            "subn20",
+            "div3"
+          ],
+          "final": null
+        },
+        {
+          "strict": false,
+          "structural": false,
+          "legal": false,
+          "canonical": false,
+          "status": "segment_failed",
+          "reads": 1,
+          "segments": 1,
+          "certified": 0,
+          "depth": 2,
+          "seconds": 0.004,
+          "failures": [
+            "segment 0 for symbol 4 ended not_proved after 1 reads / 3 rounds"
+          ],
+          "path": [
+            "6x-30=6",
+            "6x=36",
+            "x=6"
+          ],
+          "text": "E0;subn30;E0&subn30>E1;div6;E1&div6>E2;?E2:",
+          "ops": [
+            "subn30",
+            "div6"
+          ],
+          "final": null
+        },
+        {
+          "strict": false,
+          "structural": false,
+          "legal": false,
+          "canonical": false,
+          "status": "segment_failed",
+          "reads": 1,
+          "segments": 1,
+          "certified": 0,
+          "depth": 2,
+          "seconds": 0.003,
+          "failures": [
+            "segment 0 for symbol 4 ended not_proved after 1 reads / 3 rounds"
+          ],
+          "path": [
+            "12x-8=-92",
+            "12x=-84",
+            "x=-7"
+          ],
+          "text": "E0;subn8;E0&subn8>E1;div12;E1&div12>E2;?E2:",
+          "ops": [
+            "subn8",
+            "div12"
+          ],
+          "final": null
+        }
+      ]
+    },
+    {
+      "model": "mixed-logic-tiny-563-20261212",
+      "params": {
+        "gln": 481,
+        "router": 83
+      },
+      "steps": 12,
+      "problems": 10,
+      "strict": 0.0,
+      "structural": 0.0,
+      "reads": 1.0,
+      "segments": 1.0,
+      "cells": [
+        {
+          "strict": false,
+          "structural": false,
+          "legal": false,
+          "canonical": false,
+          "status": "segment_failed",
+          "reads": 1,
+          "segments": 1,
+          "certified": 0,
+          "depth": 2,
+          "seconds": 0.004,
+          "failures": [
+            "segment 0 for symbol 4 ended not_proved after 1 reads / 3 rounds"
+          ],
+          "path": [
+            "48x+8=-328",
+            "48x=-336",
+            "x=-7"
+          ],
+          "text": "E0;sub8;E0&sub8>E1;div48;E1&div48>E2;?E2:",
+          "ops": [
+            "sub8",
+            "div48"
+          ],
+          "final": null
+        },
+        {
+          "strict": false,
+          "structural": false,
+          "legal": false,
+          "canonical": false,
+          "status": "segment_failed",
+          "reads": 1,
+          "segments": 1,
+          "certified": 0,
+          "depth": 2,
+          "seconds": 0.005,
+          "failures": [
+            "segment 0 for symbol 4 ended not_proved after 1 reads / 3 rounds"
+          ],
+          "path": [
+            "18x-129=-75",
+            "18x=54",
+            "x=3"
+          ],
+          "text": "E0;subn129;E0&subn129>E1;div18;E1&div18>E2;?E2:",
+          "ops": [
+            "subn129",
+            "div18"
+          ],
+          "final": null
+        },
+        {
+          "strict": false,
+          "structural": false,
+          "legal": false,
+          "canonical": false,
+          "status": "segment_failed",
+          "reads": 1,
+          "segments": 1,
+          "certified": 0,
+          "depth": 2,
+          "seconds": 0.004,
+          "failures": [
+            "segment 0 for symbol 4 ended not_proved after 1 reads / 3 rounds"
+          ],
+          "path": [
+            "24x-80=-32",
+            "24x=48",
+            "x=2"
+          ],
+          "text": "E0;subn80;E0&subn80>E1;div24;E1&div24>E2;?E2:",
+          "ops": [
+            "subn80",
+            "div24"
+          ],
+          "final": null
+        },
+        {
+          "strict": false,
+          "structural": false,
+          "legal": false,
+          "canonical": false,
+          "status": "segment_failed",
+          "reads": 1,
+          "segments": 1,
+          "certified": 0,
+          "depth": 2,
+          "seconds": 0.004,
+          "failures": [
+            "segment 0 for symbol 4 ended not_proved after 1 reads / 3 rounds"
+          ],
+          "path": [
+            "9x+33=132",
+            "9x=99",
+            "x=11"
+          ],
+          "text": "E0;sub33;E0&sub33>E1;div9;E1&div9>E2;?E2:",
+          "ops": [
+            "sub33",
+            "div9"
+          ],
+          "final": null
+        },
+        {
+          "strict": false,
+          "structural": false,
+          "legal": false,
+          "canonical": false,
+          "status": "segment_failed",
+          "reads": 1,
+          "segments": 1,
+          "certified": 0,
+          "depth": 2,
+          "seconds": 0.004,
+          "failures": [
+            "segment 0 for symbol 4 ended not_proved after 1 reads / 3 rounds"
+          ],
+          "path": [
+            "3x+2=-7",
+            "3x=-9",
+            "x=-3"
+          ],
+          "text": "E0;sub2;E0&sub2>E1;div3;E1&div3>E2;?E2:",
+          "ops": [
+            "sub2",
+            "div3"
+          ],
+          "final": null
+        },
+        {
+          "strict": false,
+          "structural": false,
+          "legal": false,
+          "canonical": false,
+          "status": "segment_failed",
+          "reads": 1,
+          "segments": 1,
+          "certified": 0,
+          "depth": 2,
+          "seconds": 0.005,
+          "failures": [
+            "segment 0 for symbol 4 ended not_proved after 1 reads / 3 rounds"
+          ],
+          "path": [
+            "9x+54=-9",
+            "9x=-63",
+            "x=-7"
+          ],
+          "text": "E0;sub54;E0&sub54>E1;div9;E1&div9>E2;?E2:",
+          "ops": [
+            "sub54",
+            "div9"
+          ],
+          "final": null
+        },
+        {
+          "strict": false,
+          "structural": false,
+          "legal": false,
+          "canonical": false,
+          "status": "segment_failed",
+          "reads": 1,
+          "segments": 1,
+          "certified": 0,
+          "depth": 2,
+          "seconds": 0.004,
+          "failures": [
+            "segment 0 for symbol 4 ended not_proved after 1 reads / 3 rounds"
+          ],
+          "path": [
+            "9x+30=129",
+            "9x=99",
+            "x=11"
+          ],
+          "text": "E0;sub30;E0&sub30>E1;div9;E1&div9>E2;?E2:",
+          "ops": [
+            "sub30",
+            "div9"
+          ],
+          "final": null
+        },
+        {
+          "strict": false,
+          "structural": false,
+          "legal": false,
+          "canonical": false,
+          "status": "segment_failed",
+          "reads": 1,
+          "segments": 1,
+          "certified": 0,
+          "depth": 2,
+          "seconds": 0.004,
+          "failures": [
+            "segment 0 for symbol 4 ended not_proved after 1 reads / 3 rounds"
+          ],
+          "path": [
+            "8x+31=55",
+            "8x=24",
+            "x=3"
+          ],
+          "text": "E0;sub31;E0&sub31>E1;div8;E1&div8>E2;?E2:",
+          "ops": [
+            "sub31",
+            "div8"
+          ],
+          "final": null
+        },
+        {
+          "strict": false,
+          "structural": false,
+          "legal": false,
+          "canonical": false,
+          "status": "segment_failed",
+          "reads": 1,
+          "segments": 1,
+          "certified": 0,
+          "depth": 2,
+          "seconds": 0.004,
+          "failures": [
+            "segment 0 for symbol 4 ended not_proved after 1 reads / 3 rounds"
+          ],
+          "path": [
+            "2x-12=-8",
+            "2x=4",
+            "x=2"
+          ],
+          "text": "E0;subn12;E0&subn12>E1;div2;E1&div2>E2;?E2:",
+          "ops": [
+            "subn12",
+            "div2"
+          ],
+          "final": null
+        },
+        {
+          "strict": false,
+          "structural": false,
+          "legal": false,
+          "canonical": false,
+          "status": "segment_failed",
+          "reads": 1,
+          "segments": 1,
+          "certified": 0,
+          "depth": 2,
+          "seconds": 0.004,
+          "failures": [
+            "segment 0 for symbol 4 ended not_proved after 1 reads / 3 rounds"
+          ],
+          "path": [
+            "27x-35=127",
+            "27x=162",
+            "x=6"
+          ],
+          "text": "E0;subn35;E0&subn35>E1;div27;E1&div27>E2;?E2:",
+          "ops": [
+            "subn35",
+            "div27"
+          ],
+          "final": null
+        }
+      ]
+    }
+  ]
+}
