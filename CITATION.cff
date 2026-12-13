@@ -1,0 +1,30 @@
+cff-version: 1.2.0
+message: >-
+  If you use this software in published work, please cite it using the entry below. When quoting an
+  experimental figure, also cite the report under docs/ that produced it, together with the version.
+title: "GeoLogNet: Recurrent Sparse Neural Propagation"
+type: software
+authors:
+  - name: "GeoLogNet contributors"
+repository-code: "https://github.com/kevion2026/GeoLogNet"
+url: "https://github.com/kevion2026/GeoLogNet"
+license: MIT
+version: "0.2.0"
+date-released: "2026-12-13"
+keywords:
+  - neural-reasoning
+  - sparse-propagation
+  - proof-search
+  - program-verification
+  - pytorch
+  - logic-programming
+  - working-memory
+preferred-citation:
+  type: software
+  title: "GeoLogNet: Recurrent Sparse Neural Propagation"
+  authors:
+    - name: "GeoLogNet contributors"
+  repository-code: "https://github.com/kevion2026/GeoLogNet"
+  license: MIT
+  version: "0.2.0"
+  date-released: "2026-12-13"

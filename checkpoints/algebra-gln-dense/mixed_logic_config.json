@@ -1,0 +1,21 @@
+{
+  "symbols": 26,
+  "gln_width": 48,
+  "message_rounds": 3,
+  "router_width": 8,
+  "router_heads": 2,
+  "router_layers": 1,
+  "router_roles": 3,
+  "max_reads": 64,
+  "max_route_actions": 512,
+  "max_rounds": 128,
+  "max_stack": 32,
+  "control_exhaustion": "ratio",
+  "symbol_identity": 0,
+  "value_channels": 24,
+  "route_rounds": 0,
+  "route_width": 8,
+  "route_fanout": 4,
+  "consequent_input": false,
+  "commit_predicted": true
+}

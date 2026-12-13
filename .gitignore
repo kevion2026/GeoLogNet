@@ -31,11 +31,31 @@ peak.json
 # Scratch directories the documented verification commands write into
 .check/
 .tmp-check/
+.tmpbuild/
 
-# Model weights and datasets are not distributed with the library
+# Temporary folders Python creates in the repository root while tests run. On Windows a delete
+# issued by the same process that created the file can remain pending instead of taking effect, so
+# a suite run may leave these behind; they are never part of the project.
+tmp[A-Za-z0-9_][A-Za-z0-9_]*/
+gln-test*/
+torchinductor_*/
+
+# CPython's tempfile._get_default_tempdir() probes each candidate directory by creating a file
+# named with eight random characters and writing the sentinel content "blat" into it. One of those
+# candidates is the current working directory, so the first tempfile call in a test process can
+# leave a probe file here; the probe is normally unlinked, but a Windows delete issued in the same
+# process can stay pending forever. Only rooted names are covered, so no source file can match.
+/[a-z0-9_][a-z0-9_][a-z0-9_][a-z0-9_][a-z0-9_][a-z0-9_][a-z0-9_][a-z0-9_]
+
+# Training checkpoints are regenerable and are not distributed, with two documented exceptions
+# listed below; everything else stays out of the repository.
 models/
 state/
 .tmp/
+checkpoints/*
+!checkpoints/README.md
+!checkpoints/algebra-gln-dense/
+!checkpoints/algebra-gln-neuron-routing/
 
 # Editor and OS noise
 .vscode/

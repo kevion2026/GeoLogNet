@@ -1,0 +1,13 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 安全问题（请勿公开提交）/ Security report (do not open publicly)
+    url: https://github.com/kevion2026/GeoLogNet/security/advisories/new
+    about: 按 SECURITY.md 使用私密漏洞报告通道 / Use GitHub's private vulnerability reporting, per SECURITY.md
+  - name: 架构改动提案 / Architecture change proposal
+    url: https://github.com/kevion2026/GeoLogNet/discussions
+    about: >-
+      改动神经计算或执行语义前请先讨论：这类改动需要多种子、同步数的配对实验。
+      Discuss before changing neural computation or execution semantics: such a change needs a matched multi-seed experiment.
+  - name: 贡献指南 / Contributing guide
+    url: https://github.com/kevion2026/GeoLogNet/blob/main/CONTRIBUTING.md
+    about: 环境、代码风格与实验标准 / Environment, code style, and the standards applied to claims
