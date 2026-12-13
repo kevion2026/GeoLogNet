@@ -13,13 +13,17 @@ half-configured extra head:
 
 from __future__ import annotations
 
+import json
 import tempfile
 import unittest
+from pathlib import Path
 
 import torch
 
 from geolognet.mixed_logic import (AND_RULE, Knowledge, LogicNode, MixedGLNKernel,
     MixedLogicConfig, MixedProofReasoner)
+from tools.probe_route_topology import batch_of as probe_batch, probe as probe_rounds
+from tools.train_algebra_gln import build
 
 
 def coordinates(config, batch=3):
@@ -156,6 +160,67 @@ class MagnitudeTableTests(unittest.TestCase):
         with torch.no_grad():
             self.assertTrue(torch.allclose(model.gln(coords, metadata).consequent_logits,
                 restored.gln(coords, metadata).consequent_logits, atol=1e-6))
+
+
+class ReleasedTopologyClaims(unittest.TestCase):
+    """Pins the two measurements `docs/neuron-self-routing-20261213.md` §7 rests on.
+
+    Both are cheap (one forward pass each) and both were the difference between two opposite
+    conclusions, so they belong in CI rather than in a report nobody re-runs: the released model must
+    not route into itself, and the hub concentration must stay an *initialisation* property. If a future
+    destination-capacity term disperses the graph, the dispersion test still passes while the published
+    tables change, which is the intended signal to update §7.
+    """
+
+    folder = Path(__file__).resolve().parents[1] / 'checkpoints' / 'algebra-gln-neuron-routing'
+
+    def setUp(self):
+        if not (self.folder / 'mixed_logic_model.pt').exists():
+            self.skipTest('released routing checkpoint is not present')
+        self.trained = MixedProofReasoner.from_pretrained(self.folder).eval()
+
+    def probe(self, model, coords, metas):
+        return probe_rounds(model, coords, metas)
+
+    def transitions(self):
+        rows, _ops, _names = build(16, 0, 3, 'times3')
+        return [row for row in rows if row['held'] == 'train']
+
+    def test_self_loops_do_not_eat_the_fanout_budget(self):
+        rows = self.transitions()
+        coords, metas = probe_batch(self.trained, rows)
+        for item in self.probe(self.trained, coords, metas):
+            self.assertLess(item['self_loop_share'], 0.5,
+                f'round {item["round"]}: routing has collapsed onto self-forwarding')
+            self.assertGreaterEqual(item['targets_per_sample'], 2.0)
+
+    def test_training_increases_input_dependence_of_the_selection(self):
+        """Trained scores must separate destinations far more sharply than fresh weights do."""
+        rows = self.transitions()
+        coords, metas = probe_batch(self.trained, rows)
+        trained = self.probe(self.trained, coords, metas)
+        torch.manual_seed(0)
+        fresh = MixedProofReasoner(self.trained.config).eval()
+        fresh.symbol_values = self.trained.symbol_values
+        untrained = self.probe(fresh, coords, metas)
+        for before, after in zip(untrained, trained):
+            self.assertGreater(after['logit_std'], 5.0 * before['logit_std'],
+                'routing scores did not become input-dependent under training')
+            self.assertGreater(after['boundary_gap'], before['boundary_gap'])
+
+    def test_published_measurement_matches_a_fresh_probe(self):
+        """The paper's table may not drift away from the weights that are actually committed."""
+        record = self.folder.parents[1] / 'docs' / 'measurements' / 'route-topology-released-20261213.json'
+        if not record.exists():
+            self.skipTest('topology measurement is not present')
+        published = json.loads(record.read_text(encoding='utf-8'))
+        rows = self.transitions()
+        coords, metas = probe_batch(self.trained, rows)
+        self.assertEqual(published['transitions'], len(rows))
+        for published_round, measured in zip(published['rounds'], self.probe(self.trained, coords, metas)):
+            for key in ('targets_per_sample', 'receivers_batch', 'top_share', 'self_loop_share'):
+                self.assertAlmostEqual(published_round[key], measured[key], places=2,
+                    msg=f'round {measured["round"]} field {key} no longer matches the committed probe')
 
 
 if __name__ == '__main__':

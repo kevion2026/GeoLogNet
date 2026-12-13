@@ -1,0 +1,54 @@
+{
+  "checkpoint": "checkpoints\\algebra-gln-neuron-routing",
+  "untrained": false,
+  "config": {
+    "symbols": 26,
+    "route_rounds": 3,
+    "route_fanout": 4,
+    "route_width": 8,
+    "value_channels": 24
+  },
+  "transitions": 88,
+  "legal_transitions": 70,
+  "rounds": [
+    {
+      "round": 0,
+      "pairs": 9152,
+      "targets_per_sample": 7.28,
+      "dense_targets": 26,
+      "receivers_batch": 8,
+      "batch_indegree": 9152,
+      "top_share": 0.927,
+      "top_n": 6,
+      "self_loop_share": 0.04,
+      "logit_std": 1.1353,
+      "boundary_gap": 0.21181
+    },
+    {
+      "round": 1,
+      "pairs": 9152,
+      "targets_per_sample": 7.25,
+      "dense_targets": 26,
+      "receivers_batch": 8,
+      "batch_indegree": 9152,
+      "top_share": 0.953,
+      "top_n": 6,
+      "self_loop_share": 0.04,
+      "logit_std": 1.4087,
+      "boundary_gap": 0.31795
+    },
+    {
+      "round": 2,
+      "pairs": 9152,
+      "targets_per_sample": 7.3,
+      "dense_targets": 26,
+      "receivers_batch": 8,
+      "batch_indegree": 9152,
+      "top_share": 0.927,
+      "top_n": 6,
+      "self_loop_share": 0.042,
+      "logit_std": 1.432,
+      "boundary_gap": 0.25262
+    }
+  ]
+}

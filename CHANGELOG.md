@@ -46,6 +46,16 @@ corrections to experiment reports are not versions; they are recorded as ⚠️ 
 - **测量件** `docs/measurements/algebra-routing-compare-20261213.json`（1500/3500 步网格）与
   `algebra-routing-compare6k-20261213.json`（6000 步收敛对照）。
   Measurement files for the under-trained grid and the converged comparison.
+- **路由拓扑探针 `tools/probe_route_topology.py`**：GLN 核只返回两个头输出、不返回选中的边，因此该工具用
+  forward hook 复算 `topk` 掩码，输出每轮的每样本目标数、全批接收者、top-q 入边占比、自环率、打分离散度
+  与入选边界间隔，并提供 `--untrained` 与 `--random-inputs` 两个对照臂。配套测量件
+  `route-topology-{released,untrained,untrained-random}-20261213.json`。
+  **`tools/probe_route_topology.py`**: the kernel returns only its two heads, so this tool hooks `route_score` /
+  `route_send` and re-derives the top-k mask, reporting per-round destinations per sample, batch receivers, top-q
+  incoming share, self-loop rate, score dispersion and selection margin, with `--untrained` and `--random-inputs`
+  controls. Measurements committed alongside.
+- **技术报告 `docs/neuron-self-routing-20261213.md`**（英文，完整架构 + 机制形式化 + 全部代数实验 + 对照与限制）。
+  **`docs/neuron-self-routing-20261213.md`**: the full English technical report on the mechanism.
 - **持续集成** `.github/workflows/tests.yml`：Linux 与 Windows，Python 3.11 与 3.13，运行全套 unittest 加两个静态检查。
   **CI**: `.github/workflows/tests.yml` runs the full unittest suite plus both static checks on Linux and Windows.
 
@@ -67,6 +77,17 @@ corrections to experiment reports are not versions; they are recorded as ⚠️ 
 - **测试套件的临时目录统一使用 `ignore_cleanup_errors=True`**，消除 Windows 上 26 个与本意无关的清理错误。
   **Test temp folders now pass `ignore_cleanup_errors=True`**, removing 26 Windows cleanup errors unrelated to what
   the tests were asserting.
+- **撤回一处路由解释**：README 与模型卡此前称"发布权重学到的拓扑塌成枢纽，而未训练同构核 26 个神经元全部参与
+  （top-6 占 30%），故集中是训练结果"。该未训练对照取自 `symbols=30` 且分母为逐样本而非全批，无法用已提交探针复现。
+  同配置同统计量的对照显示未训练核**更**集中（5/26 接收者、top-6 占 1.000，随机输入亦然），因此枢纽来自初始化
+  与打分几何，而非优化器选择；链式增益的归因相应改为"固定稀疏骨干上的带权重分阶段汇聚"。原文保留并加 ⚠️ 更正块。
+  **Withdrawn interpretation of the routing topology.** The README and model card stated that hub concentration was a
+  learned property, citing an untrained reference that used all 26 neurons with a 30% top-six share. That reference came
+  from a different alphabet size (`symbols=30`) and a different denominator (per-sample rather than per-batch) and does
+  not reproduce under the committed probe. With a matched control the untrained kernel is *more* concentrated
+  (5/26 receivers, top-six share 1.000, also on random inputs), so the hub is an artefact of initialisation and score
+  geometry. The chain gain is now attributed to weighted staged aggregation over a largely fixed sparse backbone.
+  The original text is kept with a ⚠️ correction block.
 
 ### Fixed / 修复
 
@@ -79,6 +100,13 @@ corrections to experiment reports are not versions; they are recorded as ⚠️ 
 
 ### Known limitations / 已知限制
 
+- 两个决定性对照未跑：**冻结拓扑**（目标集合固定为未训练时的选择，只训 gate 权重）与**随机固定子集**
+  （用随机 \(k\) 元组替代 `route_score` 的 top-\(k\)）。由于集中现象在初始化就存在，这两个实验才能判定
+  "可学习的选择"是否真的有贡献；在此之前 8 跳链的增益只能归因于子集式带权重汇聚。
+  Two decisive control arms are unrun: **frozen topology** (destinations fixed at their untrained selection, only the
+  gate weights trained) and **random fixed subsets** (a random \(k\)-tuple replacing `route_score`'s top-\(k\)). Because
+  the concentration predates training, only these can establish whether the *learnable* selection contributes anything;
+  until then the chain gain is attributable to subset-selective weighted aggregation.
 - 自路由在**头级别**（直接调用 `model.gln`）验证，尚未接入 `tools/infer_mixed_logic.py` 文本入口，也未与
   `verify_certificate` 的复算语义（`commit_predicted`）对齐。
   Self-routing is validated at head level (`model.gln`) and is not yet reachable from `tools/infer_mixed_logic.py`,

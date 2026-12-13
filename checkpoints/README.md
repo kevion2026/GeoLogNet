@@ -79,28 +79,44 @@ model = MixedProofReasoner.from_pretrained('checkpoints/algebra-gln-neuron-routi
 print(model.config.route_rounds, tuple(model.symbol_values.shape))  # 3  (26, 24)
 ```
 
-## 学到的路由拓扑 / The routing topology that was learned
+## 实测路由拓扑 / The measured routing topology
 
-**中文** 在这份权重上逐轮捕获被选中的边（88 条真实训练转移、`symbols=26`、`route_fanout=4`）：
+**中文** 在这份权重上逐轮捕获被选中的边（88 条真实训练转移、`symbols=26`、`route_fanout=4`；
+`python -m tools.probe_route_topology`）：
 
-| 轮次 | 每个样本实际收到消息的目标数 | 全批有入边的神经元 | top-6 占全部入边 | 自环 |
-|---|---|---|---|---|
-| 0 | 4.1 / 26 | 6 / 26 | 1.000 | 3.8% |
-| 1 | 4.4 / 26 | 9 / 26 | 0.887 | 3.7% |
-| 2 | 5.2 / 26 | 18 / 26 | 0.876 | 4.1% |
+| 轮次 | 每个样本到达的目标数 | 全批有入边的神经元 | top-6 占全部入边 | 自环 | 打分离散度 | 入选边界间隔 |
+|---|---|---|---|---|---|---|
+| 0 | 7.28 / 26 | 8 / 26 | 0.927 | 4.0% | 1.135 | 0.212 |
+| 1 | 7.25 / 26 | 8 / 26 | 0.953 | 4.0% | 1.409 | 0.318 |
+| 2 | 7.30 / 26 | 8 / 26 | 0.927 | 4.2% | 1.432 | 0.253 |
 
-**English** Edges selected by this weight, captured round by round (88 real training transitions; `symbols=26`, `route_fanout=4`):
+**English** Edges selected by this weight, captured round by round (88 real training transitions; `symbols=26`, `route_fanout=4`; `python -m tools.probe_route_topology`):
 
-| Round | Destinations reached per sample | Neurons with any incoming edge | Top-6 share of incoming edges | Self-loops |
-|---|---|---|---|---|
-| 0 | 4.1 / 26 | 6 / 26 | 1.000 | 3.8% |
-| 1 | 4.4 / 26 | 9 / 26 | 0.887 | 3.7% |
-| 2 | 5.2 / 26 | 18 / 26 | 0.876 | 4.1% |
+| Round | Destinations reached per sample | Neurons with any incoming edge | Top-6 share of incoming edges | Self-loops | Score dispersion | Selection margin |
+|---|---|---|---|---|---|---|
+| 0 | 7.28 / 26 | 8 / 26 | 0.927 | 4.0% | 1.135 | 0.212 |
+| 1 | 7.25 / 26 | 8 / 26 | 0.953 | 4.0% | 1.409 | 0.318 |
+| 2 | 7.30 / 26 | 8 / 26 | 0.927 | 4.2% | 1.432 | 0.253 |
 
-**中文** 换言之：这个模型学到的不是丰富的两两连接图，而是**先汇聚到少数枢纽、再逐轮扩散**的分层结构。未训练的同构核
-（26 个神经元全部参与、top-6 占 30%）说明集中是训练出来的，不是机制缺陷。引用这份权重时请连同这一点一起说明。
+**中文** 关键对照：把同一配置的核换成**未训练**权重、喂同样的 88 条转移，接收者只剩 5 个、top-6 占
+1.000、打分离散度仅 0.10、边界间隔 0.02；再喂**随机状态**（打乱输入相关性）仍是 6–7 个接收者、
+top-6 占 0.996–1.000。也就是说**流量塌到少数枢纽发生在训练之前**：打分场接近平坦时 `topk` 退化为
+"按序号取前几个"。训练把离散度抬高约 11 倍、接收者从 5 提到 8，但没有让路由变成内容寻址的图。
+因此这份权重的正确描述是：在一条**大致固定的稀疏骨干**上做三轮带权重汇聚。引用这份权重时请连同本节
+与[技术报告 §7](../docs/neuron-self-routing-20261213.md) 一起说明。
 
-**English** In other words, this model did not learn a rich pairwise graph; it learned **few hubs first, then a wider spread**. An untrained kernel of the same configuration uses all 26 neurons with its top six taking 30%, which shows the concentration is trained behaviour and not a mechanical defect. Please report this alongside any use of these weights.
+**English** The decisive control: with the *untrained* kernel of this same configuration, fed the same 88
+transitions, only 5 neurons receive traffic, the top six hold 1.000 of incoming edges, score dispersion is
+0.10 and the boundary margin 0.02; fed **random** states it concentrates just as hard (6–7 receivers,
+top-6 share 0.996–1.000). The hub therefore exists **before training** — with a nearly flat score field,
+`topk` degenerates into taking the lowest indices. Training raises dispersion about 11× and receivers from
+5 to 8, but does not turn routing into a content-addressed graph. The correct description of these weights
+is *three rounds of weighted aggregation over a largely fixed sparse backbone*. Please report this, together
+with [the technical report §7](../docs/neuron-self-routing-20261213.md), alongside any use of them.
+
+> **⚠️ 早先版本本节写的是"未训练核 26 个神经元全部参与、top-6 占 30%，故集中是训练结果"，已撤回**：那条对照用了不同的字母表规模（`symbols=30`）与不同的分母（逐样本而非全批），无法用已提交的探针复现。补齐同配置对照后结论相反。
+> **⚠️ An earlier version of this section claimed the concentration was learned, citing an untrained reference of 26/26 neurons and a 30% top-six share. Withdrawn:** that reference used a different alphabet size (`symbols=30`) and a different denominator (per-sample, not per-batch), and does not reproduce under the committed probe. With a matched control the conclusion reverses.
+
 
 ## 重新生成 / Regenerating
 

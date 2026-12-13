@@ -27,7 +27,8 @@ management on one generic recurrent executor. Read the architecture note first, 
 | [混合逻辑控制修复 / Control fix](mixed-logic-control-20261212.md) | on-policy 控制标签、1–8 跳串行链课程、按跳分桶曲线与死读诊断 |
 | [混合逻辑深度外推 / Depth extrapolation](mixed-logic-deep-memory-20261212.md) | 分段续推、引理记忆块、可复算证书与 256 跳链的成本曲线 |
 | [极小参数与代数变换 / Tiny-parameter algebra](algebra-transfer-tiny-20261212.md) | 参数阶梯 18,828 → 1,136 仍全通、762 起断崖。**结论通道为抄写，1.000 不代表代数能力，见下条 / the conclusion channel was a copy; 1.000 is not algebraic ability — see the next row** |
-| [GLN 自主代数变换与神经元路由 / GLN-produced algebra and neuron routing](algebra-gln-numeric-20261213.md) | 切断结论通道 + 温度计数值编码后 GLN 自身产出变换（held-out 0.90~0.93）；LemmaLedger 承载链式状态；**新增无注意力的神经元级稀疏转发及其三种子配对网格** |
+| [GLN 自主代数变换与神经元路由 / GLN-produced algebra and neuron routing](algebra-gln-numeric-20261213.md) | 切断结论通道 + 温度计数值编码后 GLN 自身产出变换（held-out 0.90~0.93）；LemmaLedger 承载链式状态；无注意力神经元级稀疏转发的三种子配对网格；**第九节第 7 条含一处拓扑解释的撤回** |
+| [神经元自路由技术报告 / Neuron self-routing technical report](neuron-self-routing-20261213.md) | **英文论文体全文**：机制形式化定义、与注意力/MoE 的结构差异（P1–P5）、参数与复杂度推导、配对实验、成本、三臂拓扑对照（枢纽源自初始化）、负结果与限制、复现命令 |
 
 这套实现的主要价值是把共享参数的神经推导组织成可暂停、可追溯、可约束资源的执行过程。通用执行器不含具体逻辑规则；
 现有适配器的能力范围仍由表示、训练与测试决定。

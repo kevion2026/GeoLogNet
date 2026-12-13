@@ -161,25 +161,37 @@ print(result.status, sorted(result.knowledge.known), result.trace.reads)
 
 **English** With the default `route_rounds=0` these modules are never created: the old path stays bit-identical and existing checkpoints need no retraining.
 
-**中文** 在发布的训练模型上实测路由拓扑（`symbols=26`、`route_fanout=4`、88 条真实训练转移、逐轮捕获）：
+**中文** 在发布的训练模型上实测路由拓扑（`symbols=26`、`route_fanout=4`、88 条真实训练转移、逐轮捕获；`tools/probe_route_topology.py`）：
 
-| 轮次 | 每个样本实际收到的目标数 | 全批有入边的神经元 | top-6 神经元占全部入边 | 自环占比 |
-|---|---|---|---|---|
-| 0 | 4.1 / 26 | 6 / 26 | 1.000 | 3.8% |
-| 1 | 4.4 / 26 | 9 / 26 | 0.887 | 3.7% |
-| 2 | 5.2 / 26 | 18 / 26 | 0.876 | 4.1% |
+| 轮次 | 每个样本到达的目标数 | 全批有入边的神经元 | top-6 占全部入边 | 自环 | 打分离散度 | 入选边界间隔 |
+|---|---|---|---|---|---|---|
+| 0 | 7.28 / 26 | 8 / 26 | 0.927 | 4.0% | 1.135 | 0.212 |
+| 1 | 7.25 / 26 | 8 / 26 | 0.953 | 4.0% | 1.409 | 0.318 |
+| 2 | 7.30 / 26 | 8 / 26 | 0.927 | 4.2% | 1.432 | 0.253 |
+| *未训练（同样输入）* | 5.00 / 26 | 5 / 26 | 1.000 | 3.8% | 0.101 | 0.025 |
+| *未训练（随机输入）* | 4.81–6.28 / 26 | 6–7 / 26 | 0.996–1.000 | 3.8–4.0% | 0.103–0.109 | 0.024–0.042 |
 
-两点结论。其一，扇出预算没有被自环吃掉（自环约 4%，机制确实把消息发给别的神经元）。其二，**学出来的拓扑是枢纽式的**：第 0 轮几乎全部流量汇入约 6 个神经元，之后逐轮扩散到 9 个、18 个。同一配置未训练时 26 个神经元全部参与、top-6 只占 30%，所以这种集中是训练的结果，不是机制的偏差。这与"链式变好而单步持平"的现象一致——收益更像来自**分层的汇聚阶段**，而不是丰富的两两连接。给每个目标加容量或多样性约束是自然的下一步，本项目尚未做。
+两点结论。其一，扇出预算没有被自环吃掉（自环约 4%，机制确实把消息发给别的神经元）。其二，**流量高度集中在少数枢纽（8/26 个接收者，top-6 占 93%）——但这个集中不是训练学来的**：同一配置未训练的核收到同样输入时只喂给 5 个神经元（top-6 占 1.000），喂随机状态时同样塌成 6–7 个。未训练时打分场几乎是平的（离散度 0.10、入选边界间隔 0.02），`topk` 因此退化成"按序号取前几个"；训练把离散度抬高约 11 倍、接收者从 5 个提升到 8 个，但没有逃出小集合。所以链式增益应归因为**在一条大致固定的稀疏骨干上做带权重的分阶段汇聚**，而不是内容寻址的两两通信。
 
-**English** Routing topology measured on the released trained model (`symbols=26`, `route_fanout=4`, 88 real training transitions, captured per round):
+> **⚠️ 本节早先版本的结论已撤回。** 原文称"未训练时 26 个神经元全部参与、top-6 只占 30%，因此集中是训练的结果"。那条对照是在**不同字母表规模**（`symbols=30`）上、用**不同的分母**（逐样本而非全批）测的，用现在这个已提交的探针无法复现。补齐同配置对照后结论相反：未训练核比训练后的核更集中。方法与数据见[技术报告 §7](docs/neuron-self-routing-20261213.md)。
 
-| Round | Destinations actually reached per sample | Neurons with any incoming edge (batch) | Share of all incoming edges taken by the top 6 | Self-loops |
-|---|---|---|---|---|
-| 0 | 4.1 / 26 | 6 / 26 | 1.000 | 3.8% |
-| 1 | 4.4 / 26 | 9 / 26 | 0.887 | 3.7% |
-| 2 | 5.2 / 26 | 18 / 26 | 0.876 | 4.1% |
+给每个目标加容量或多样性约束、以及"固定拓扑/随机子集"两个对照臂，都是自然的下一步，本项目尚未做。
 
-Two conclusions. First, the fan-out budget is not wasted on self-loops (about 4%), so the mechanism really does pass messages between distinct neurons. Second, **the learned topology is hub-centred**: in round 0 almost all traffic funnels into roughly six neurons, spreading to nine and then eighteen in later rounds. An untrained kernel of the same configuration uses all 26 neurons and its top six take only 30%, so the concentration is trained behaviour rather than a mechanical artefact. This is consistent with the observed pattern of better chains and unchanged single-step accuracy — the gain looks like it comes from **staged aggregation** rather than from rich pairwise communication. Adding per-destination capacity or a diversity pressure is the obvious next step, and is not done here.
+**English** Routing topology measured on the released trained model (`symbols=26`, `route_fanout=4`, 88 real training transitions, captured per round; `tools/probe_route_topology.py`):
+
+| Round | Destinations reached per sample | Neurons with any incoming edge (batch) | Share of incoming edges taken by top 6 | Self-loops | Score dispersion | Selection margin |
+|---|---|---|---|---|---|---|
+| 0 | 7.28 / 26 | 8 / 26 | 0.927 | 4.0% | 1.135 | 0.212 |
+| 1 | 7.25 / 26 | 8 / 26 | 0.953 | 4.0% | 1.409 | 0.318 |
+| 2 | 7.30 / 26 | 8 / 26 | 0.927 | 4.2% | 1.432 | 0.253 |
+| *untrained, same inputs* | 5.00 / 26 | 5 / 26 | 1.000 | 3.8% | 0.101 | 0.025 |
+| *untrained, random inputs* | 4.81–6.28 / 26 | 6–7 / 26 | 0.996–1.000 | 3.8–4.0% | 0.103–0.109 | 0.024–0.042 |
+
+Two conclusions. First, the fan-out budget is not wasted on self-loops (about 4%), so the mechanism really does pass messages between distinct neurons. Second, **traffic is highly concentrated on a few hubs (8 of 26 receivers, top six holding 93%) — but that concentration is not learned**: an untrained kernel of the same configuration fed the same transitions routes into just 5 neurons (top-6 share 1.000), and so does one fed random states. Before training the score field is nearly flat (dispersion 0.10, boundary margin 0.02), so `topk` degenerates into "take the lowest indices"; training raises dispersion roughly 11× and lifts receivers from 5 to 8, but never escapes the small set. The chain gain is therefore attributable to **weighted staged aggregation over a largely fixed sparse backbone**, not to content-addressed pairwise communication.
+
+> **⚠️ The earlier version of this section is withdrawn.** It stated that an untrained kernel of the same configuration used all 26 neurons with its top six taking 30%, and concluded that concentration was trained behaviour. That control was measured on a different alphabet size (`symbols=30`) and with a different denominator (per-sample rather than per-batch), and it does not reproduce under the committed probe. With the matched control the conclusion reverses: the untrained kernel is *more* concentrated than the trained one. Method and data: [technical report §7](docs/neuron-self-routing-20261213.md).
+
+Per-destination capacity or diversity terms, and the frozen-topology / random-subset control arms, are the obvious next steps and are not done here.
 
 **中文** 代价：推理时（batch=1）开销在噪声范围内；训练时的成对打分使成本随 `batch × symbols² × route_rounds` 增长。CPU、`symbols=30`、`width=48`、batch=172 上一次前向+反向：
 
@@ -269,9 +281,9 @@ python -m tools.train_algebra_release
 
 **English** A methodological lesson that also constrains how this repository reports its own results: generalisation numbers are extremely sensitive to training steps (the same configuration gives 0.089 at 5000 steps and 0.933 at 6000). **A single seed at a single step count is never treated as a conclusion**; comparing architecture changes requires fixed steps, fixed data splits, and several seeds. Every comparison in this README obeys that rule.
 
-**中文** 尚未覆盖的范围：等式/有向模型不含多前提证明、量词、否定或自然语言推理；混合逻辑实验只验证了多规则路由与神经满足度判断能够协作。`not_proved` 表示当前搜索未成功，**不是**逻辑否定证书；`budget_exhausted` 表示执行未完成。循环控制、回退与状态去重的贡献需要结合消融判断，不能仅由长链正确率推断。神经元自路由目前只在头级别（直接调用 `model.gln`）验证，尚未接入 `tools/infer_mixed_logic.py` 的文本入口。上一节的枢纽集中也未处理：没有对每个目标设容量或多样性约束，因此"更分散的拓扑是否能让链式再涨"仍是未知。
+**中文** 尚未覆盖的范围：等式/有向模型不含多前提证明、量词、否定或自然语言推理；混合逻辑实验只验证了多规则路由与神经满足度判断能够协作。`not_proved` 表示当前搜索未成功，**不是**逻辑否定证书；`budget_exhausted` 表示执行未完成。循环控制、回退与状态去重的贡献需要结合消融判断，不能仅由长链正确率推断。神经元自路由目前只在头级别（直接调用 `model.gln`）验证，尚未接入 `tools/infer_mixed_logic.py` 的文本入口。上一节的枢纽集中也未处理：没有对每个目标设容量或多样性约束，而且"冻结拓扑"与"随机子集"两个对照臂尚未跑——由于集中现象在初始化就存在，这两个实验是判断**可学习的选择本身**是否有效的关键，目前不能宣称增益来自学习到的路由图。
 
-**English** Out of scope so far: the equality/directed model covers no multi-premise proofs, quantifiers, negation, or natural-language inference, and the mixed-logic experiments only show that multi-rule routing and a neural satisfaction judgement can cooperate. `not_proved` means the current search failed; it is **not** a certificate of negation. `budget_exhausted` means the run did not finish. The contribution of loop control, backtracking, and state deduplication must be judged with ablations rather than inferred from long-chain accuracy alone. Neuron self-routing is validated at head level (calling `model.gln` directly) and is not yet wired into the text entry point `tools/infer_mixed_logic.py`. The hub concentration above is also unaddressed: no per-destination capacity or diversity term is applied, so whether a more dispersed topology would extend chains further remains unknown.
+**English** Out of scope so far: the equality/directed model covers no multi-premise proofs, quantifiers, negation, or natural-language inference, and the mixed-logic experiments only show that multi-rule routing and a neural satisfaction judgement can cooperate. `not_proved` means the current search failed; it is **not** a certificate of negation. `budget_exhausted` means the run did not finish. The contribution of loop control, backtracking, and state deduplication must be judged with ablations rather than inferred from long-chain accuracy alone. Neuron self-routing is validated at head level (calling `model.gln` directly) and is not yet wired into the text entry point `tools/infer_mixed_logic.py`. The hub concentration above is also unaddressed: no per-destination capacity or diversity term is applied, and the frozen-topology and random-subset control arms have not been run. Because the concentration is already present at initialisation, those two experiments are what would establish whether the *learnable* selection contributes anything; until then the gain cannot be credited to a learned routing graph.
 
 ---
 
@@ -339,6 +351,7 @@ checkpoints/    随源码分发的两个代数模型（见 checkpoints/README.md
 ## 文档 / Documentation
 
 - [架构与执行框架 / Propagation framework](docs/propagation-framework.md)
+- [神经元自路由技术报告 / Neuron self-routing technical report](docs/neuron-self-routing-20261213.md)（英文全文 / full paper-length report）
 - [代数变换与神经元路由报告 / Algebra & routing report](docs/algebra-gln-numeric-20261213.md)
 - [极小参数代数迁移（含更正声明）/ Tiny-parameter algebra transfer](docs/algebra-transfer-tiny-20261212.md)
 - [混合逻辑路由 / Mixed-logic routing](docs/mixed-logic-20261212.md)
