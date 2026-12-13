@@ -9,7 +9,7 @@ authors:
 repository-code: "https://github.com/kevion2026/GeoLogNet"
 url: "https://github.com/kevion2026/GeoLogNet"
 license: MIT
-version: "0.3.0"
+version: "0.3.1"
 date-released: "2026-12-13"
 keywords:
   - neural-reasoning
@@ -26,5 +26,5 @@ preferred-citation:
     - name: "GeoLogNet contributors"
   repository-code: "https://github.com/kevion2026/GeoLogNet"
   license: MIT
-  version: "0.3.0"
+  version: "0.3.1"
   date-released: "2026-12-13"

@@ -218,10 +218,20 @@ class ReleasedTopologyClaims(unittest.TestCase):
         rows = self.transitions()
         coords, metas = probe_batch(self.trained, rows)
         self.assertEqual(published['transitions'], len(rows))
+        # Every field here is a ratio over whole edges, so its last published digit moves by one edge:
+        # 1/88 = 0.0114 for a per-sample mean, 1/(88 x fan-out) for a share. Comparing at `places=2`
+        # demanded half of that, which a single tied-score re-ordering inside `topk` crosses between CPUs --
+        # observed as round 2 reading 5.20 on Linux against the published 5.19, with every other cell
+        # (including `receivers_batch` and both shares) identical. The bounds below are two edges wide,
+        # which still catches the drift this test exists for: the tensor-pairing bug it was written after
+        # moved `targets_per_sample` by whole tenths (7.28 against 4.12).
+        edges = published['transitions'] * self.trained.config.route_fanout
         for published_round, measured in zip(published['rounds'], self.probe(self.trained, coords, metas)):
-            for key in ('targets_per_sample', 'receivers_batch', 'top_share', 'self_loop_share'):
-                self.assertAlmostEqual(published_round[key], measured[key], places=2,
-                    msg=f'round {measured["round"]} field {key} no longer matches the committed probe')
+            for key, delta in (('targets_per_sample', 2.0 / len(rows)), ('receivers_batch', 1),
+                ('top_share', 2.0 / edges), ('self_loop_share', 2.0 / edges)):
+                self.assertLessEqual(abs(measured[key] - published_round[key]), delta + 1e-9,
+                    msg=f'round {measured["round"]} field {key} no longer matches the committed probe '
+                        f'({published_round[key]} against {round(measured[key], 4)}, bound {round(delta, 4)})')
 
 
 class SelectionSensitivityTests(unittest.TestCase):

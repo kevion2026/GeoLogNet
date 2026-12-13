@@ -4,6 +4,7 @@ import os
 import re
 import shutil
 import tempfile
+import warnings
 from pathlib import Path
 import unittest
 from unittest.mock import patch
@@ -169,6 +170,34 @@ class TrainingAndContractTest(unittest.TestCase):
         # delete while a scanner holds the file), so the guarantee under test is the loaded weights,
         # not the directory listing.
         torch.testing.assert_close(model.embedding.weight, loaded.embedding.weight)
+
+    def test_unavailable_safetensors_writer_is_reported_not_swallowed(self):
+        """A missing transitive dependency must announce itself, because it changes the file format.
+
+        `safetensors.torch` fails to import when numpy is missing too, which is the ordinary state of an
+        environment built from the CPU torch wheel, and the fallback silently picks the weight file that
+        `from_pretrained` will then trust by timestamp.
+        """
+        model = build()
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
+            with patch.dict("sys.modules", {"safetensors.torch": None}), self.assertWarnsRegex(
+                    RuntimeWarning, "pytorch_model.bin instead of model.safetensors"):
+                model.save_pretrained(folder)
+            self.assertTrue((Path(folder) / "pytorch_model.bin").is_file())
+            self.assertFalse((Path(folder) / "model.safetensors").is_file())
+
+    def test_reading_safetensors_without_a_reader_names_the_missing_module(self):
+        model = build()
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore", RuntimeWarning)
+                model.save_pretrained(folder)
+            reference = Path(folder) / "model.safetensors"
+            if not reference.is_file():
+                self.skipTest("this environment cannot write safetensors, so there is nothing to read")
+            with patch.dict("sys.modules", {"safetensors.torch": None}):
+                with self.assertRaisesRegex(ImportError, "safetensors"):
+                    GeoLogNetForCausalLM.from_pretrained(folder, strict=True)
 
     def test_newer_weights_file_wins_when_both_formats_are_present(self):
         # Model B is the abandoned checkpoint, saved in safetensors; model A is the one retrained and

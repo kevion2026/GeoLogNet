@@ -20,6 +20,7 @@ from __future__ import annotations
 import math
 import bisect
 import weakref
+import warnings
 from dataclasses import dataclass
 from typing import Dict, List, Optional, Sequence, Tuple
 
@@ -1734,7 +1735,13 @@ class GeoLogNetForCausalLM(nn.Module):
             save_file({key: value.contiguous() for key, value in state.items()},
                       str(directory / "model.safetensors"))
             alternate = directory / "pytorch_model.bin"
-        except ImportError:
+        except ImportError as exc:
+            # ``safetensors.torch`` also fails to import when one of *its* requirements is missing -- numpy
+            # is not declared by the CPU torch wheel, so a plain ``pip install`` environment regularly lands
+            # here. Swallowing that as "optional dependency absent" would silently change the on-disk format
+            # and, worse, silently decide which file ``from_pretrained`` then trusts, so the degradation is
+            # reported together with the module that actually caused it.
+            warnings.warn(f"writing pytorch_model.bin instead of model.safetensors ({exc})", RuntimeWarning)
             torch.save(state, directory / "pytorch_model.bin")
             alternate = directory / "model.safetensors"
         # If optional dependencies changed since the previous save, a stale alternate file must not
@@ -1783,7 +1790,11 @@ class GeoLogNetForCausalLM(nn.Module):
         if weights.is_file() and binary.is_file() and binary.stat().st_mtime > weights.stat().st_mtime:
             weights = None
         if weights is not None and weights.is_file():
-            from safetensors.torch import load_file
+            try:
+                from safetensors.torch import load_file
+            except ImportError as exc:
+                raise ImportError(f"{weights} needs the safetensors reader, which is unavailable here "
+                    f"({exc}); re-save with pytorch_model.bin or install the missing module") from exc
             state = load_file(str(weights))
         elif (directory / "pytorch_model.bin").is_file():
             # weights_only: a checkpoint is data, not code. Loading a plain torch.save payload

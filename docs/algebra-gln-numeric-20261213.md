@@ -278,7 +278,14 @@ incoming_j = Σ_i sigmoid(logits[i,j]) · keep[i,j] · send_i
 - `tests/test_library_regressions.py::test_newer_weights_file_wins_when_both_formats_are_present` 曾在本机
   **依赖文件系统删除是否真的生效**：`save_pretrained` 若能删掉旧格式，测试就在 `os.utime` 处报
   `FileNotFoundError`。现在改为显式复制一份 safetensors 制造"两种格式共存"，被测的是加载规则而不是删除行为。
-- 结果：`python -m unittest discover -s tests -t .` → **Ran 432, OK (skipped=1)**，0 error 0 failure；
+- **发布标签在干净克隆上跨平台复验（Linux）**：克隆 `v0.3.0` 后按 CI 的命令跑，全套 432 项里**只有 1 项失败**——
+  `ReleasedTopologyClaims` 用 `places=2` 比较一个本身就两位小数的表值，Linux runner 上 round 2 的
+  `targets_per_sample` 读 5.20 对 5.19，差值恰为 \(1/88\)（一条转移的并列分重排），其余单元格逐位相同。断言改为按"边"
+  给容差后两台机器都绿。同一次复验还查出：`safetensors.torch` 在缺 numpy 时抛 `ModuleNotFoundError`，被保存路径静默
+  吞成 `.bin` 降级，测试把原因误报成"safetensors is unavailable"——现在保存侧告警、读取侧点名缺的模块，并各加 1 项测试。
+  CI 另设 `OMP/MKL/OPENBLAS_NUM_THREADS=1`（发布数字全部在单线程下测得）并安装 `numpy` + `.[safetensors]`，否则跳过数
+  与文档口径不符。Windows/3.11 那格的 `exit 132 (SIGILL)` 归因尚未证实，pin 之后若仍崩即可排除线程选择。
+- 结果：`python -m unittest discover -s tests -t .` → **Ran 434, OK (skipped=1)**，0 error 0 failure；
   `tools/check_static` → clean；`tools/check_library_contract` → consistent
   （新增 `reasoning` 区域，实际执行 README 中的推理代码片段与已发布检查点加载）。
 

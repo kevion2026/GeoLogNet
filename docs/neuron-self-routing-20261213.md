@@ -2,7 +2,7 @@
 
 **Architecture, matched-budget measurements, and the hub-collapse caveat**
 
-Technical report. GeoLogNet v0.3.0 (tag `v0.3.0`), 2026-12-13.
+Technical report. GeoLogNet v0.3.1 (tag `v0.3.1`), 2026-12-13.
 Artifacts: code `geolognet/mixed_logic.py`, released weights `checkpoints/`, raw measurements `docs/measurements/algebra-routing-compare6k-20261213.json` and `docs/measurements/algebra-release-checkpoints-20261213.json`.
 Every number in this report was produced by the commands in §11 on a single CPU machine and is reproducible bit-for-bit with the released checkpoints.
 
@@ -961,7 +961,7 @@ Accuracy is necessary but not sufficient for a routing claim: an implementation 
 | a frozen checkpoint round-trips with its pinned mask | topology living only in memory, so a reloaded model routes differently |
 
 The three `ReleasedTopologyClaims` assertions run against the shipped weights, so §7 is re-verified on every CI
-run rather than at the time of writing. Full suite: **432 tests, 0 failures, 0 errors** (1 skip; 36 of them
+run rather than at the time of writing. Full suite: **434 tests, 0 failures, 0 errors** (1 skip with the optional weight format installed, 3 without it; 36 of them
 in `tests/test_neuron_routing.py`, of which 5 are `SelectionAblationArmTests` — see the correction under §7.7,
 which the arm bug made necessary), plus `tools/check_static` → clean on the
 changed files and `tools/check_library_contract` → consistent. The contract checker *executes* the code

@@ -20,6 +20,16 @@ jobs:
         shell: bash
     env:
       PYTHONPATH: ${{ github.workspace }}
+      # Every figure published under docs/ was measured with single-threaded reductions, and the routing
+      # probe's `topk` tie-breaks move by one edge when the summation order changes -- enough to cross a
+      # two-decimal comparison (round 2 read 5.20 on a Linux runner against the committed 5.19, with every
+      # other cell identical). CI has to measure the same quantity the reports measured, so the thread count
+      # is pinned here instead of being left to the runner. Pinning the BLAS threading is also the standard
+      # mitigation for the exit code 132 (SIGILL) that killed the Windows/3.11 job; if that job still dies
+      # with these values set, thread selection was not the cause and the matrix needs a different fix.
+      OMP_NUM_THREADS: 1
+      MKL_NUM_THREADS: 1
+      OPENBLAS_NUM_THREADS: 1
     steps:
       - uses: actions/checkout@v4
 
@@ -28,11 +38,16 @@ jobs:
           python-version: ${{ matrix.python }}
           cache: pip
 
-      - name: Install torch (CPU wheels) and the package
+      - name: Install torch (CPU wheels), the package and the optional weight format
         run: |
           python -m pip install --upgrade pip
           python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
-          python -m pip install -e .
+          # Neither torch's CPU wheel nor `safetensors` declares numpy, yet `safetensors.torch` imports it:
+          # without it the library silently writes pytorch_model.bin and reports the fallback as
+          # "safetensors is unavailable", so the runner would never exercise the format branch that
+          # `from_pretrained`'s freshness rule is about. Installing it keeps the skip count at the one CUDA
+          # case the documentation states.
+          python -m pip install -e ".[safetensors]" numpy
 
       - name: Unit tests
         run: python -m unittest discover -s tests -t .

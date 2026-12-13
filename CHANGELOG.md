@@ -20,6 +20,60 @@ corrections to experiment reports are not versions; they are recorded as ⚠️ 
 
 ---
 
+## [0.3.1] - 2026-12-13
+
+跨平台发布验证 / Cross-platform release verification. `v0.3.0` 的 CI 在四种矩阵组合里红了三种，本补丁版处理它暴露的
+三件事：一处按错误精度比较的回归测试、一处把"缺依赖"误报成"缺 safetensors"的静默降级、以及 CI 环境与"所有已发表
+数字都在单线程下测得"这一前提不一致。公开接口与任何已发表度量数字都没有改动。
+`v0.3.0`'s CI failed on three of four matrix cells. This patch addresses what that exposed: a regression assertion
+comparing at the wrong precision, a silent format downgrade that blamed the wrong missing module, and a CI environment
+inconsistent with the single-threaded conditions every published figure was measured under. No public interface and no
+published measurement changed.
+
+### Fixed / 修复
+
+- **发布拓扑表的回归断言比的是不可能的精度**。`ReleasedTopologyClaims` 用 `places=2` 比较现场重测值与表值，而表值
+  本身已经四舍五入到两位：在 Linux runner 上 round 2 的 `targets_per_sample` 读作 5.20，已发表是 5.19，差值恰是
+  \(1/88\) —— 88 条转移里某一条的目的地出现了并列分重排，其余所有单元格（含 `receivers_batch` 与两个 share）逐位相同。
+  断言改为以"边"为单位给容差（两条边宽），仍能抓住当初促成该测试的那次漂移（张量配对错误把 7.28 变成 4.12，量级是一整个
+  十分位）。
+  **The released-topology assertion demanded an impossible precision**: `places=2` compared a fresh measurement against
+  a table value that is itself rounded to two places. On a Linux runner round 2 read 5.20 against the committed 5.19, a
+  difference of exactly \(1/88\) — one tied score re-ordered inside `topk` for one of the 88 transitions — while every
+  other cell, including `receivers_batch` and both shares, matched digit for digit. The bounds are now measured in
+  edges (two wide), which still catches the drift the test exists for: the tensor-pairing bug it was written after moved
+  `targets_per_sample` by a whole tenth (7.28 against 4.12).
+- **缺哪个依赖被误报，而且降级是无声的**。`safetensors.torch` 在 numpy 缺失时抛 `ModuleNotFoundError`，被保存路径的
+  `except ImportError` 吞掉并静默改写 `pytorch_model.bin`；对应测试还把原因写成「safetensors is unavailable」，而
+  `safetensors` 其实装着（torch 的 CPU wheel 与 `safetensors` 都不声明 numpy，所以这是 `pip install` 环境的常态）。
+  现在保存侧发出带真实缺失模块名的 `RuntimeWarning`，读取侧在拿不到阅读器时抛出点名模块的 `ImportError`（原先是裸的
+  `ModuleNotFoundError`）。新增两项测试分别钉住这两条路径。
+  **The missing dependency was misattributed, and the downgrade was silent**: `safetensors.torch` raises
+  `ModuleNotFoundError` when numpy is absent, the save path swallowed it into `pytorch_model.bin`, and the matching test
+  reported "safetensors is unavailable" on a machine where safetensors *is* installed (neither torch's CPU wheel nor
+  safetensors declares numpy, so that is the ordinary `pip install` state). The writer now warns with the module that
+  actually caused it and the reader raises an `ImportError` that names it, instead of a bare `ModuleNotFoundError`; two
+  new tests pin both paths.
+- **CI 环境与发布前提不一致**。工作流从不设置 `OMP/MKL/OPENBLAS_NUM_THREADS`，而 `docs/` 里每个数字都是在单线程下测的，
+  现在在 workflow 的 `env` 里 pin 住。Windows/3.11 的 `exit 132 (SIGILL)` 是否出自 BLAS 线程选择尚未证实——pin 是这类崩溃的
+  标准处置，若该作业仍然崩，就排除线程选择这个原因。CI 另外安装 `numpy` 与 `.[safetensors]`：否则跳过数与文档口径不一致
+  （本机 1 项跳过 = 无 CUDA；缺 numpy 的环境是 3 项）。
+  **CI did not match the conditions the figures were measured under**: the workflow set no thread limits while every
+  published number came from a single-threaded run, so `OMP/MKL/OPENBLAS_NUM_THREADS` are now pinned in the job env.
+  Whether the Windows/3.11 `exit 132 (SIGILL)` came from BLAS thread selection is unproven — pinning is the standard
+  mitigation, and if that job still dies the cause is ruled out. CI also installs `numpy` and `.[safetensors]`, because
+  otherwise the skip count contradicts the documentation (one skip here for the absent CUDA, three on a machine without
+  numpy).
+
+### Tests / 测试
+
+- 全套 **434 项、0 failure、0 error**，在 Linux（Python 3.12）与本机 Windows（3.13）上均为绿；跳过项随可选依赖变化：
+  装了 `numpy` + `safetensors` 时 1 项（无 CUDA），缺 numpy 时 3 项（另两项保护 safetensors 的写入与读取分支）。
+  **434 tests, 0 failures, 0 errors**, green on Linux (Python 3.12) and on the author's Windows box (3.13); the skip
+  count tracks optional dependencies — 1 (no CUDA) with `numpy` and `safetensors` installed, 3 without numpy.
+
+---
+
 ## [0.3.0] - 2026-12-13
 
 路由动态性的对照与度量 / Controls and metrics for routing dynamism. 这一版把 §7.6–§7.8 的对照、探针与两个写回开关
@@ -418,7 +472,8 @@ and the retraction of the learned-hub reading — is included here.
   Fixing it moved held-out accuracy from 0.829 to 0.902 and turned an all-positive error distribution into a
   symmetric one.
 
-[Unreleased]: https://github.com/kevion2026/GeoLogNet/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/kevion2026/GeoLogNet/compare/v0.3.1...HEAD
+[0.3.1]: https://github.com/kevion2026/GeoLogNet/releases/tag/v0.3.1
 [0.3.0]: https://github.com/kevion2026/GeoLogNet/releases/tag/v0.3.0
 [0.2.0]: https://github.com/kevion2026/GeoLogNet/releases/tag/v0.2.0
 [0.1.0]: https://github.com/kevion2026/GeoLogNet/commits/main
