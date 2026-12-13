@@ -18,6 +18,32 @@ corrections to experiment reports are not versions; they are recorded as ⚠️ 
 
 ## [Unreleased]
 
+### Verification / 验证
+
+- **CI 徽标由红转绿**。`v0.3.1`（`298a7b0`）的 `tests` 工作流 run 49100052595 在 ubuntu/3.13、ubuntu/3.11、windows/3.11、
+  windows/3.13 四个矩阵组合全部通过；此前 `3e6c904`、`94252f3`、`ed8ab20` 三次运行都是 failure，也就是说徽标自 `v0.3.0`
+  起就没绿过。曾以 `exit 132 (SIGILL)` 失败的 windows/3.11 在钉住 BLAS 线程数之后不再复现，但这只能说明当前配方下该组合
+  稳定通过，不足以证明线程选择就是那次崩溃的成因。
+  **The CI badge went green.** Run 49100052595 of the `tests` workflow passed all four matrix cells
+  (ubuntu/3.13, ubuntu/3.11, windows/3.11, windows/3.13) on `v0.3.1` (`298a7b0`), after three consecutive failing runs
+  (`3e6c904`, `94252f3`, `ed8ab20`) — the badge had been red since `v0.3.0`. The windows/3.11 job that died with
+  `exit 132 (SIGILL)` no longer does once the BLAS thread counts are pinned, which shows the cell is stable under the
+  current recipe but does not establish thread selection as the cause.
+- **发布产物已在干净机器上验证**（Linux, Python 3.12.11, torch 2.15.0+cpu）。从 `v0.3.1` 标签克隆后按 CI 的安装步骤
+  （`numpy` 加 `.[safetensors]`）运行全套：`Ran 434 tests ... OK (skipped=1)`；构建得 sdist 910,075 B 与 wheel 134,336 B，
+  分别 `pip install --target` 之后 `geolognet.__version__ == 0.3.1`，`MixedProofReasoner.from_pretrained` 能加载发布检查点并报告
+  `route_topology=learned`、26 符号、宽度 48、`route_fanout=4`，张量参数合计 66,301，其中 GLN 核 65,594（与报告 §6.3 表格的
+  口径一致，差值 707 是两个头部）。在 `sys.path` 只包含安装目录、不含源码树的条件下 `tests.test_neuron_routing` 的 36 项全部通过，
+  其中包含把已发表拓扑表钉在提交权重上的断言。
+  **The release artifacts were verified on a clean machine** (Linux, Python 3.12.11, torch 2.15.0+cpu): a clone of the
+  `v0.3.1` tag installed the way CI installs it (`numpy` plus `.[safetensors]`) runs `Ran 434 tests ... OK (skipped=1)`,
+  and the built sdist (910,075 B) and wheel (134,336 B) each import as 0.3.1 when installed into a target directory.
+  `MixedProofReasoner.from_pretrained` loads the released checkpoint through the installed package and reports
+  `route_topology=learned`, 26 symbols, width 48, `route_fanout=4`, 66,301 tensor parameters in total of which 65,594
+  are the GLN kernel — the scope of the table in §6.3 of the report, the 707 difference being the two heads. With `sys.path` limited to the
+  installed directory and no source tree, all 36 `tests.test_neuron_routing` tests pass, including the assertions that
+  pin the published topology table to the committed weights.
+
 ---
 
 ## [0.3.1] - 2026-12-13
