@@ -117,6 +117,24 @@ plan(goal, givens ∪ proven)      # 只看目标依赖的锥，已存的引理�
 | 64 跳链在第 30 跳断链（引入符号 1000030） | `no_progress`，`failures` 直接点名 `symbols [1000030]`，`certified 0` |
 | `max_depth=16` 跑 64 跳 | `depth_limit`，只留 16 条引理，`proved False` |
 | `capacity=12` 跑 64 跳 | `memory_full`，已证的 12 条仍然有效 |
+
+### ⚠️ 更正（2026-12-15）：引理的来源此前可以绕过网络
+
+上面第（1）（2）（3）条检查的是"这些规则能不能推出目标"，而不是"网络有没有真的推出这些结论"。旧版
+`DeepMixedProver.prove` 在每段成功后，对 `batch` 里**每一条**规则无条件按 `(kind, left, right, consequent)`
+记一条引理；`commit_predicted=False`（默认）时这不构成问题——该模式下 `infer` 只有在 `derived == node.consequent`
+时才提交，所以记下的规则必然是网络实际走过的那条。但 `commit_predicted=True` 的检查点让 GLN 自己命名结论、
+从不读 `consequent` 字段，此时只要段末目标字母恰好落在 `report.known` 里，就会有一份"网络从没做过那两步推导"
+的证书被签出来，而且 `verify_certificate` 会照常通过（它复算的是规则集，不是轨迹）。
+
+现在引理只在轨迹支持时记录：每条计划的规则必须在 `trace.derived` 里出现一条 `sources[0]` 指向该规则节点、
+`added` 含该规则结论字母的提交记录，否则整段判 `segment_failed`、不写任何引理，`failures` 点名缺了哪几条
+（"without committing rules [...]"）。判定用节点地址而非符号集合，所以"结论字母对了、但它是从别的节点来的"
+同样被拒。
+
+对已发表数字的影响：`mixed-logic-depth-control-20261212/seed-0` 在 48/128/256 跳上改动前后逐项相同
+（`proved=True`、`verified=True`、引理 48/128/256、段 6/16/32），因为该检查点是默认的
+`commit_predicted=False`。新增 3 项测试钉住闸门，`tests/test_mixed_memory.py` 为 39 项。
 | 模型自称 `proved` 但目标不在知识集 | 记为 `segment_failed`，不落引理 |
 
 这补上了上一代文档的缺口：以前是“轨迹可审计，但没有验证器复核”，现在是“对外结论必须过复算器”。
@@ -174,7 +192,7 @@ python -m unittest tests.test_mixed_memory -v
 
 ## 验证状态
 
-- `tests/test_mixed_memory.py` 36 项通过：配置校验、证书六种拒绝、记忆的 position 单调/去重/容量、计划的截断与不可闭、段重绑定、分段与状态词表、跨调用摊销、确定性。
+- `tests/test_mixed_memory.py` 39 项通过：配置校验、证书六种拒绝、引理必须由轨迹支持（3 项）、记忆的 position 单调/去重/容量、计划的截断与不可闭、段重绑定、分段与状态词表、跨调用摊销、确定性。
 - 全库 `python -m unittest discover -s tests`：**378 项 / 26 error**，与上一轮基线的 26 项完全同类（本机沙箱 `WinError 145` 临时目录清理，非逻辑失败），新增 36 项零失败。
 - `tools.check_static` clean；`tools.check_library_contract` 的导出检查通过（`__all__` 61 项全部解析），仍在退出临时目录时被同一 `WinError 145` 打断。
 - 本轮所有实验用 `outputs/mixed-logic-depth-control-20261212/seed-0`，未重训、未改 `mixed_logic.py` 与训练脚本。

@@ -18,24 +18,33 @@ GIVEN = 0  # chain_problem always starts from symbol 0
 
 
 def oracle_reason(model, *, succeed=True):
-    """Replace ``model.reason`` with a Python closure over the segment it is handed."""
+    """Replace ``model.reason`` with a Python closure over the segment it is handed.
+
+    It also emits ``trace.derived`` rows, because ``prove`` now refuses to certify a rule the trace
+    does not show being committed from that rule's own node. A test double that skipped the trace
+    would be testing a contract the real executor does not offer.
+    """
     def reason(nodes, goal, **kwargs):
         known = {node.consequent for node in nodes if node.kind == ATOM}
-        rules = [node for node in nodes if node.kind != ATOM]
-        attempts, changed = [], True
+        attempts, derived, changed = [], [], True
         while changed:
             changed = False
-            for node in rules:
+            for address, node in enumerate(nodes):
+                if node.kind == ATOM:
+                    continue
                 ignitable = (known >= set(node.antecedents) if node.kind == AND_RULE
                     else bool(known & set(node.antecedents)))
                 attempts.append(dict(applicable=ignitable))
                 if ignitable and node.consequent not in known:
                     known.add(node.consequent)
+                    derived.append(dict(id=address, added=[node.consequent], kind=node.kind,
+                        sources=[address], created_step=len(derived)))
                     changed = True
         trace = MixedProofTrace(reads=len(nodes), rounds=len(nodes) + 1,
             route_actions=3 * len(nodes), descriptor_reads=len(nodes), backtracks=0,
             kernel_calls=len(nodes), control_calls=len(nodes) + 1,
-            peak_stack_depth=min(2, len(rules)), attempts=attempts)
+            peak_stack_depth=min(2, len([n for n in nodes if n.kind != ATOM])), attempts=attempts,
+            derived=derived)
         status = 'proved' if (succeed and goal in known) else 'not_proved'
         return MixedProofResult(status=status, knowledge=Knowledge(frozenset(known), goal),
             trace=trace)
@@ -323,6 +332,62 @@ class ProverTests(unittest.TestCase):
         proof = DeepProof(status='proved', goal=3, verified=False)
         self.assertFalse(proof.proved)
         self.assertTrue(DeepProof(status='proved', goal=3, verified=True).proved)
+
+
+class CertificateHonestyTests(unittest.TestCase):
+    """A lemma must cite a derivation the network actually made, not one the rule set allows.
+
+    `commit_predicted=True` lets the GLN name its own conclusion; the rule's `consequent` field is
+    never consulted. `prove` used to write a lemma for every planned rule regardless, so a segment that
+    ended `proved` on the goal letter alone still produced a certificate claiming two intermediate
+    derivations -- a valid replay of a proof nobody ran. These pin the gate that stops it.
+    """
+
+    def cheat(self, model, rows):
+        """A reasoner that reports `proved` for the goal letter and commits only `rows`."""
+        def reason(nodes, goal, **kwargs):
+            trace = MixedProofTrace(reads=len(nodes), rounds=len(nodes), route_actions=0,
+                descriptor_reads=0, backtracks=0, kernel_calls=len(nodes),
+                control_calls=len(nodes), peak_stack_depth=1, attempts=[], derived=list(rows))
+            return MixedProofResult(status='proved', knowledge=Knowledge(frozenset({goal}), goal),
+                trace=trace)
+        model.reason = reason
+        return model
+
+    def test_a_segment_that_skips_its_intermediate_conclusion_certifies_nothing(self):
+        atoms, rules, goal = chain_problem(2)
+        prover = DeepMixedProver(tiny_model(), MixedMemoryConfig(segment_hops=2))
+        batch = prover.plan(set(atoms), rules, goal, set())
+        nodes, binding, _ = prover.segment_nodes(rules, batch, set(atoms))
+        # Commit the last planned rule only, which is what a `commit_predicted` model does when it
+        # names the goal itself and skips the step that was supposed to produce it.
+        address = len(nodes) - len(batch) + len(batch) - 1
+        committed = binding[rules[batch[-1]][3]]
+        prover.model = self.cheat(tiny_model(), [dict(sources=[address], added=[committed],
+            kind=AND_RULE)])
+        proof = prover.prove(atoms, rules, goal)
+        self.assertEqual(proof.status, 'segment_failed')
+        self.assertFalse(proof.proved)
+        self.assertFalse(proof.verified)
+        self.assertEqual(proof.lemmas, [], 'a rule the network never committed was certified')
+        self.assertIn('without committing rules [0]', ' '.join(proof.failures))
+
+    def test_committing_nothing_but_the_goal_is_refused(self):
+        atoms, rules, goal = chain_problem(2)
+        prover = DeepMixedProver(tiny_model(), MixedMemoryConfig(segment_hops=2))
+        prover.model = self.cheat(tiny_model(), [])
+        proof = prover.prove(atoms, rules, goal)
+        self.assertEqual(proof.status, 'segment_failed')
+        self.assertEqual(proof.lemmas, [])
+        self.assertIn('[0, 1]', ' '.join(proof.failures))
+
+    def test_a_fully_committed_segment_still_certifies(self):
+        atoms, rules, goal = chain_problem(4)
+        prover = DeepMixedProver(oracle_reason(tiny_model()), MixedMemoryConfig(segment_hops=4))
+        proof = prover.prove(atoms, rules, goal)
+        self.assertEqual(proof.status, 'proved')
+        self.assertTrue(proof.verified)
+        self.assertEqual([lemma.symbol for lemma in proof.lemmas], [rule[3] for rule in rules])
 
 
 if __name__ == '__main__':

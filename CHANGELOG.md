@@ -37,10 +37,34 @@ corrections to experiment reports are not versions; they are recorded as ⚠️ 
   switches are also exposed as CLI flags on `tools/infer_mixed_logic.py`. Walking the released weights from 3 rounds
   to 6 leaves all 66,301 parameters identical tensor by tensor while the scorer executes six times, which turns §3.2's
   "communication depth is its own knob" into an executable claim. No published figure or parameter count changed.
-- 新增 `CheckpointOverrideTests` 9 项，全套因此为 **443 项、0 failure、0 error（1 跳过）**；README 徽标、
-  `CONTRIBUTING.md` 与两份报告的计数已按 443 同步。
-  **Nine `CheckpointOverrideTests` added**, bringing the suite to **443 tests, 0 failures, 0 errors** (1 skip); the
-  README badge, `CONTRIBUTING.md` and both reports now carry 443.
+- 新增 `CheckpointOverrideTests` 9 项与证书诚实性 3 项，全套因此为 **446 项、0 failure、0 error（1 跳过）**；README 徽标、
+  `CONTRIBUTING.md` 与两份报告的计数已按 446 同步。
+  **Nine `CheckpointOverrideTests` and three certificate-honesty tests added**, bringing the suite to **446 tests, 0 failures, 0 errors** (1 skip); the
+  README badge, `CONTRIBUTING.md` and both reports now carry 446.
+
+### Fixed / 修复
+
+- **深度证明的证书可以把网络没做过的推导记在它名下**。`DeepMixedProver.prove` 在每段成功后，对 `batch` 里每条规则
+  无条件按规则自身的 `(kind, left, right, consequent)` 记一条引理。默认模式（`commit_predicted=False`）下这不构成
+  问题，因为 `infer` 只在 `derived == node.consequent` 时提交；但 `commit_predicted=True` 的检查点让 GLN 自己命名
+  结论、从不读 `consequent` 字段，此时只要段末目标字母落在 `report.known` 里，就会签出一份"网络从没走过那两步"的
+  证书，而 `verify_certificate` 照常通过——它复算的是规则集，不是轨迹。现在每条计划的规则都必须在 `trace.derived`
+  里有一条 `sources[0]` 指向该规则节点、`added` 含该结论字母的提交记录，否则整段判 `segment_failed`、不写任何
+  引理，`failures` 点名缺哪几条。按节点地址而不是符号集合判定，所以"字母对了但来自别的节点"同样被拒。
+  **已发表数字不受影响**：`mixed-logic-depth-control-20261212/seed-0` 在 48/128/256 跳上改动前后逐项相同
+  （`proved`/`verified` 均为真，引理 48/128/256，段 6/16/32），因为它走的是默认分支。
+  **A deep-proof certificate could credit the network with derivations it never made.** After each successful
+  segment `prove` recorded one lemma per planned rule, borrowing the rule's own
+  `(kind, left, right, consequent)`. Under the default `commit_predicted=False` that is sound, because `infer`
+  only commits when `derived == node.consequent`; but a `commit_predicted=True` checkpoint names its own
+  conclusion and never reads that field, so a segment ending `proved` on the goal letter alone still produced a
+  certificate claiming two intermediate steps — and `verify_certificate` passed it, since it replays the rule
+  set rather than the trace. A lemma is now recorded only when `trace.derived` contains a commit whose
+  `sources[0]` is that rule's node and whose `added` holds that rule's conclusion letter; otherwise the segment
+  is `segment_failed`, no lemma is written, and `failures` names the missing rules. The test is on the node
+  address, so a right letter arriving from the wrong node is refused too. Published figures are unchanged:
+  `mixed-logic-depth-control-20261212/seed-0` reproduces identically at 48/128/256 hops before and after
+  (proved and verified, 48/128/256 lemmas, 6/16/32 segments), because it takes the default branch.
 
 ### Verification / 验证
 

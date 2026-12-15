@@ -413,6 +413,9 @@ class DeepMixedProver:
                     f'{self.config.segment_letters}')
                 proof.status = 'too_wide'
                 break
+            # `segment_nodes` emits one atom per symbol already in hand, then one node per planned
+            # rule in batch order, so a rule's node address is this offset plus its position.
+            atom_nodes = len(nodes) - len(batch)
             result = self.model.reason(tuple(nodes), letter)
             trace, knowledge = result.trace, result.knowledge
             report = SegmentReport(index=base + len(proof.segments),
@@ -428,6 +431,24 @@ class DeepMixedProver:
             if report.status != 'proved' or letter not in report.known:
                 proof.failures.append(f'segment {report.index} for symbol {report.target} ended '
                     f'{report.status} after {report.reads} reads / {report.rounds} rounds')
+                proof.status = 'segment_failed'
+                break
+            # A rule only becomes a lemma if the trace shows the network committing that rule's
+            # consequent *from that rule's own node*. Under `commit_predicted` the model names its own
+            # conclusion and the rule's consequent is never consulted, so a segment can end `proved`
+            # on symbols the certificate would have had to borrow from the rule set -- recording them
+            # anyway would credit the network with a derivation it never made.
+            committed: Dict[int, Set[int]] = {}
+            for row in trace.derived:
+                if row.get('sources') and row.get('added'):
+                    committed.setdefault(int(row['sources'][0]), set()).update(
+                        int(symbol) for symbol in row['added'])
+            unsupported = [index for position, index in enumerate(batch)
+                if binding[rules[index][3]] not in committed.get(atom_nodes + position, set())]
+            if unsupported:
+                proof.failures.append(f'segment {report.index} ended {report.status} without '
+                    f'committing rules {unsupported}; the certificate cannot cite conclusions the '
+                    'network did not derive')
                 proof.status = 'segment_failed'
                 break
             try:

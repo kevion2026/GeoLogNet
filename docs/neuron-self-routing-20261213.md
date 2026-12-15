@@ -961,7 +961,7 @@ Accuracy is necessary but not sufficient for a routing claim: an implementation 
 | a frozen checkpoint round-trips with its pinned mask | topology living only in memory, so a reloaded model routes differently |
 
 The three `ReleasedTopologyClaims` assertions run against the shipped weights, so §7 is re-verified on every CI
-run rather than at the time of writing. Full suite: **443 tests, 0 failures, 0 errors** (1 skip with the optional weight format installed, 3 without it; 45 of them
+run rather than at the time of writing. Full suite: **446 tests, 0 failures, 0 errors** (1 skip with the optional weight format installed, 3 without it; 45 of them
 in `tests/test_neuron_routing.py`, of which 5 are `SelectionAblationArmTests` — see the correction under §7.7,
 which the arm bug made necessary — and 9 are `CheckpointOverrideTests`, which fix what a checkpoint load may
 change: §3.2's "communication depth is its own knob" is now executable, since a `learned` kernel walked from 3

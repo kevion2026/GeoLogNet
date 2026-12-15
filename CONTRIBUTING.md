@@ -27,14 +27,14 @@ All participants are expected to honour [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)
 **中文**
 
 - **复现并反馈数字。** 仓库里每个数字都标了复现命令。跑不通、或跑出来的数字与文档不符，都是值得记录的 issue——这类反馈比新想法更有价值。
-- **补充测试。** 已有 443 个测试；针对边界条件（预算耗尽、空栈、字母表越界、检查点往返）的补充测试直接欢迎。
+- **补充测试。** 已有 446 个测试；针对边界条件（预算耗尽、空栈、字母表越界、检查点往返）的补充测试直接欢迎。
 - **修 bug。** 无需事先商量，直接提 PR，说明现象与最小复现即可。
 - **架构改动。** 请先开 issue 讨论，因为这类改动需要配套的多种子对照实验，成本不低。
 
 **English**
 
 - **Reproduce and report numbers.** Every figure in the repository names its reproduction command. "It does not run" or "the number is different" is a valuable issue — often more valuable than a new idea.
-- **Add tests.** The suite holds 443 tests; coverage for edge conditions (budget exhaustion, empty stack, alphabet overflow, checkpoint round-trips) is directly welcome.
+- **Add tests.** The suite holds 446 tests; coverage for edge conditions (budget exhaustion, empty stack, alphabet overflow, checkpoint round-trips) is directly welcome.
 - **Fix bugs.** No prior discussion needed; open a pull request describing the symptom and a minimal reproduction.
 - **Change the architecture.** Open an issue first. Such a change must come with a matched multi-seed comparison, which is a real cost.
 

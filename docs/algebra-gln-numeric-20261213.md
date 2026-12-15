@@ -387,8 +387,10 @@ random 崩到 0.108（说明"哪些槽"重要），入度上限三种子不涨�
   尚未做的是在 seed 1 / seed 2 权重与 cap 臂上重复该干预。
 - 每目标容量上限已实现并跑过三种子（结论：不涨链，seed 1 反跌 0.294）；多样性正则与打分锐化仍未做
   （第九节第 7 条的锁死解释要靠这些验证）。
-- `commit_predicted` 与 `verify_certificate` 的语义冲突未核对（证书复算仍取规则里的 consequent，
-  新模式下会自相矛盾）。
+- `commit_predicted` 与 `verify_certificate` 的语义冲突**已修**（2026-12-15，见
+  `docs/mixed-logic-deep-memory-20261212.md` 的 ⚠️ 更正块）：引理现在必须由 `trace` 里"该规则节点确实提交了
+  该结论"支撑，否则整段 `segment_failed` 且不写引理。默认 `commit_predicted=False` 的路径行为不变，
+  48/128/256 跳深链数字逐项复跑一致。
 - `tools/infer_mixed_logic.py` 现接受 `--route-rounds/--route-fanout/--route-incoming-norm/--route-inbound-cap`，
   `from_pretrained` 按"是否改动参数集或形状"分级校验（见 `CheckpointOverrideTests`），已发布的 `learned`
   检查点能只靠复用同一组模块把轮数从 3 走到 6 而不改一个权重。但**端到端单字母文本证明仍跑不通**：这两个
