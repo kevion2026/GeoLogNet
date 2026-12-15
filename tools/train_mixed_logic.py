@@ -49,7 +49,8 @@ from torch.nn import functional as F
 
 from geolognet import (AND_RULE, ATOM, ControlDecision, Knowledge, LogicNode, OR_RULE,
     MixedLogicConfig, MixedProofAdapter, MixedProofReasoner, MixedProofTrace, PropagationAction)
-from geolognet.mixed_logic import CONTROL_NAMES
+from geolognet.mixed_logic import (CONTROL_NAMES, ROUTE_INCOMING_NORMS, ROUTE_REWRITES,
+    ROUTE_TOPOLOGIES)
 
 FAMILIES = ('and', 'or', 'mixed')
 
@@ -700,6 +701,20 @@ def main():
     parser.add_argument('--output', default='outputs/mixed-logic-20261212')
     parser.add_argument('--resume', default='',
         help='checkpoint root to load stages 1-3 from, training only the control head')
+    parser.add_argument('--route-rounds', type=int, default=0,
+        help='neuron self-routing rounds per message round; 0 keeps the original sum-pooling kernel, '
+             'and a positive value trains the routing block end to end with everything else')
+    parser.add_argument('--route-fanout', type=int, default=4,
+        help='destinations each source neuron may forward to when routing is on')
+    parser.add_argument('--route-width', type=int, default=8,
+        help='width of the state a neuron offers for forwarding; resizes the kernel, so it is not '
+             'interchangeable with a checkpoint trained at another width')
+    parser.add_argument('--route-topology', choices=ROUTE_TOPOLOGIES, default='learned')
+    parser.add_argument('--route-incoming-norm', choices=ROUTE_INCOMING_NORMS, default='none',
+        help='scale the destination-side aggregate before the context MLP')
+    parser.add_argument('--route-inbound-cap', type=int, default=0,
+        help='max sources per destination; 0 leaves the fan-out uncapped')
+    parser.add_argument('--route-rewrite', choices=ROUTE_REWRITES, default='gru')
     parser.add_argument('--measurements', default='')
     parser.add_argument('--device', default='cpu')
     args = parser.parse_args()
@@ -709,7 +724,11 @@ def main():
     torch.manual_seed(args.seed)
     config = MixedLogicConfig(gln_width=args.gln_width, router_width=args.router_width,
         router_heads=args.router_heads, message_rounds=args.message_rounds, symbols=args.symbols,
-        router_roles=1 if args.ablate_roles else 3, control_exhaustion=args.control_flags)
+        router_roles=1 if args.ablate_roles else 3, control_exhaustion=args.control_flags,
+        route_rounds=args.route_rounds, route_fanout=args.route_fanout,
+        route_width=args.route_width, route_topology=args.route_topology,
+        route_incoming_norm=args.route_incoming_norm, route_inbound_cap=args.route_inbound_cap,
+        route_rewrite=args.route_rewrite)
     model = MixedProofReasoner(config).to(device)
     report = dict(seed=args.seed, ablate_roles=args.ablate_roles, config=asdict(config),
         params=dict(gln=sum(p.numel() for p in model.gln.parameters()),

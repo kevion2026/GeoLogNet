@@ -37,10 +37,21 @@ corrections to experiment reports are not versions; they are recorded as ⚠️ 
   switches are also exposed as CLI flags on `tools/infer_mixed_logic.py`. Walking the released weights from 3 rounds
   to 6 leaves all 66,301 parameters identical tensor by tensor while the scorer executes six times, which turns §3.2's
   "communication depth is its own knob" into an executable claim. No published figure or parameter count changed.
-- 新增 `CheckpointOverrideTests` 9 项与证书诚实性 3 项，全套因此为 **446 项、0 failure、0 error（1 跳过）**；README 徽标、
-  `CONTRIBUTING.md` 与两份报告的计数已按 446 同步。
-  **Nine `CheckpointOverrideTests` and three certificate-honesty tests added**, bringing the suite to **446 tests, 0 failures, 0 errors** (1 skip); the
-  README badge, `CONTRIBUTING.md` and both reports now carry 446.
+- **训练入口能开路由了**。`tools/train_mixed_logic.py` 新增 `--route-rounds`（默认 0，保持固定核）、
+  `--route-fanout`、`--route-width`、`--route-topology`、`--route-incoming-norm`、`--route-inbound-cap`、
+  `--route-rewrite`，逐项落进 `MixedLogicConfig` 并被写进报告配置。此前训练脚本只传 6 个字段，"route0 vs route3"
+  的两臂对照根本无从跑起——这是"主线基准在 `route_rounds > 0` 下重训"那条未完成项的前置。默认值逐项保持旧行为。
+  **The training entry point can turn routing on.** `tools/train_mixed_logic.py` gains `--route-rounds` (0 by
+  default, keeping the fixed kernel), `--route-fanout`, `--route-width`, `--route-topology`,
+  `--route-incoming-norm`, `--route-inbound-cap` and `--route-rewrite`, each forwarded into `MixedLogicConfig` and
+  recorded in the report. Until now the trainer passed six fields and a "route0 vs route3" arm comparison could not
+  be run at all, which is the precondition for the outstanding retrain of the main benchmark under routing. Every
+  default preserves the old behaviour.
+- 新增 `CheckpointOverrideTests` 9 项、证书诚实性 3 项、`TrainingSwitchTests` 2 项与空栈契约 2 项，全套因此为
+  **448 项、0 failure、0 error（1 跳过）**；README 徽标、`CONTRIBUTING.md` 与两份报告的计数已按 448 同步。
+  **Nine `CheckpointOverrideTests`, three certificate-honesty tests, two `TrainingSwitchTests` and two empty-stack
+  contract tests added**, bringing the suite to **448 tests, 0 failures, 0 errors** (1 skip); the README badge,
+  `CONTRIBUTING.md` and both reports now carry 448.
 
 ### Fixed / 修复
 
@@ -89,6 +100,20 @@ corrections to experiment reports are not versions; they are recorded as ⚠️ 
   retrain, which would move every control figure, so it is listed separately.
 
 ### Verification / 验证
+
+- **主线基准第一次在路由打开下重训，两臂逐位相同**。同配方、同批题、种子 0，只把 `route_rounds` 从 0 改成 3：
+  1–8 跳每桶与 3 跳基准的 `strict_success`/`clean_success`、平均读取数、平均路由动作数全部相同（如 8 跳
+  19.35 读 / 79.30 路由），代价是 +11,585 个 GLN 参数（18,121 → 29,706）；唯一变化的 4 干扰项桶变差（+0.80 读）。
+  路由确实在执行：`route_score` 每次前向调用 3 次，两臂 `consequent_logits` 最大差 32.79。数字与限制见
+  [docs/route-retrain-20261215.md](docs/route-retrain-20261215.md) 与
+  [测量 JSON](docs/measurements/route-retrain-20261215.json)。
+  **The mainline benchmark was retrained with routing on, and the two arms tie digit for digit.** Same recipe, same
+  problems, seed 0, with `route_rounds` the only change from 0 to 3: `strict_success`/`clean_success`, average reads
+  and average route actions are identical in every 1–8 hop bucket and on the three-hop baseline (e.g. 19.35 reads and
+  79.30 route actions at eight hops) for +11,585 GLN parameters (18,121 → 29,706); the only cell that moves is the
+  four-distractor bucket, which gets worse (+0.80 reads). Routing really runs — `route_score` is called three times
+  per forward and the consequent logits differ by up to 32.79. Figures and limits:
+  [docs/route-retrain-20261215.md](docs/route-retrain-20261215.md).
 
 - **CI 徽标由红转绿**。`v0.3.1`（`298a7b0`）的 `tests` 工作流 run 49100052595 在 ubuntu/3.13、ubuntu/3.11、windows/3.11、
   windows/3.13 四个矩阵组合全部通过；此前 `3e6c904`、`94252f3`、`ed8ab20` 三次运行都是 failure，也就是说徽标自 `v0.3.0`

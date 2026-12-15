@@ -748,5 +748,40 @@ class CheckpointOverrideTests(unittest.TestCase):
                 infer_mixed_logic.main()
 
 
+class TrainingSwitchTests(unittest.TestCase):
+    """The training tool has to be able to turn routing on, or no arm comparison can exist."""
+
+    class _Stop(Exception):
+        pass
+
+    def switches(self, argv):
+        """Build the config the trainer would use, without training anything."""
+        from dataclasses import asdict
+        from tools import train_mixed_logic
+        seen = {}
+
+        def spy(config):
+            seen.update(asdict(config))
+            raise self._Stop
+
+        with mock.patch('sys.argv', ['train_mixed_logic'] + argv), \
+                mock.patch.object(train_mixed_logic, 'MixedProofReasoner', spy), \
+                contextlib.redirect_stdout(io.StringIO()), self.assertRaises(self._Stop):
+            train_mixed_logic.main()
+        return seen
+
+    def test_the_default_keeps_the_fixed_kernel(self):
+        config = self.switches([])
+        self.assertEqual(config['route_rounds'], 0)
+        self.assertEqual(config['route_topology'], 'learned')
+
+    def test_the_arms_the_report_compares_are_reachable(self):
+        config = self.switches(['--route-rounds', '3', '--route-fanout', '4',
+            '--route-width', '8', '--route-incoming-norm', 'rms', '--route-inbound-cap', '2'])
+        self.assertEqual(config['route_rounds'], 3)
+        self.assertEqual((config['route_fanout'], config['route_width']), (4, 8))
+        self.assertEqual((config['route_incoming_norm'], config['route_inbound_cap']), ('rms', 2))
+
+
 if __name__ == '__main__':
     unittest.main()
