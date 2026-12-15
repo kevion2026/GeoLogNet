@@ -21,7 +21,10 @@ chaining through the same executor. Three invariants hold, and the tests enforce
 ``not_proved`` means this learned search produced no proof. It is never a certificate of
 non-entailment, and ``budget_exhausted`` stays a distinct outcome. A ``proved`` verdict still has
 to be consistent with the state the model itself committed: finishing without the goal symbol in
-the knowledge set is reported as ``control_error``, not as a proof.
+the knowledge set is reported as ``control_error``, not as a proof. Asking to backtrack an empty
+stack is a different case: there is no move to make, so the executor refuses it, counts it in
+``trace.refused_backtracks`` and ends as ``not_proved`` instead of reporting an error that is not
+one --- an exhausted search did answer the question.
 """
 from __future__ import annotations
 

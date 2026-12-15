@@ -626,7 +626,8 @@ def evaluate(model, problems, device):
     rows = dict(positives=0, negatives=0, positive_proved=0, false_proofs=0, proved=0,
         negative_stops=0, negative_errors=0, budget_exhausted=0, control_errors=0, reads=0,
         route_actions=0, descriptor_reads=0, rounds=0, backtracks=0, rejections=0,
-        exhausted_reads=0, exhausted_routes=0, exhausted_rounds=0, exhausted_stack=0)
+        exhausted_reads=0, exhausted_routes=0, exhausted_rounds=0, exhausted_stack=0,
+        refused_backtracks=0)
     for nodes, goal in problems:
         result = model.reason(nodes, goal)
         trace, entailed = result.trace, chain(nodes, goal)[3]
@@ -639,6 +640,7 @@ def evaluate(model, problems, device):
         rows['negative_errors'] += int(not entailed and result.status == 'control_error')
         rows['budget_exhausted'] += int(result.status == 'budget_exhausted')
         rows['control_errors'] += int(result.status == 'control_error')
+        rows['refused_backtracks'] += trace.refused_backtracks
         for key in ('reads', 'route_actions', 'descriptor_reads', 'rounds', 'backtracks'):
             rows[key] += getattr(trace, key)
         rows['exhausted_reads'] += int(trace.read_budget_exhausted)

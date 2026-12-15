@@ -84,6 +84,7 @@ class PropagationTrace:
     controls: list = field(default_factory=list)
     final_node: Optional[int] = None
     duplicate_states: int = 0
+    refused_backtracks: int = 0
 
 
 @dataclass
@@ -205,7 +206,14 @@ class RecurrentPropagationFramework:
                 return self._finish(session, 'stopped')
             if decision.action == PropagationAction.BACKTRACK:
                 if not session.stack:
-                    return self._finish(session, 'control_error')
+                    # There is no state to go back to, so the learned policy asked for a move this
+                    # executor cannot make. That refusal used to end the run as ``control_error``,
+                    # which threw away an answer the run was able to give: an exhausted search is
+                    # ``not_proved``, the same status an explicit STOP produces. The illegal move
+                    # is counted instead of performed, so a nonzero ``refused_backtracks`` still
+                    # says the policy is wrong about this state rather than hiding it as a stop.
+                    trace.refused_backtracks += 1
+                    return self._finish(session, 'stopped')
                 session.workspace = session.stack.pop()
                 trace.backtracks += 1
                 session.lookup_failed = session.repeated_state = False

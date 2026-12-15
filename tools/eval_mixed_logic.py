@@ -37,7 +37,8 @@ from geolognet import ATOM, LogicNode, MixedProofReasoner
 from tools.train_mixed_logic import build_problem, chain, evaluate
 
 REPORT_KEYS = ('n', 'strict_success', 'clean_success', 'positive_recall', 'false_proof_rate',
-    'proved', 'negative_stops', 'negative_errors', 'budget_exhausted', 'control_errors', 'reads',
+    'proved', 'negative_stops', 'negative_errors', 'budget_exhausted', 'control_errors',
+    'refused_backtracks', 'reads',
     'route_actions', 'descriptor_reads', 'rounds', 'rejections')
 
 

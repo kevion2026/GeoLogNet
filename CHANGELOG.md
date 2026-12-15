@@ -65,6 +65,28 @@ corrections to experiment reports are not versions; they are recorded as ⚠️ 
   address, so a right letter arriving from the wrong node is refused too. Published figures are unchanged:
   `mixed-logic-depth-control-20261212/seed-0` reproduces identically at 48/128/256 hops before and after
   (proved and verified, 48/128/256 lemmas, 6/16/32 segments), because it takes the default branch.
+- **空栈上的 `BACKTRACK` 曾把一次已走完的搜索报成 `control_error`**。控制头在“栈空且已无可读候选”这一状态上会给出
+  BACKTRACK（2–3 节点题上就足够显形），执行器按约定把这种非法动作变成 `control_error`，于是负例既没有证明也没有
+  “没证出来”这个答案。现在执行器拒绝该动作、计入新的 `trace.refused_backtracks`，并以 `not_proved` 收尾；**不**替换成
+  手写读取（那是 `test_bad_control_is_not_replaced_by_a_handwritten_policy` 禁止的）。同一批 60 道 1 跳题、同一批权重：
+  seed-0 与 seed-2 的 `clean_success` 0.867 → **1.000**、`control_errors` 8 → 0、`refused_backtracks` = 8，seed-1 保持
+  1.000；被拒绝次数与消失的错误数逐位相等，说明改的是后果不是判断。2–8 跳每桶仍 1.000（refused 全 0），48/128/256 跳
+  深链输出与引理数不变。评测报告新增 `refused_backtracks` 字段，让“头判错了但答案仍对”这件事保持可见。
+  **仍未修**：控制头本身在该状态照旧给 BACKTRACK；要真正修需把这一样本形状放进第 4 阶段采集并重训，会改动全部控制
+  头数字，故单列。
+  **A `BACKTRACK` on an empty stack used to report a finished search as `control_error`.** The control head asks to
+  backtrack in the "empty stack, nothing left to read" state — visible even on 2–3 node problems — and the executor
+  turned that illegal move into `control_error`, so a negative problem got neither a proof nor the answer "no proof
+  found". The executor now refuses the move, counts it in the new `trace.refused_backtracks` and ends as
+  `not_proved`; it does **not** substitute a handwritten read, which
+  `test_bad_control_is_not_replaced_by_a_handwritten_policy` forbids. On the same 60 one-hop problems with the same
+  weights, `clean_success` for seed-0 and seed-2 goes 0.867 → **1.000** with `control_errors` 8 → 0 and eight
+  refusals each, while seed-1 stays at 1.000; the refusal count equals the number of rewritten errors, which is what
+  makes this a change of consequence rather than of judgement. Depths 2–8 stay at 1.000 per bucket with no refusals,
+  and the 48/128/256-hop deep proofs keep their output and lemma counts. Evaluation reports carry a
+  `refused_backtracks` field so "the head was wrong and the answer was right anyway" stays visible. Still unfixed:
+  the head keeps predicting BACKTRACK there; repairing it needs that sample shape in the stage-4 corpus and a
+  retrain, which would move every control figure, so it is listed separately.
 
 ### Verification / 验证
 

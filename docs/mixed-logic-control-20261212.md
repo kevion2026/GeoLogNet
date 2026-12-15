@@ -124,6 +124,19 @@
 
 三点要如实记下。其一，`hops1`（1 跳、带 2 个干扰项）上 seed-0 与 seed-2 是 0.867：长链控制问题解决后，最短的题反而漏了 8 道，全是负例上的 `control_error`——只有 2–3 个节点时栈常是空的，控制头在这类状态上误报 BACKTRACK，框架按约定返回可见的 `control_error` 而不做手写兜底。这条留作下一步。其二，上一代 `strict_success` 一直 1.000 而 `clean_success` 掉到 0.000–0.833，正是“判定对但自相矛盾”的形态；本轮两组同时为 1.000。其三，本次评测跑到修复后三种子、角色合并消融与修复前 seed-0 后因时间中断，`--extra` 的其余检查点（median / ratio / teacher / no-chain / weight1 / ratio+w1）没有写进 JSON；命令见[复现](#复现)，单模型约 2 分钟。
 
+<a id="empty-stack-correction"></a>
+
+### ⚠️ 更正（2026-12-15）：空栈误报不再吃掉答案，但控制头仍然判错
+
+上一段的“留作下一步”已经落地，落地范围要写清楚：**改的是后果，不是判断**。
+
+- **诊断**。既不在标签侧（`control_label` 在空栈给 STOP，有单测钉住），也不在特征侧（`stack > 0` 是第 4 列，不是第 2 列）。缺的是采集里的一个交叉角：`stack == 0` 且已耗尽（`remaining == 0`）、`failed == 0`。用 `outputs/mixed-logic-depth-control-20261212/seed-0` 复测，`forced` 2566 行里 450 行栈空、`greedy` 3984 行里 507 行栈空，**这些行的标签全是 CONTINUE**；219 行 STOP 标签全部落在栈非空处。控制头在栈空行上预测 CONTINUE 的均值 softmax 是 0.999，也就是说它在见过的空栈状态上 100% 正确。那个角落在采集里构造不出来，只有“根级候选还没读完 → 弹回空栈 → 再一个个试完且没有触发 `lookup_failed`”这条轨迹才走得到。
+- **改法**。执行器不再把“空栈上的 BACKTRACK”当成错误答案：动作被拒绝、计入 `trace.refused_backtracks`、以 `not_proved` 收尾。它**不**替换成手写读取——那是 `test_bad_control_is_not_replaced_by_a_handwritten_policy` 明确禁止的东西；空栈上没有合法移动时，“如实说没证出来”才是这次搜索的答案。
+- **数字**。同一批题 `group(108, 60, depth=1)`、同一批权重：seed-0 与 seed-2 的 `clean_success` 0.867 → **1.000**，`control_errors` 8 → 0，`refused_backtracks` = 8；seed-1 本来就是 1.000，refused 0。被拒绝的次数与被改写的错误数逐位相等，这正是“只动后果”的证据。2–8 跳分桶复核仍是每桶 1.000、refused 全 0，48/128/256 跳深链输出与引理数不变。
+- **仍未修**。控制头本身在那个状态照旧给 BACKTRACK（`hops1` 上 8 次）。要真正修，得把“根级读完弹回后再耗尽”这种样本形状放进第 4 阶段采集并重训控制头；那会改动本节所有控制头数字，因此单列，不混在这次语义修复里。
+
+**CORRECTION (2026-12-15).** The residual defect described above is now bounded, not fixed at the source: the executor refuses a BACKTRACK on an empty stack, counts it in `trace.refused_backtracks` and ends the run as `not_proved` instead of reporting `control_error` for a search that did answer. The learned head still predicts BACKTRACK in that state — the missing corner (`stack == 0`, nothing left to read, `failed == 0`) is simply absent from both collections, while every empty-stack row that *is* collected is labelled CONTINUE and is predicted correctly with mean softmax 0.999. Effect on `hops1` (same 60 problems, same weights): seed-0 and seed-2 go 0.867 → 1.000 with 8 refusals each, seed-1 stays 1.000 with none; depths 2–8 stay 1.000 with no refusals. Fixing the head needs that corner in the stage-4 corpus and a retrain, which would move every control number in this document, so it is left as a separate change.
+
 ## 死读诊断没有支持“过早读取”假设
 
 `dead_needed_reads` 统计“必需规则在首次被读到之前已有几次读取落在无关节点上”。原以为这是长链失败机制之一，实测相反：
@@ -151,6 +164,8 @@
 
 7 跳题三种子一致 `not_proved`，知识集停在 `CEFIKMNPQSUVZ`（推到 `U`、`D` 不在内），读取 17 次、路由 66 次、20 轮、回溯 2 次；上一代同题在 seed-1 上是 11 次读取就宣布完成。第二行即上面说的短题空栈问题：该题只有 2 个节点，seed-0 与 seed-2 在第 1 轮读到合取不满足后在空栈上提出回溯，框架如实报 `control_error`（知识集为空，判定并未声称“证明成立”）。逐例明细见[示例 JSON](measurements/mixed-logic-control-probes-20261212.json)。
 
+> 表内与 JSON 都是修复前那次运行的原始记录，保持可复现性，不追改。按[上面的更正](#empty-stack-correction)，第二行的两格 `control_error` 现在变成 `not_proved` 并带 `refused_backtracks = 1`；第七行（宣布完成但目标不在集合里）属于另一条闸门，仍是 `control_error`。
+
 ## 被否证的尝试
 
 - 把槽位 1 从 `stack > 0` 换成 `stack / max_stack`：`control_errors` 反升到 10，预算问题也没解决——栈深度信息不足以区分“值得回溯”与“已经回到过”。已回退，源码注释里记下这条。
@@ -159,7 +174,7 @@
 
 ## 已知边界
 
-- **新的残留缺陷在最短的题上**：`hops1` 桶 seed-0/2 为 0.867，逐例复核里 2 节点负例报 `control_error`。原因是空栈状态下控制头误报 BACKTRACK（`top1` 约 0.98，错误率 1–2% 在 2–3 节点的短题上就足够显形），框架按既定约定不做手写兜底、如实返回 `control_error`。下一步要么给控制头补“空栈时的 BACKTRACK 非法”这一硬约束（合法性检查，不是求解回退），要么在采集时提高栈空状态的权重；长链一侧的 `control_errors` 与 `budget_exhausted` 已经归零。
+- **新的残留缺陷在最短的题上**：`hops1` 桶 seed-0/2 为 0.867，逐例复核里 2 节点负例报 `control_error`。原因是空栈状态下控制头误报 BACKTRACK（`top1` 约 0.98，错误率 1–2% 在 2–3 节点的短题上就足够显形），框架按既定约定不做手写兜底、如实返回 `control_error`。下一步要么给控制头补“空栈时的 BACKTRACK 非法”这一硬约束（合法性检查，不是求解回退），要么在采集时提高栈空状态的权重；长链一侧的 `control_errors` 与 `budget_exhausted` 已经归零。**（2026-12-15 已按第一条落地：合法性拒绝 + `refused_backtracks` 计数，`hops1` 升到 1.000；采集侧权重那条仍未做，见[上面的更正](#empty-stack-correction)。）**
 - 控制头的 FINISH 完全依赖比较头：只有 `goal in known` 能触发完成，因此比较头若在某状态误判“目标已在集合中”，控制头没有第二条信息可以否决它。权重 1.0 与 0.5 在最终配方上都没露出这种误判，但那是本训练域（二元 Horn、无否定）太简单，不是这一层被证明了可靠。
 - 标签函数只依赖“还剩几个前提可读”，因此串行链上的停机边界很干净；分叉证明图（共享中间结论、多条可行顺序）仍未进入本训练域。
 - 规则形态仍限二元前件；一元规则与三元合取、以及 `tools/infer_mixed_logic.py` 对 `C>D` 的 `invalid premise` 未变。

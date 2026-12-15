@@ -103,8 +103,10 @@ class FoundationTests(unittest.TestCase):
                 return ControlDecision(PropagationAction.BACKTRACK,1.)
         session=self.session()
         self.framework.advance(BadControl(),session)
-        self.assertEqual(session.status,'control_error')
+        self.assertEqual(session.status,'stopped')
         self.assertEqual(session.trace.reads,0)
+        self.assertEqual(session.trace.refused_backtracks,1)
+        self.assertEqual(session.trace.backtracks,0)
         with self.assertRaises(ValueError):
             ControlDecision(99,1.)
         with self.assertRaises(ValueError):

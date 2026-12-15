@@ -112,11 +112,12 @@ class IterativePropagationTests(unittest.TestCase):
         self.assertEqual(duplicate_controls[0]['action'],'backtrack')
         self.assertFalse(duplicate_controls[0]['lookup_failed'])
 
-    def test_invalid_learned_backtrack_is_visible_as_control_error(self):
+    def test_invalid_learned_backtrack_ends_as_not_proved_and_is_counted(self):
         with patch.object(self.model.gln.propagation_control,'forward',return_value=torch.tensor([[-10.,-10.,10.,-10.]])):
             result=self.model.reason([],ProofFact(0,1,1))
-        self.assertEqual(result.status,'control_error')
+        self.assertEqual(result.status,'not_proved')
         self.assertEqual(result.trace.backtracks,0)
+        self.assertEqual(result.trace.refused_backtracks,1)
 
     def test_halt_does_not_depend_on_router_latents(self):
         self.assertNotIn('target',inspect.signature(self.model.select_address).parameters)
