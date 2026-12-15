@@ -18,6 +18,30 @@ corrections to experiment reports are not versions; they are recorded as ⚠️ 
 
 ## [Unreleased]
 
+### Added / 新增
+
+- **加载期开关按"是否改动参数集"分级**。`MixedProofReasoner.from_pretrained(path, **overrides)` 现在接受
+  `route_rounds`、`route_fanout`、`route_incoming_norm`、`route_inbound_cap`：这四个在 `learned` 核上都是零参数开关——
+  路由的五个模块每轮复用，轮数变多只是多走几遍同一组权重。会改动参数集或张量形状的（`route_rounds` 在 0 与非 0
+  之间切换、`route_width`、`route_rewrite`、`route_topology`，以及给 dense 检查点开路由）一律在 `from_pretrained`
+  处点名拒绝，不交给 `load_state_dict` 静默重初始化；键集合比对作为清单不完整时的兜底。`tools/infer_mixed_logic.py`
+  同步暴露 `--route-rounds/--route-fanout/--route-incoming-norm/--route-inbound-cap`。
+  **分量**：把发布权重从 3 轮走到 6 轮，66,301 个参数逐个张量相同，`route_score` 实际执行 6 次——报告 §3.2 的
+  "通信深度是独立旋钮"由此变成可执行断言，而不是构造参数时的说法。任何已发表准确率与参数表都没有改动。
+  **Checkpoint switches are now graded by what they cost.** `MixedProofReasoner.from_pretrained(path, **overrides)`
+  accepts `route_rounds`, `route_fanout`, `route_incoming_norm` and `route_inbound_cap`, all of which are
+  parameter-free on a `learned` kernel: the five routing modules are reapplied each round, so a higher round count
+  walks the same weights further. Anything that adds, removes or resizes a tensor — `route_rounds` across zero,
+  `route_width`, `route_rewrite`, `route_topology`, or switching routing on for the dense checkpoint — is refused by
+  name instead of being answered by a silent reinitialisation, with a key-set comparison as the backstop. The four
+  switches are also exposed as CLI flags on `tools/infer_mixed_logic.py`. Walking the released weights from 3 rounds
+  to 6 leaves all 66,301 parameters identical tensor by tensor while the scorer executes six times, which turns §3.2's
+  "communication depth is its own knob" into an executable claim. No published figure or parameter count changed.
+- 新增 `CheckpointOverrideTests` 9 项，全套因此为 **443 项、0 failure、0 error（1 跳过）**；README 徽标、
+  `CONTRIBUTING.md` 与两份报告的计数已按 443 同步。
+  **Nine `CheckpointOverrideTests` added**, bringing the suite to **443 tests, 0 failures, 0 errors** (1 skip); the
+  README badge, `CONTRIBUTING.md` and both reports now carry 443.
+
 ### Verification / 验证
 
 - **CI 徽标由红转绿**。`v0.3.1`（`298a7b0`）的 `tests` 工作流 run 49100052595 在 ubuntu/3.13、ubuntu/3.11、windows/3.11、

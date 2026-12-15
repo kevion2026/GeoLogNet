@@ -13,10 +13,13 @@ half-configured extra head:
 
 from __future__ import annotations
 
+import contextlib
+import io
 import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import torch
 
@@ -640,6 +643,109 @@ class SelectionAblationArmTests(unittest.TestCase):
                  for step, field in enumerate(sets)]
         self.assertTrue(all(torch.equal(before, after)
             for before, after in zip(first, again)), 'the mispairing walk is not reproducible')
+
+
+class CheckpointOverrideTests(unittest.TestCase):
+    """`from_pretrained` may change the free switches and must refuse the rest, loudly.
+
+    The distinction is not cosmetic: `route_rounds`/`route_fanout` above are read by a loop that
+    reuses the same five modules, so a released `learned` checkpoint can be walked deeper without a
+    single new weight -- that is the inference-time depth claim in `docs/neuron-self-routing-...` §3.2
+    made checkable. Everything that allocates or resizes a tensor must raise instead of being
+    answered by torch's silent reinitialisation, because a checkpoint that loads with half its
+    routing parameters fresh is a different model wearing the same name.
+    """
+
+    routed = Path('checkpoints/algebra-gln-neuron-routing')
+    dense = Path('checkpoints/algebra-gln-dense')
+
+    def test_depth_extends_without_adding_a_single_weight(self):
+        base = MixedProofReasoner.from_pretrained(self.routed)
+        deeper = MixedProofReasoner.from_pretrained(self.routed, route_rounds=6)
+        self.assertEqual(deeper.config.route_rounds, 6)
+        before, after = base.state_dict(), deeper.state_dict()
+        self.assertEqual(set(before), set(after), 'the override changed the parameter set')
+        self.assertTrue(all(torch.equal(before[key], after[key]) for key in before),
+            'the override changed a weight instead of only the round count')
+        self.assertEqual(sum(p.numel() for p in base.parameters()),
+            sum(p.numel() for p in deeper.parameters()))
+
+    def test_the_extra_rounds_are_actually_executed(self):
+        for rounds, expected in ((3, 3), (6, 6)):
+            model = MixedProofReasoner.from_pretrained(self.routed, route_rounds=rounds)
+            seen = []
+            hook = model.gln.route_score.register_forward_hook(lambda *_: seen.append(1))
+            try:
+                model.gln(torch.zeros(1, model.config.symbols, model.gln.coordinate_width),
+                    torch.zeros(1, 5))
+            finally:
+                hook.remove()
+            self.assertEqual(len(seen), expected,
+                f'route_rounds={rounds} ran the scorer {len(seen)} times')
+
+    def test_turning_routing_off_is_refused(self):
+        with self.assertRaises(ValueError) as caught:
+            MixedProofReasoner.from_pretrained(self.routed, route_rounds=0)
+        self.assertIn('forwarding parameters', str(caught.exception))
+
+    def test_a_dense_checkpoint_cannot_grow_parameters(self):
+        with self.assertRaises(ValueError) as caught:
+            MixedProofReasoner.from_pretrained(self.dense, route_rounds=3)
+        self.assertIn('route_rounds', str(caught.exception))
+
+    def test_resizing_the_kernel_is_refused(self):
+        for overrides, needle in ((dict(route_width=4), 'route_width'),
+                (dict(route_rewrite='bounded'), 'route_rewrite'),
+                (dict(route_topology='random'), 'route_topology')):
+            with self.assertRaises(ValueError, msg=f'{overrides} was accepted') as caught:
+                MixedProofReasoner.from_pretrained(self.routed, **overrides)
+            self.assertIn(needle, str(caught.exception))
+
+    def test_out_degree_is_free_on_a_learned_kernel_only(self):
+        narrowed = MixedProofReasoner.from_pretrained(self.routed, route_fanout=2)
+        self.assertEqual(narrowed.config.route_fanout, 2)
+        self.assertEqual(sum(p.numel() for p in narrowed.parameters()),
+            sum(p.numel() for p in MixedProofReasoner.from_pretrained(self.routed).parameters()))
+        config = MixedLogicConfig(symbols=6, gln_width=8, route_rounds=2, route_topology='random')
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
+            MixedProofReasoner(config).save_pretrained(folder)
+            with self.assertRaises(ValueError) as caught:
+                MixedProofReasoner.from_pretrained(folder, route_fanout=3)
+            self.assertIn('mask buffer', str(caught.exception))
+            # The same fixed-set arm still accepts the switches that touch no tensor at all.
+            MixedProofReasoner.from_pretrained(folder, route_incoming_norm='mean')
+
+    def test_an_unknown_field_names_itself(self):
+        with self.assertRaises(ValueError) as caught:
+            MixedProofReasoner.from_pretrained(self.routed, route_roundz=2)
+        self.assertIn('route_roundz', str(caught.exception))
+
+    def test_incoming_norm_is_accepted_and_really_read(self):
+        base = MixedProofReasoner.from_pretrained(self.routed)
+        normalized = MixedProofReasoner.from_pretrained(self.routed, route_incoming_norm='mean')
+        self.assertEqual(sum(p.numel() for p in normalized.parameters()),
+            sum(p.numel() for p in base.parameters()))
+        torch.manual_seed(0)
+        coords = torch.zeros(2, base.config.symbols, base.gln.coordinate_width)
+        metas = torch.tensor([[0., 1., 0., 1., 1.]] * 2)
+        with torch.no_grad():
+            self.assertFalse(torch.allclose(base.gln(coords, metas).consequent_logits,
+                normalized.gln(coords, metas).consequent_logits),
+                'route_incoming_norm loaded but had no effect on the readout')
+
+    def test_the_cli_forwards_the_switches_and_reports_a_refusal(self):
+        from tools import infer_mixed_logic
+        captured = io.StringIO()
+        argv = ['infer_mixed_logic', str(self.routed), '--route-rounds', '4',
+            '--problem', 'A;B;A&B>C;?C:']
+        with mock.patch('sys.argv', argv), contextlib.redirect_stdout(captured):
+            infer_mixed_logic.main()
+        self.assertEqual(json.loads(captured.getvalue())['status'], 'control_error')
+        with mock.patch('sys.argv', ['infer_mixed_logic', str(self.routed),
+                '--route-rounds', '0', '--problem', 'A;B;A&B>C;?C:']), \
+                self.assertRaises(ValueError):
+            with contextlib.redirect_stdout(io.StringIO()):
+                infer_mixed_logic.main()
 
 
 if __name__ == '__main__':

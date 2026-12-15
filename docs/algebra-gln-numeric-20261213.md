@@ -267,8 +267,9 @@ incoming_j = Σ_i sigmoid(logits[i,j]) · keep[i,j] · send_i
 
 **6. 测试与检查**
 
-- `tests/test_neuron_routing.py` 现有 **36 项**（13 项初版 + 路由开关与对照臂的 12 项 + 选边干预不变量 1 项 + 写回
-  开关 `RouteWriteRuleTests` 5 项 + 消融臂正确性 `SelectionAblationArmTests` 5 项）。
+- `tests/test_neuron_routing.py` 现有 **45 项**（13 项初版 + 路由开关与对照臂的 12 项 + 选边干预不变量 1 项 + 写回
+  开关 `RouteWriteRuleTests` 5 项 + 消融臂正确性 `SelectionAblationArmTests` 5 项 + 加载期覆盖分级
+  `CheckpointOverrideTests` 9 项）。
 - `tools/ablate_route_selection.py` 的 `shuffle` 臂修掉一个静默恒等 bug：行分配计数器按批大小推进，而探测批恰好
   就是那 70 条合法训练转移，于是整批调用把每行自己的边集还给了它——已发布表中 `shuffle` 行的两列拓扑指标其实是
   `learned` 的数。修正后 `train 0.986 → 1.000`、`moved 0 → 1`，其余各臂逐位不变；计数器同时改为每次测量前复位，
@@ -388,7 +389,11 @@ random 崩到 0.108（说明"哪些槽"重要），入度上限三种子不涨�
   （第九节第 7 条的锁死解释要靠这些验证）。
 - `commit_predicted` 与 `verify_certificate` 的语义冲突未核对（证书复算仍取规则里的 consequent，
   新模式下会自相矛盾）。
-- 未接入 `tools/infer_mixed_logic.py` 单字母文本入口；路由与数值模式只在头级别（`model.gln`）验证。
+- `tools/infer_mixed_logic.py` 现接受 `--route-rounds/--route-fanout/--route-incoming-norm/--route-inbound-cap`，
+  `from_pretrained` 按"是否改动参数集或形状"分级校验（见 `CheckpointOverrideTests`），已发布的 `learned`
+  检查点能只靠复用同一组模块把轮数从 3 走到 6 而不改一个权重。但**端到端单字母文本证明仍跑不通**：这两个
+  发布检查点只训了 GLN 核，控制头与 router 未训，`A;B;A&B>C;?C:` 直接 `control_error`；路由与数值模式
+  的收益仍只在头级别（`model.gln`）验证。
 - held-out 运算样本太小不可作结论：`times3` 在 \(E=16\) 只有 6 个合法对（\(e \in 0..5\)；\(6\cdot3=18\) 已出域），
   分辨率 1/6，发布两臂逐种子为 0.167 / 0.333 / 0.500 且路由无改进；第三节 \(E=24\) 有 8 个（0.125～0.250）。
 - 主线传播基准（48/128/256 跳深链、1,136 参数下界）未在 `route_rounds > 0` 下重训。

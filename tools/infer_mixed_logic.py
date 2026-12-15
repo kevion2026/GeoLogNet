@@ -17,6 +17,7 @@ from pathlib import Path
 import torch
 
 from geolognet import AND_RULE, ATOM, LogicNode, MixedProofReasoner, OR_RULE
+from geolognet.mixed_logic import ROUTE_INCOMING_NORMS
 
 KIND_NAMES = {ATOM: 'atom', AND_RULE: 'and', OR_RULE: 'or'}
 
@@ -67,12 +68,26 @@ def main():
     parser.add_argument('checkpoints', type=Path, nargs='+')
     parser.add_argument('--problem', action='append', required=True)
     parser.add_argument('--output', type=Path)
+    # Depth and out-degree of the forwarding kernel are free on a `learned` checkpoint: every round
+    # reuses the same five modules, so these only change how far the stored weights are walked.
+    parser.add_argument('--route-rounds', type=int, default=None,
+        help='override the checkpoint round count (learned kernels only; no new parameters)')
+    parser.add_argument('--route-fanout', type=int, default=None,
+        help='override how many destinations each neuron may forward to (learned kernels only)')
+    parser.add_argument('--route-incoming-norm', choices=ROUTE_INCOMING_NORMS, default=None,
+        help='override how the incoming aggregate is scaled before the context MLP')
+    parser.add_argument('--route-inbound-cap', type=int, default=None,
+        help='override how many senders a destination keeps')
     args = parser.parse_args()
     torch.set_num_threads(1)
 
+    overrides = dict(route_rounds=args.route_rounds, route_fanout=args.route_fanout,
+        route_incoming_norm=args.route_incoming_norm, route_inbound_cap=args.route_inbound_cap)
+    overrides = {name: value for name, value in overrides.items() if value is not None}
+
     models = {}
     for checkpoint in args.checkpoints:
-        model = MixedProofReasoner.from_pretrained(checkpoint)
+        model = MixedProofReasoner.from_pretrained(checkpoint, **overrides)
         rows = [run_one(model, text) for text in args.problem]
         # Several checkpoints are usually named seed-0, so the parent directory keeps them apart.
         models[f'{checkpoint.parent.name}/{checkpoint.name}'] = rows if len(args.problem) > 1 else rows[0]

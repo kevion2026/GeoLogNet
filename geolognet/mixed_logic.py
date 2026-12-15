@@ -26,7 +26,7 @@ the knowledge set is reported as ``control_error``, not as a proof.
 from __future__ import annotations
 
 import json
-from dataclasses import asdict, dataclass, field, replace
+from dataclasses import asdict, dataclass, field, fields, replace
 from pathlib import Path
 from typing import Optional
 
@@ -470,6 +470,47 @@ class _MixedContext:
     generator_state: object = None
 
 
+def checkpoint_override_conflicts(stored: 'MixedLogicConfig', overrides) -> list:
+    """Why `overrides` cannot be applied to a checkpoint written with `stored`, in plain words.
+
+    Splits the routing switches by what they disturb. `route_incoming_norm` and `route_inbound_cap`
+    are arithmetic on edges that already exist, and on a `learned` kernel `route_rounds` and
+    `route_fanout` reuse the same five modules for every round, so those four leave every tensor in
+    place. The rest either adds or removes parameters (`route_rounds` between zero and non-zero, the
+    write rule, the topology's mask buffer) or resizes one (`route_width`), which a strict load cannot
+    absorb and a lenient one would answer by silently reinitialising.
+    """
+    known = {field.name for field in fields(MixedLogicConfig)}
+    reasons = []
+    for name, value in sorted(overrides.items()):
+        if name not in known:
+            reasons.append(f'{name!r} is not a configuration field')
+        elif name in ('route_incoming_norm', 'route_inbound_cap'):
+            continue
+        elif name == 'route_rounds':
+            if (stored.route_rounds > 0) != (int(value) > 0):
+                reasons.append(f'route_rounds={value} would {"add" if int(value) else "remove"} the '
+                    'forwarding parameters instead of reusing them')
+            elif stored.route_topology != 'learned':
+                reasons.append(f'route_rounds is the length of the {stored.route_topology} mask '
+                    'buffer, so it is fixed once that arm is written')
+        elif name == 'route_fanout':
+            if stored.route_topology != 'learned':
+                reasons.append(f'route_fanout is baked into the {stored.route_topology} mask buffer; '
+                    'only a learned kernel can change its out-degree after training')
+        elif name == 'route_width':
+            reasons.append('route_width resizes the send/receive/score/context projections')
+        elif name == 'route_rewrite':
+            reasons.append('route_rewrite changes which write-rule parameters exist')
+        elif name == 'route_topology':
+            reasons.append('route_topology adds or removes the mask buffer')
+        elif name.startswith('route_'):
+            reasons.append(f'{name} changes the routing parameter set')
+        else:
+            reasons.append(f'{name} changes parameter shapes')
+    return reasons
+
+
 class MixedProofReasoner(nn.Module):
     """Forward-chaining mixed-logic reasoner on the domain-independent executor.
 
@@ -731,12 +772,39 @@ class MixedProofReasoner(nn.Module):
         torch.save(self.state_dict(), path/'mixed_logic_model.pt')
 
     @classmethod
-    def from_pretrained(cls, path):
+    def from_pretrained(cls, path, **overrides):
+        """Load a checkpoint, optionally changing the switches that cost no parameters.
+
+        The forwarding kernel is shared across rounds: `route_send`, `route_recv`, `route_score`,
+        `route_ctx` and the write rule are applied again each step instead of being re-allocated, so
+        on a `learned` kernel `route_rounds` and `route_fanout` buy depth and out-degree for free.
+        `route_incoming_norm` and `route_inbound_cap` only rescale or prune edges that are already
+        there. Those four are accepted here.
+
+        Everything else changes the set of parameters or a tensor shape -- `route_width`, the write
+        rule, the topology (the fixed-set arms carry a mask buffer), and turning routing on or off --
+        so it is refused with the reason instead of being quietly reinitialised by a lenient load.
+        `checkpoint_override_conflicts` is the checklist; the key-set comparison that follows is the
+        backstop if that checklist is ever incomplete.
+        """
         path = Path(path)
-        model = cls(MixedLogicConfig(**json.loads(
-            (path/'mixed_logic_config.json').read_text(encoding='utf-8'))))
-        model.load_state_dict(torch.load(path/'mixed_logic_model.pt', map_location='cpu',
-                                         weights_only=True))
+        stored = MixedLogicConfig(**json.loads(
+            (path/'mixed_logic_config.json').read_text(encoding='utf-8')))
+        conflicts = checkpoint_override_conflicts(stored, overrides)
+        if conflicts:
+            raise ValueError('cannot apply ' + ', '.join(sorted(overrides)) + ' to '
+                f'{path.name}: ' + '; '.join(conflicts))
+        settings = asdict(stored)
+        settings.update(overrides)
+        model = cls(MixedLogicConfig(**settings))
+        state = torch.load(path/'mixed_logic_model.pt', map_location='cpu', weights_only=True)
+        expected, found = set(model.state_dict()), set(state)
+        if expected != found:
+            missing, unexpected = sorted(expected - found), sorted(found - expected)
+            raise ValueError(f'{path.name} does not carry the parameters this configuration needs '
+                f'(missing {missing}, unexpected {unexpected}); overrides '
+                f'{sorted(overrides)} changed the parameter set')
+        model.load_state_dict(state)
         return model.eval()
 
 
